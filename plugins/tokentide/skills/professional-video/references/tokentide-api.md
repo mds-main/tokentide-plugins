@@ -185,23 +185,25 @@ Content violations on images return `200` with `x-venice-is-content-violation: t
 - Only the queuing account can retrieve/complete a job. Send `Idempotency-Key` on queue (the scripts do).
 
 ## 7. Large payloads
-Direct bodies are capped at 4.5 MB (Venice accepts 25 MB). Options, in order of preference:
-1. **Compression** — the scripts shrink images (resolution and JPEG quality) until the whole body fits;
-   e.g. one image ≤ ~3.1 MB, two images ≤ ~1.5 MB each, three ≤ ~1.0 MB each.
+Direct bodies are capped at 4.5 MB (Venice accepts up to 25 MiB per file and 32 MiB total on
+`/image/edit` and `/image/multi-edit`). Options, in order of preference:
+1. **Large Payload Lane (automatic for local images):** client-side AES-256-GCM (32-byte key, 12-byte
+   nonce, framing `nonce‖ciphertext‖tag`), `POST /uploads` with `purpose` (`audio_transcription`,
+   `image_edit`, `image_multi_edit`, `image_upscale`, `image_background_remove`), `bytes`, `sha256` of
+   the ciphertext, PUT to `upload_url`, then send the request with `X-Tokentide-Upload: <upload_id>; key=<base64 K>`
+   (on `/image/multi-edit`, up to 16 comma-separated references in order, up to 32 MiB combined).
+   `image.py` uses this automatically whenever local inputs exceed ~4.3 MB (using Python `cryptography`
+   or Node.js `node:crypto`), preserving lossless 2K/4K PNGs untouched, and falls back to resizing if
+   unavailable. There is **no video purpose**, so large video inputs must still be public URLs.
 2. **Public https URLs** for image inputs (edit, multi-edit, background-remove, style references) and
    for any video input — Venice fetches them directly (up to 25 MB). The scripts pass URLs through.
-3. **Large Payload Lane** (Preview): client-side AES-256-GCM (32-byte key, 12-byte nonce, framing
-   `nonce‖ciphertext‖tag`), `POST /uploads` with `purpose` (`audio_transcription`, `image_edit`,
-   `image_multi_edit`, `image_upscale`, `image_background_remove`), `bytes`, `sha256` of the ciphertext,
-   PUT to `upload_url`, then send the request with `X-Tokentide-Upload: <upload_id>; key=<base64 K>`.
-   It replaces the multipart file part only, is single-use, valid 10 minutes, and needs the
-   `cryptography` package — the skill doesn't use it (compression covers its cases); there is **no
-   video purpose**, so video inputs must be URLs.
+3. **Resizing fallback** — if LPL is unavailable (e.g. a deployment without Blob), the scripts shrink
+   images until the direct JSON body fits under 4.3 MB (single images under 4.3 MB keep full 2K/4K resolution).
 
 ## 8. Gaps vs. calling Venice directly (and how the skill copes)
 | Gap | Impact | Skill behaviour |
 |---|---|---|
-| 4.5 MB body limit (Venice 25 MB) | big keyframes, two-frame I2V, video inputs | images auto-shrunk to fit; local video inputs over ~3 MB refused with "use a public URL" |
+| 4.5 MB direct body limit (Venice 25–32 MiB) | multi-reference 2K PNGs, two-frame I2V, video inputs | `image.py` uploads >4.3 MB local image inputs untouched via the encrypted Large Payload Lane (resizing fallback); local video inputs over ~3 MB refused with "use a public URL" |
 | No upload path for video (Large Payload Lane has no video purpose) | Topaz upscale, video-to-video, Seedance extend/stitch need hosted files | `video.py upscale --video https://…` |
 | Privacy mode `private` (older keys' default, or the user's choice) hides background removal, most premium edit and video models, all music | premium keyframes, cutouts and music impossible with such a key | doctor and recommender warn; use a key in mode `all` (or `private_text`) |
 | Image requests 4/min on new accounts (10 verified, 20 trusted) | 9–15 keyframes ≈ 3–4 min | client-side pacing; ask Tokentide for a higher tier for volume |

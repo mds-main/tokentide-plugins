@@ -223,7 +223,8 @@ most 25 MB). Otherwise use the Large Payload Lane (preview) for transcription au
   `image_upscale`, `image_background_remove`) and the `bytes` and `sha256` of the ciphertext, never of the
   plaintext. Single use, valid 10 minutes, your account only; 20 per 10 minutes, with a positive balance.
 - **Format:** AES-256-GCM, a new random 32-byte key and 12-byte nonce, no AAD, framed `nonce ‖ ciphertext ‖ tag`
-  (16-byte tag), then `X-Tokentide-Upload: <upload_id>; key=<standard base64 of the key>`. `PUT` with only the
+  (16-byte tag), then `X-Tokentide-Upload: <upload_id>; key=<standard base64 of the key>`. On
+  `POST /v1/image/multi-edit`, send up to 16 comma-separated references in order (32 MiB combined). `PUT` with only the
   returned `headers`, never your key, and never log the header value: it holds the key.
 - **Errors:** `400 invalid_request` (bad header or key, checksum mismatch, wrong purpose),
   `402 insufficient_balance`, `404 not_found` (unknown, expired or used slot, or unfinished `PUT`),

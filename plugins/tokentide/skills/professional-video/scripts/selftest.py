@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as _dt
+import hashlib
 import json
 import os
 import re
@@ -38,7 +39,9 @@ MEDIA = {}
 STATE = {"jobs": {}, "queue_calls": 0, "image_calls": 0, "idem": set(), "spent": 0.0,
          # Sign-in: link codes the connector minted, live keys (key -> its connection), revoked connections,
          # device-flow requests.
-         "codes": {}, "keys": {}, "revoked_connections": set(), "devices": {}}
+         "codes": {}, "keys": {}, "revoked_connections": set(), "devices": {},
+         # Large Payload Lane mock slots, blobs, and captured image requests.
+         "uploads": {}, "blobs": {}, "lpl_used": [], "lpl_disabled": False, "image_bodies": []}
 
 
 def mint_link_code(connection="conn_1") -> str:
@@ -342,6 +345,42 @@ class Mock(BaseHTTPRequestHandler):
             return self._send(200, {"data": ["Cinematic"]})
         self._err(404, "not_found", f"Unknown route {p}")
 
+    def do_PUT(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(n) if n else b""
+        if not self.path.startswith("/_mock_blob/"):
+            return self._err(404, "not_found", f"Unknown PUT {self.path}")
+        uid = self.path[len("/_mock_blob/"):]
+        slot = STATE["uploads"].get(uid)
+        if not slot or len(raw) > slot["bytes"]:
+            return self._err(400, "invalid_request", "Bad blob upload")
+        STATE["blobs"][uid] = raw
+        return self._send(200, {"ok": True})
+
+    def _open_lpl(self, purpose, multi=False):
+        hdr = self.headers.get("X-Tokentide-Upload")
+        if not hdr:
+            return []
+        entries = [e.strip() for e in hdr.split(",")] if multi else [hdr.strip()]
+        opened = []
+        for e in entries:
+            m = re.fullmatch(r"(upl_[0-9A-HJKMNP-TV-Z]{26})\s*;\s*key=([A-Za-z0-9+/=_-]+)", e)
+            if not m:
+                self._err(400, "invalid_request", "Malformed X-Tokentide-Upload", param="x-tokentide-upload")
+                return None
+            uid, k = m.group(1), base64.b64decode(m.group(2))
+            slot = STATE["uploads"].pop(uid, None)
+            blob = STATE["blobs"].pop(uid, None)
+            if not slot or blob is None or len(k) != 32 or slot["purpose"] != purpose:
+                self._err(400, "invalid_request", "Invalid or unknown upload slot", param="x-tokentide-upload")
+                return None
+            if hashlib.sha256(blob).hexdigest() != slot["sha256"]:
+                self._err(400, "invalid_request", "Checksum mismatch", param="x-tokentide-upload")
+                return None
+            opened.append({"uid": uid, "bytes": len(blob) - 28, "filename": slot["filename"]})
+        STATE["lpl_used"].append({"purpose": purpose, "count": len(opened), "files": opened})
+        return opened
+
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b""
@@ -354,20 +393,41 @@ class Mock(BaseHTTPRequestHandler):
         p = self._path()
         ctype = self.headers.get("Content-Type") or ""
         b = json.loads(raw or b"{}") if "json" in ctype else {}
+        if p == "/uploads":
+            if STATE["lpl_disabled"]:
+                return self._err(503, "service_unavailable", "Large Payload Lane not enabled")
+            uid = "upl_" + ("0123456789ABCDEFGHJKMNPQRS"[:20] + uuid.uuid4().hex[:6].upper().replace("I", "1").replace("L", "1").replace("O", "0").replace("U", "V"))[:26]
+            STATE["uploads"][uid] = {"purpose": b["purpose"], "bytes": b["bytes"], "sha256": b["sha256"],
+                                     "filename": b.get("filename") or "image.bin"}
+            host_hdr = self.headers.get("Host") or "127.0.0.1"
+            return self._send(200, {"object": "upload", "upload_id": uid,
+                                    "upload_url": f"http://{host_hdr}/_mock_blob/{uid}",
+                                    "method": "PUT", "headers": {"content-type": "application/octet-stream"},
+                                    "max_bytes": b["bytes"]})
         if p.startswith("/image/"):
             STATE["image_calls"] += 1
             if STATE["image_calls"] == 3:
                 return self._err(429, "rate_limited", "Image requests per minute exceeded", headers={"Retry-After": "1"})
+            STATE["image_bodies"].append((p, {k: v for k, v in b.items() if k not in ("image", "images")}))
         if p == "/image/generate":
             n_img = int(b.get("variants", 1))
             return self._send(200, {"id": "gen", "images": [base64.b64encode(MEDIA["img.png"]).decode()] * n_img},
                               charge=self._charge(0.06 * n_img))
         if p == "/image/multi-edit":
-            if "modelId" not in b or not 2 <= len(b.get("images", [])) <= 8:
+            lpl = self._open_lpl("image_multi_edit", multi=True)
+            if lpl is None:
+                return
+            img_count = len(lpl) if lpl else len(b.get("images", []))
+            if "modelId" not in b or not 2 <= img_count <= 8:
                 return self._send(400, {"error": "modelId and 2-8 images required"})
             return self._send(200, MEDIA["img.png"], "image/png", charge=self._charge(0.23))
         if p in ("/image/edit", "/image/background-remove", "/image/upscale"):
-            if not b.get("image"):
+            purpose = {"/image/edit": "image_edit", "/image/background-remove": "image_background_remove",
+                       "/image/upscale": "image_upscale"}[p]
+            lpl = self._open_lpl(purpose, multi=False)
+            if lpl is None:
+                return
+            if not lpl and not b.get("image"):
                 return self._err(400, "invalid_request", "image is required", param="image")
             return self._send(200, MEDIA["img.png"], "image/png", charge=self._charge(0.04))
         if p in ("/video/quote", "/audio/quote") and b.get("model") and b.get("resolution"):
@@ -897,6 +957,68 @@ def main():
           and IMG.infer_fidelity({}, [root / "assets/references/vertical_photo.jpg"]) == "subject"
           and "facial features" in IMG.add_fidelity("Standing in sunlight", "person")
           and "product" not in IMG.add_fidelity("Standing in sunlight", "person").lower())
+    check("fidelity clauses never inject Photorealistic into stylized prompts",
+          "photorealistic" not in IMG.FIDELITY.lower()
+          and "photorealistic" not in IMG.FIDELITY_SUBJECT.lower()
+          and "photorealistic" not in IMG.add_fidelity("2D gouache editorial illustration", "subject").lower()
+          and "photorealistic" not in IMG.add_fidelity("Flat gouache bottle illustration", "product").lower())
+    # 2K/4K lossless PNG default + spec-level format/output_format & enhance_prompt forwarding.
+    fmt_spec_path = root / "briefs/v_fmt.json"
+    common.save_json(fmt_spec_path, {
+        "id": "vfmt", "title": "Format and quality check", "aspect_ratio": "16:9",
+        "shots": [
+            {"id": "s1", "keyframe": {"mode": "generate", "model": "seedream-v5-pro", "prompt": "gouache city",
+                                      "resolution": "2K", "enhance_prompt": True}},
+            {"id": "s2", "keyframe": {"mode": "edit", "model": "nano-banana-pro-edit",
+                                      "inputs": ["assets/references/vertical_photo.jpg"],
+                                      "prompt": "editorial ink", "resolution": "2K"}},
+            {"id": "s3", "keyframe": {"mode": "multi-edit", "model": "nano-banana-pro-edit",
+                                      "inputs": ["assets/scenes/counter_k1.png", "assets/references/vertical_photo.jpg"],
+                                      "prompt": "editorial ink", "resolution": "1K", "output_format": "webp"}},
+        ],
+    })
+    fmt_spec = common.Spec(fmt_spec_path)
+    _, b_gen = IMG.keyframe_jobs(fmt_spec, fmt_spec.shot("s1"), 1)
+    _, b_ed = IMG.keyframe_jobs(fmt_spec, fmt_spec.shot("s2"), 1)
+    _, b_me = IMG.keyframe_jobs(fmt_spec, fmt_spec.shot("s3"), 1)
+    check("keyframe_jobs defaults 2K to png and forwards format/output_format & enhance_prompt",
+          b_gen.get("format") == "png" and b_gen.get("enhance_prompt") is True
+          and b_ed.get("output_format") == "png" and b_me.get("output_format") == "webp"
+          and "photorealistic" not in b_ed["prompt"].lower(),
+          f"gen={b_gen.get('format')}/{b_gen.get('enhance_prompt')} ed={b_ed.get('output_format')} me={b_me.get('output_format')}")
+    # Single 2K PNG (2752x1536) under 4.3 MB is NOT downscaled by encode_image().
+    wide_png = root / "assets/references/wide_2k.png"
+    ff(["-f", "lavfi", "-i", "color=c=#336699:s=2752x1536:d=1", "-frames:v", "1", wide_png])
+    enc_2k = base64.b64decode(api.encode_image(wide_png))
+    check("encode_image preserves 2K (2752x1536) PNG without silent downscaling",
+          enc_2k == wide_png.read_bytes(), f"orig={wide_png.stat().st_size} enc={len(enc_2k)}")
+    # Multi-reference >4.5 MB PNGs route through encrypted LPL without downscaling.
+    big1 = root / "assets/references/big1.png"
+    big2 = root / "assets/references/big2.png"
+    raw_wide = wide_png.read_bytes()
+    padded = raw_wide + b"\x00" * max(0, 2_200_000 - len(raw_wide))
+    big1.write_bytes(padded)
+    big2.write_bytes(padded)
+    lpl_before = len(STATE["lpl_used"])
+    run("image multi-edit (>4.5 MB PNGs use encrypted Large Payload Lane)", "image.py", "multi-edit",
+        "--model", "@keyframe", "--images", big1, big2, "--resolution", "2K", "--enhance-prompt",
+        "--prompt", "2D gouache composite", "--out", root / "keyframes/lpl_multi")
+    lpl_hit = STATE["lpl_used"][lpl_before:]
+    last_img_path, last_img_body = STATE["image_bodies"][-1]
+    check("multi-edit LPL uploaded both untouched files and sent output_format=png + enhance_prompt=True",
+          len(lpl_hit) == 1 and lpl_hit[0]["count"] == 2
+          and lpl_hit[0]["files"][0]["bytes"] == big1.stat().st_size
+          and last_img_path == "/image/multi-edit"
+          and last_img_body.get("output_format") == "png"
+          and last_img_body.get("enhance_prompt") is True,
+          f"lpl={lpl_hit} body={last_img_body}")
+    # When LPL is unavailable on a deployment (503), image.py falls back gracefully to resized direct payload.
+    STATE["lpl_disabled"] = True
+    run("image multi-edit falls back gracefully when LPL returns 503", "image.py", "multi-edit",
+        "--model", "@keyframe", "--images", big1, big2, "--resolution", "2K",
+        "--prompt", "2D gouache composite fallback", "--out", root / "keyframes/lpl_fallback",
+        expect=("falling back to resized direct payload",))
+    STATE["lpl_disabled"] = False
     run("image multi-edit (3 inputs, person fidelity)", "image.py", "multi-edit", "--model", "@keyframe",
         "--images", root / "assets/scenes/counter_k1.png", root / "assets/people/a/front.jpg", root / "assets/people/b/front.jpg",
         "--prompt", "Place subjects from images 2 and 3 into image 1", "--out", root / "keyframes/multi_people")

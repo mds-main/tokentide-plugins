@@ -19,12 +19,14 @@ from __future__ import annotations
 
 import base64
 import collections
+import hashlib
 import json
 import mimetypes
 import os
 import random
 import re
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -40,8 +42,17 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 PY = "python" if os.name == "nt" else "python3"   # how the instructions below name the interpreter
 
 DEFAULT_BASE = "https://api.tokentide.app/v1"   # production; kept in sync with the plugin's .mcp.json
-MAX_BODY = 4_500_000      # Tokentide's direct body limit (Venice allows 25 MB)
+MAX_BODY = 4_500_000      # Tokentide's direct body limit (larger payloads use the Large Payload Lane)
 SAFE_BODY = 4_300_000
+LPL_MAX_FILE = 25 * 1024 * 1024        # Large Payload Lane: 25 MiB plaintext per file
+LPL_MAX_MULTI_EDIT = 31_500_000        # Venice /image/multi-edit ceiling is 32 MiB total
+_LPL_DISABLED = False
+_NODE_SEAL_JS = (
+    'const c=require("node:crypto"),fs=require("node:fs"),b=fs.readFileSync(0);'
+    'const k=b.subarray(0,32),n=b.subarray(32,44),d=b.subarray(44);'
+    'const x=c.createCipheriv("aes-256-gcm",k,n);'
+    'process.stdout.write(Buffer.concat([n,x.update(d),x.final(),x.getAuthTag()]));'
+)
 RETRY_STATUS = {429, 500, 502, 503}   # 504 upstream_timeout is not retried blindly
 PAID_PREFIXES = ("/image/", "/images/", "/video/queue", "/audio/queue", "/audio/speech", "/audio/transcriptions",
                  "/chat/completions", "/responses", "/embeddings")
@@ -586,11 +597,12 @@ def _shrink(path, max_side, keep_png, q):
     return data, ("image/png" if keep_png else "image/jpeg")
 
 
-def encode_image(src, *, mode="base64", max_side=2048, max_bytes=None, keep_png=None) -> str:
-    """Local image -> base64 or data URL sized for Tokentide's 4.5 MB body limit; URLs pass through.
+def encode_image(src, *, mode="base64", max_side=None, max_bytes=None, keep_png=None) -> str:
+    """Local image -> base64 or data URL sized for Tokentide's 4.5 MB direct body limit; URLs pass through.
 
-    Steps down resolution (and JPEG quality) until the file fits max_bytes. PNG cutouts keep alpha.
-    Public http(s) URLs are the way to send large originals (Venice fetches them, up to 25 MB).
+    Preserves full resolution whenever the file fits max_bytes (unless max_side is explicitly set).
+    Only steps down resolution (and JPEG quality) when needed to fit max_bytes. PNG cutouts keep alpha.
+    For >4.5 MB local image inputs on edit/multi-edit/upscale/bg-remove, upload_lpl() sends untouched originals.
     """
     s = str(src)
     if s.startswith(("http://", "https://", "data:")):
@@ -602,10 +614,13 @@ def encode_image(src, *, mode="base64", max_side=2048, max_bytes=None, keep_png=
     data = p.read_bytes()
     ext, mime = sniff(data)
     keep = keep_png if keep_png is not None else ext == "png"
-    info = common.probe(p)
-    side = max(info.get("width") or 0, info.get("height") or 0)
+    side = 0
+    if max_side:
+        info = common.probe(p)
+        side = max(info.get("width") or 0, info.get("height") or 0)
     if len(data) > max_bytes or (max_side and side > max_side):
-        for ms in [m for m in (max_side or 2048, 1600, 1280, 1024, 800, 640) if m <= (max_side or 2048)]:
+        cap = max_side or 2048
+        for ms in [m for m in (cap, 1600, 1280, 1024, 800, 640) if m <= cap]:
             for q in ((2, 4, 6) if not keep else (None,)):
                 data, mime = _shrink(p, ms, keep, q or 2)
                 if len(data) <= max_bytes:
@@ -618,6 +633,105 @@ def encode_image(src, *, mode="base64", max_side=2048, max_bytes=None, keep_png=
     mime = mime or mimetypes.guess_type(p.name)[0] or "image/png"
     b64 = base64.b64encode(data).decode("ascii")
     return b64 if mode == "base64" else f"data:{mime};base64,{b64}"
+
+
+def _has_cryptography() -> bool:
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def can_seal_lpl() -> bool:
+    """Whether this environment can AES-256-GCM seal payloads for Tokentide's Large Payload Lane."""
+    return _has_cryptography() or bool(shutil.which("node"))
+
+
+def disable_lpl() -> None:
+    """Stop attempting Large Payload Lane for the rest of this process (e.g. deployment has no Blob)."""
+    global _LPL_DISABLED
+    _LPL_DISABLED = True
+
+
+def seal_aes_gcm(plaintext: bytes) -> tuple[bytes, bytes]:
+    """Encrypt plaintext for Tokentide LPL: returns (32-byte key, nonce(12) || ciphertext || tag(16))."""
+    key = os.urandom(32)
+    nonce = os.urandom(12)
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        return key, nonce + AESGCM(key).encrypt(nonce, plaintext, None)
+    except Exception:
+        pass
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError("Large Payload Lane encryption requires Python 'cryptography' or Node.js")
+    r = subprocess.run([node, "-e", _NODE_SEAL_JS], input=key + nonce + plaintext, capture_output=True)
+    if r.returncode != 0 or len(r.stdout) != len(plaintext) + 28:
+        raise RuntimeError(f"Node AES-256-GCM sealing failed: {r.stderr.decode('utf-8', 'replace')[:200]}")
+    return key, r.stdout
+
+
+def _safe_filename(name: str, fallback: str = "image.bin") -> str:
+    clean = re.sub(r"[^\w.\- ]+", "_", name).strip()
+    return (clean[:200] or fallback)
+
+
+def should_use_lpl(paths: list, purpose: str) -> bool:
+    """True when local files would exceed Tokentide's 4.5 MB direct body limit and fit the Large Payload Lane."""
+    if _LPL_DISABLED or not paths or not can_seal_lpl():
+        return False
+    total = 0
+    for src in paths:
+        s = str(src)
+        if s.startswith(("http://", "https://", "data:")):
+            return False
+        p = Path(s)
+        if not p.is_file():
+            return False
+        sz = p.stat().st_size
+        if sz > LPL_MAX_FILE:
+            return False
+        total += sz
+    limit = LPL_MAX_MULTI_EDIT if purpose == "image_multi_edit" else LPL_MAX_FILE
+    if total > limit:
+        return False
+    # Base64 expands raw bytes by ~4/3 plus JSON envelope overhead.
+    return int(total * 1.37) + 60_000 > SAFE_BODY
+
+
+def upload_lpl(path, purpose: str) -> str:
+    """Encrypt a local file locally, PUT ciphertext to a one-time Tokentide upload slot, return X-Tokentide-Upload ref."""
+    p = Path(path)
+    data = p.read_bytes()
+    ext, mime = sniff(data)
+    mime = mime or mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+    fname = _safe_filename(p.name, f"image.{ext or 'bin'}")
+    key, framed = seal_aes_gcm(data)
+    sha = hashlib.sha256(framed).hexdigest()
+    slot = post_json("/uploads", {
+        "purpose": purpose,
+        "bytes": len(framed),
+        "sha256": sha,
+        "filename": fname,
+        "content_type": mime,
+    }, timeout=60, retries=0).json()
+    upload_url = slot.get("upload_url") or ""
+    u = urllib.parse.urlsplit(upload_url)
+    if u.scheme != "https" and not (u.scheme == "http" and (u.hostname or "").lower() in LOOPBACK):
+        raise APIError(0, f"Refusing insecure upload URL: {upload_url[:60]}")
+    put_headers = {"Content-Type": "application/octet-stream", "User-Agent": "tokentide-video-skill/1.2"}
+    for k, v in (slot.get("headers") or {}).items():
+        put_headers[k] = v
+    req = urllib.request.Request(upload_url, data=framed, method=slot.get("method") or "PUT", headers=put_headers)
+    try:
+        with common.urlopen(req, timeout=180) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        raise APIError(e.code, f"Upload PUT failed: {e.read()[:300].decode('utf-8', 'replace')}") from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        raise APIError(0, f"Upload PUT network error: {e}") from None
+    return f"{slot['upload_id']}; key={base64.b64encode(key).decode('ascii')}"
 
 
 def encode_file_data_url(path, max_bytes=None) -> str:

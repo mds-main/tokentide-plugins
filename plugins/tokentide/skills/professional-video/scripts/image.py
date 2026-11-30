@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Image generation & editing through Tokentide (Venice-compatible): keyframes, subject composites, cutouts, upscales.
 
-Tokentide notes: bodies are capped at 4.5 MB (inputs are shrunk to fit; public https URLs pass through),
-image requests are paced to the account limit (4/min on new accounts), and safe_mode is always on.
+Tokentide notes: direct bodies are capped at 4.5 MB (larger local inputs for edit/multi-edit/upscale/bg-remove
+upload untouched via the encrypted Large Payload Lane when available, falling back to resizing; public https URLs
+pass through), 2K/4K outputs default to lossless PNG, image requests are paced to the account limit (4/min on new
+accounts), and safe_mode is always on.
 
 Subcommands (`image.py <cmd> -h` for options):
   generate    text-to-image (scenes, backgrounds, style masters)            POST /image/generate
@@ -31,14 +33,13 @@ import common
 import apiclient as api
 
 FIDELITY = ("Keep the product exactly as in the reference image: identical shape, proportions, materials, colors, "
-            "label text, logo and their placement. Do not add, remove or alter any text or logo. "
-            "Photorealistic, product in sharp focus.")
+            "label text, logo and their placement. Do not add, remove or alter any text or logo.")
 FIDELITY_PERSON = ("Preserve every person's exact facial features, bone structure, eyes, hair, skin tone, age, build, "
                    "and likeness from the reference photo(s) with maximum accuracy. Maintain natural skin texture, "
                    "realistic anatomy, and faithful relative proportions. Do not add any unintended text.")
 FIDELITY_SUBJECT = ("Keep the subject(s) faithfully matched to the reference image(s): identical appearance, proportions, "
-                    "details, materials, and colors. Do not invent, remove, or alter any text or logos. "
-                    "Photorealistic, sharp focus.")
+                    "details, materials, and colors, rendered in the prompt's intended visual style. "
+                    "Do not invent, remove, or alter any text or logos.")
 FIDELITY_CLAUSES = {
     "product": FIDELITY,
     "person": FIDELITY_PERSON,
@@ -51,6 +52,21 @@ AR_DIMS = {"9:16": (768, 1344), "16:9": (1344, 768), "1:1": (1024, 1024), "4:5":
 DROPPABLE = ("variants", "negative_prompt", "style_preset", "cfg_scale", "steps", "quality", "resolution",
              "hide_watermark", "format", "output_format", "seed", "embed_exif_metadata", "safe_mode",
              "enhance_prompt", "style_references")
+LPL_PURPOSES = {
+    "/image/edit": "image_edit",
+    "/image/multi-edit": "image_multi_edit",
+    "/image/background-remove": "image_background_remove",
+    "/image/upscale": "image_upscale",
+}
+
+
+def resolve_format(resolution, explicit=None):
+    """Use explicit format if set, else lossless 'png' for 2K/4K (Venice defaults 2K/4K edits to JPEG and generates to WebP)."""
+    if explicit:
+        return explicit
+    if str(resolution or "").strip().upper() in ("2K", "4K"):
+        return "png"
+    return None
 
 
 def nearest_ar(w, h) -> str:
@@ -58,13 +74,29 @@ def nearest_ar(w, h) -> str:
     return min(AR_DIMS, key=lambda k: abs(AR_DIMS[k][0] / AR_DIMS[k][1] - r))
 
 
-def call_with_fixes(path, body):
-    """POST with automatic, logged fixes for model-specific parameter differences."""
+def call_with_fixes(path, body, *, lpl_files=None, encode_fallback=None):
+    """POST with automatic, logged fixes for model-specific parameter differences (and encrypted LPL when needed)."""
     body = dict(body)
+    files = list(lpl_files) if lpl_files else None
+    purpose = LPL_PURPOSES.get(path)
     for attempt in range(7):
+        headers = None
+        if files and purpose:
+            try:
+                refs = [api.upload_lpl(p, purpose) for p in files]
+                headers = {"X-Tokentide-Upload": ", ".join(refs)}
+            except (api.APIError, RuntimeError, OSError) as e:
+                if not encode_fallback:
+                    raise
+                if isinstance(e, api.APIError) and e.status in (503, 404):
+                    api.disable_lpl()
+                common.log(f"[image] Large Payload Lane unavailable ({e}); falling back to resized direct payload")
+                encode_fallback(body)
+                files = None
+                headers = None
         try:
             api.throttle("image")
-            return api.post_json(path, body, timeout=600), body
+            return api.post_json(path, body, headers=headers, timeout=600), body
         except api.APIError as e:
             if e.status != 400 or attempt == 6:
                 raise
@@ -148,13 +180,14 @@ def estimate_usd(model, body):
     return max(nums.values())
 
 
-def run_one(path, body, out, index=None):
+def run_one(path, body, out, index=None, *, lpl_files=None, encode_fallback=None):
     """One API call -> saved file(s) + sidecars. Returns list of paths."""
-    resp, used = call_with_fixes(path, body)
+    resp, used = call_with_fixes(path, body, lpl_files=lpl_files, encode_fallback=encode_fallback)
     blobs = api.extract_media(resp)
     paths = save_blobs(blobs, out, start=index or 1, force_index=index is not None)
+    extra = {"lpl_inputs": [Path(x).name for x in lpl_files]} if lpl_files else {}
     for p in paths:
-        api.write_sidecar(p, path, used, resp)
+        api.write_sidecar(p, path, used, resp, **extra)
     model = used.get("model") or used.get("modelId")
     est = estimate_usd(model, used)
     api.log_call("image", path, model=model, resp=resp, n=len(paths),
@@ -221,7 +254,8 @@ def cmd_generate(a):
     body = {"model": a.model, "prompt": a.prompt, "hide_watermark": True}
     opt = dict(negative_prompt=a.negative, aspect_ratio=a.aspect_ratio, resolution=a.resolution, width=a.width,
                height=a.height, quality=a.quality, seed=a.seed, style_preset=a.style_preset, cfg_scale=a.cfg_scale,
-               steps=a.steps, format=a.format)
+               steps=a.steps, format=resolve_format(a.resolution, a.format),
+               enhance_prompt=True if getattr(a, "enhance_prompt", False) else None)
     body.update({k: v for k, v in opt.items() if v is not None})
     if a.style_ref:
         refs = []
@@ -256,48 +290,80 @@ def cmd_generate(a):
     report(results)
 
 
-def edit_body(a, multi=False):
+def _edit_job(a, multi=False):
     inputs = a.images if multi else [a.image]
     mode = infer_fidelity(None, inputs, explicit=getattr(a, "fidelity", None), no_lock=a.no_lock)
     prompt = add_fidelity(a.prompt, mode)
-    if multi:
-        body = {"modelId": a.model, "prompt": prompt,
-                "images": [api.encode_image(x, mode=a.encoding, max_bytes=api.per_image_budget(len(a.images)))
-                           for x in a.images]}
-    else:
-        body = {"model": a.model, "prompt": prompt, "image": api.encode_image(a.image, mode=a.encoding)}
-    opt = dict(aspect_ratio=a.aspect_ratio, resolution=a.resolution, quality=a.quality, output_format=a.format)
+    purpose = "image_multi_edit" if multi else "image_edit"
+
+    def encode_into(b):
+        if multi:
+            b["images"] = [api.encode_image(x, mode=a.encoding, max_bytes=api.per_image_budget(len(a.images)))
+                           for x in a.images]
+        else:
+            b["image"] = api.encode_image(a.image, mode=a.encoding)
+
+    body = {"modelId": a.model, "prompt": prompt} if multi else {"model": a.model, "prompt": prompt}
+    lpl_files = inputs if api.should_use_lpl(inputs, purpose) else None
+    if not lpl_files:
+        encode_into(body)
+    opt = dict(aspect_ratio=a.aspect_ratio, resolution=a.resolution, quality=a.quality,
+               output_format=resolve_format(a.resolution, a.format),
+               enhance_prompt=True if getattr(a, "enhance_prompt", False) else None)
     body.update({k: v for k, v in opt.items() if v is not None})
     body.update(common.kv_pairs(a.set))
+    return body, lpl_files, encode_into
+
+
+def edit_body(a, multi=False):
+    body, lpl_files, encode_into = _edit_job(a, multi)
+    if lpl_files:
+        encode_into(body)
     return body
 
 
 def cmd_edit(a, multi=False):
     root_for(a.out, a)
-    body = edit_body(a, multi)
+    body, lpl_files, encode_into = _edit_job(a, multi)
     path = "/image/multi-edit" if multi else "/image/edit"
     if a.n == 1:
-        report([run_one(path, body, a.out)])
+        report([run_one(path, body, a.out, lpl_files=lpl_files, encode_fallback=encode_into)])
     else:
-        report(parallel(lambda i: run_one(path, body, a.out, index=i), list(range(1, a.n + 1)), a.parallel))
+        report(parallel(lambda i: run_one(path, body, a.out, index=i, lpl_files=lpl_files,
+                                          encode_fallback=encode_into),
+                        list(range(1, a.n + 1)), a.parallel))
 
 
 def cmd_bg_remove(a):
     root_for(a.out)
-    body = {"image": api.encode_image(a.image, mode=a.encoding, keep_png=True)}
+    body = {}
+
+    def encode_into(b):
+        b["image"] = api.encode_image(a.image, mode=a.encoding, keep_png=True)
+
+    lpl_files = [a.image] if api.should_use_lpl([a.image], "image_background_remove") else None
+    if not lpl_files:
+        encode_into(body)
     body.update(common.kv_pairs(a.set))
-    report([run_one("/image/background-remove", body, a.out)])
+    report([run_one("/image/background-remove", body, a.out, lpl_files=lpl_files, encode_fallback=encode_into)])
 
 
 def cmd_upscale(a):
     root_for(a.out)
-    body = {"image": api.encode_image(a.image, max_side=None, max_bytes=api.per_image_budget(1)), "scale": a.scale}
+    body = {"scale": a.scale}
+
+    def encode_into(b):
+        b["image"] = api.encode_image(a.image, max_side=None, max_bytes=api.per_image_budget(1))
+
+    lpl_files = [a.image] if api.should_use_lpl([a.image], "image_upscale") else None
+    if not lpl_files:
+        encode_into(body)
     if a.enhance:
         body.update(enhance=True, enhanceCreativity=a.creativity, replication=a.replication)
         if a.enhance_prompt:
             body["enhancePrompt"] = a.enhance_prompt
     body.update(common.kv_pairs(a.set))
-    report([run_one("/image/upscale", body, a.out)])
+    report([run_one("/image/upscale", body, a.out, lpl_files=lpl_files, encode_fallback=encode_into)])
 
 
 def cmd_styles(a):
@@ -329,7 +395,7 @@ def next_index(folder: Path, prefix: str) -> int:
     return max(nums, default=0) + 1
 
 
-def keyframe_jobs(spec, shot, n):
+def keyframe_job(spec, shot, n):
     kf = shot["keyframe"]
     mode = kf.get("mode", "multi-edit")
     model = common.resolve_model(spec.root, kf.get("model"))
@@ -353,12 +419,24 @@ def keyframe_jobs(spec, shot, n):
         for k in ("negative_prompt", "resolution", "style_preset", "seed", "quality"):
             if kf.get(k) is not None:
                 body[k] = kf[k]
+        fmt = resolve_format(kf.get("resolution"), kf.get("format") or kf.get("output_format"))
+        if fmt:
+            body["format"] = fmt
+        if kf.get("enhance_prompt") is not None:
+            body["enhance_prompt"] = bool(kf["enhance_prompt"])
         body.update(extra)
-        return "/image/generate", body
+        return "/image/generate", body, None, None
     if mode == "edit":
         if len(inputs) != 1:
             common.die(f"{shot['id']}: edit mode needs exactly 1 input image")
-        body = {"model": model, "prompt": prompt, "image": api.encode_image(inputs[0]), "aspect_ratio": ar}
+        body = {"model": model, "prompt": prompt, "aspect_ratio": ar}
+
+        def encode_into(b):
+            b["image"] = api.encode_image(inputs[0])
+
+        lpl_files = inputs if api.should_use_lpl(inputs, "image_edit") else None
+        if not lpl_files:
+            encode_into(body)
     elif mode == "multi-edit":
         if not 2 <= len(inputs) <= 8:
             common.die(f"{shot['id']}: multi-edit needs 2-8 input images (e.g. [scene, ref1, ref2])")
@@ -367,16 +445,34 @@ def keyframe_jobs(spec, shot, n):
         mx = [int(v) for v in caps.values() if isinstance(v, (int, float))]
         if mx and len(inputs) > mx[0]:
             common.log(f"WARNING {shot['id']}: {model} lists maxInputImages={mx[0]}, got {len(inputs)} inputs")
-        body = {"modelId": model, "prompt": prompt,
-                "images": [api.encode_image(x, max_bytes=api.per_image_budget(len(inputs))) for x in inputs],
-                "aspect_ratio": ar}
+        body = {"modelId": model, "prompt": prompt, "aspect_ratio": ar}
+
+        def encode_into(b):
+            b["images"] = [api.encode_image(x, max_bytes=api.per_image_budget(len(inputs))) for x in inputs]
+
+        lpl_files = inputs if api.should_use_lpl(inputs, "image_multi_edit") else None
+        if not lpl_files:
+            encode_into(body)
     else:
-        return mode, None
+        return mode, None, None, None
     for k in ("resolution", "quality"):
         if kf.get(k) is not None:
             body[k] = kf[k]
+    fmt = resolve_format(kf.get("resolution"), kf.get("output_format") or kf.get("format"))
+    if fmt:
+        body["output_format"] = fmt
+    if kf.get("enhance_prompt") is not None:
+        body["enhance_prompt"] = bool(kf["enhance_prompt"])
     body.update(extra)
-    return ("/image/edit" if mode == "edit" else "/image/multi-edit"), body
+    return ("/image/edit" if mode == "edit" else "/image/multi-edit"), body, lpl_files, encode_into
+
+
+def keyframe_jobs(spec, shot, n):
+    """Backwards-compatible wrapper returning (path, body) with inputs encoded inline."""
+    path, body, lpl_files, encode_into = keyframe_job(spec, shot, n)
+    if lpl_files and encode_into and body is not None:
+        encode_into(body)
+    return path, body
 
 
 def cmd_keyframes(a):
@@ -418,14 +514,15 @@ def cmd_keyframes(a):
             local_updates[shot["id"]] = (list(cands), kf.get("selected"))
             print(f"{shot['id']}: {dst} (selected)")
             continue
-        path, body = keyframe_jobs(spec, shot, n)
+        path, body, lpl_files, encode_into = keyframe_job(spec, shot, n)
         start = next_index(kdir, prefix)
         for i in range(start, start + n):
             b = dict(body)
             if "seed" in b:
                 b["seed"] = int(b["seed"]) + i
-            work.append((shot, path, b, kdir / prefix, i))
-    results = parallel(lambda w: run_one(w[1], w[2], w[3], index=w[4]), work, a.parallel)
+            work.append((shot, path, b, kdir / prefix, i, lpl_files, encode_into))
+    results = parallel(lambda w: run_one(w[1], w[2], w[3], index=w[4], lpl_files=w[5], encode_fallback=w[6]),
+                       work, a.parallel)
     by_shot = {}
     for (shot, *_), res in zip(work, results):
         if isinstance(res, Exception):
@@ -493,7 +590,8 @@ def main():
     g.add_argument("--style-ref", action="append", help="path:strength (0.1-1)")
     g.add_argument("--cfg-scale", type=float)
     g.add_argument("--steps", type=int)
-    g.add_argument("--format", choices=["png", "jpeg", "webp"])
+    g.add_argument("--format", choices=["png", "jpeg", "webp"], help="output format (defaults to png for 2K/4K)")
+    g.add_argument("--enhance-prompt", action="store_true", help="opt-in Venice prompt expansion (+$0.04 list, slower)")
     common_out(g)
 
     for name, multi in (("edit", False), ("multi-edit", True)):
@@ -507,7 +605,8 @@ def main():
         e.add_argument("--aspect-ratio", default="9:16", help="e.g. 9:16, 16:9, 1:1 or auto")
         e.add_argument("--resolution")
         e.add_argument("--quality")
-        e.add_argument("--format", choices=["png", "jpeg", "webp"])
+        e.add_argument("--format", choices=["png", "jpeg", "webp"], help="output_format (defaults to png for 2K/4K)")
+        e.add_argument("--enhance-prompt", action="store_true", help="opt-in Venice prompt expansion (+$0.04 list, slower)")
         e.add_argument("--encoding", default="base64", choices=["base64", "data-url"])
         e.add_argument("--fidelity", choices=["auto", "product", "person", "people", "subject", "none"],
                        help="subject fidelity clause to append (default: auto from input folder)")
