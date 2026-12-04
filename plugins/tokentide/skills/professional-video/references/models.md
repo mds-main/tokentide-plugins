@@ -29,22 +29,29 @@ Unless the user explicitly states different models or another tier in their requ
   `1080p`/`4K` video models from Tokentide's catalog (`model_tiers.md` → *Max — State-of-the-art
   high-resolution video options*) so the user can pick their favorite SOTA model and resolution.
 - **Voice-over (Pro & Max):** **ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`)
-- **Images & Music:** live Pro-level or Max-level picks from `models.py tiers` (Arena-rated for images;
-  skill estimate for music)
+- **Music (Pro & Max):** **Lyria 3 Pro** (`lyria-3-pro`, SOTA cinematic composition up to ~3 min/cue at a
+  flat per-track price; chain per-act cues via `audio.py score` for longer videos) — **PLUS** a live SOTA
+  music menu in `model_tiers.md` featuring **ElevenLabs Music v2.5** (`elevenlabs-music-v2-5`, exact 3–600 s
+  continuous tracks + native `force_instrumental: true`), **MiniMax Music 2.6** (`minimax-music-v26`, vocal
+  songs or instrumental), and **Sonilo V1.1 Music** (`sonilo-v1-1-music`, commercial-use-safe 1–600 s).
+- **Sound effects (Pro & Max):** **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`, SOTA foley,
+  impacts & native `loop: true` ambient beds, 1–22 s, pennies per video; pair with `sonilo-v1-1-sound-effects`
+  only if a single non-looped bed > 22 s is needed).
+- **Images:** live Arena-rated Pro-level or Max-level picks from `models.py tiers`.
 
 Ask in the user's language, with the multiple-choice question tool when the app has one (plain words, no
 model jargon):
 
 > Before we generate anything: by default I recommend our **Pro** tier — **Seedance 2.5 Flash** (`720p`
-> clips mastered to `1080p`) for video and **ElevenLabs TTS v4 Turbo** for voice-over, paired with the
-> best-value live Pro image and music models on Tokentide — and I'll show you the full itemized estimated
-> quote for the whole video (video, images, voice-over, music and SFX) before spending anything. How would
-> you like to choose the models?
-> 1. **Pro (Recommended).** Seedance 2.5 Flash (`720p` clips → `1080p` master) + ElevenLabs v4 Turbo + live
->    Pro image & music models.
+> clips mastered to `1080p`) for video, **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for
+> original music, and **ElevenLabs Sound Effects v2** for FX, paired with the best-value live Pro image
+> models on Tokentide — and I'll show you the full itemized estimated quote for the whole video (video,
+> images, voice-over, music and SFX) before spending anything. How would you like to choose the models?
+> 1. **Pro (Recommended).** Seedance 2.5 Flash (`720p` clips → `1080p` master) + ElevenLabs v4 Turbo +
+>    Lyria 3 Pro music + ElevenLabs Sound Effects v2 + live Pro image models.
 > 2. **Max (Flagship 1080p / 4K studio experience).** Higher-resolution **Seedance 2.5** (`1080p` / `4K`) by
->    default — or pick from live state-of-the-art `1080p`/`4K` video models — plus top flagship image, voice
->    & music models with concierge creative checkpoints.
+>    default — or pick from live state-of-the-art `1080p`/`4K` video and SOTA music models (Lyria 3 Pro /
+>    ElevenLabs Music v2.5) — plus top flagship image, voice & SFX models with concierge creative checkpoints.
 > 3. **Compare Essential / Pro / Max levels.** Show all three price/quality tiers side by side from
 >    Tokentide's live catalog (rated by the Arena leaderboard for video & images).
 > 4. **I'll choose my own models.** Tell me which models you'd like; I'll check Tokentide availability and
@@ -73,8 +80,9 @@ model jargon):
    **ElevenLabs TTS v4 is never a default:** when the user says "ElevenLabs v4", use ElevenLabs TTS v4 Turbo
    (`match` suggests it); choose `elevenlabs-tts-v4` only if they explicitly want that exact, non-Turbo model.
 3. Jobs the user didn't name: fill them from the **Pro default stack** (`models.py tiers` → `--tier pro`:
-   **Seedance 2.5 Flash** for video, **ElevenLabs TTS v4 Turbo** for voice-over, Pro-level images & music)
-   and state every model you filled in, so the user can change any of them.
+   **Seedance 2.5 Flash** for video, **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for music,
+   **ElevenLabs Sound Effects v2** for SFX, and Pro-level images) and state every model you filled in, so
+   the user can change any of them.
 4. `python3 SKILL_DIR/scripts/models.py choose --project P --tier pro <user_overrides...>`
    (`--tier default` is an exact alias; `i2v_audio`, for shots with real sound, defaults to the video model
    when it makes sound — Seedance 2.5 Flash includes native audio).
@@ -118,27 +126,31 @@ from `model_tiers.md`:
 > prices right now.
 > - **Essential**: the best-rated models among the most affordable ones. Ideal for testing ideas and posting
 >   often. Quote: $5.80.
-> - **Pro (Recommended default)**: **Seedance 2.5 Flash** (`720p` clips → `1080p` master) for video and
->   **ElevenLabs TTS v4 Turbo** for voice-over, paired with the best-value Pro image and music models. Ideal
->   for main videos, walkthroughs and campaigns. Quote: $18.
+> - **Pro (Recommended default)**: **Seedance 2.5 Flash** (`720p` clips → `1080p` master) for video,
+>   **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for music, and **ElevenLabs Sound Effects v2**
+>   for FX, paired with the best-value Pro image models. Ideal for main videos, walkthroughs and campaigns. Quote: $18.
 > - **Max (Flagship 1080p / 4K)**: **Seedance 2.5** at native `1080p` (or `4K`) by default — plus a curated
->   live menu of state-of-the-art `1080p`/`4K` video models to choose from — paired with the highest-rated
->   image, voice and music models and white-glove creative sign-offs. For launches and hero films. Quote: $38.
+>   live menu of state-of-the-art `1080p`/`4K` video and SOTA music models (Lyria 3 Pro / ElevenLabs Music v2.5)
+>   to choose from — paired with the highest-rated image, voice and SFX models and white-glove creative sign-offs.
+>   For launches and hero films. Quote: $38.
 
 ### Flagship Max concierge interaction (when the user chooses Max)
 Make **Max** feel like working with a boutique creative director — elevated, tailored, zero guesswork:
-1. **Present the live SOTA video picker** from the `Max — State-of-the-art high-resolution video options`
-   table in `P/model_tiers.md` (using the multiple-choice question tool when available):
-   - Lead with **Seedance 2.5 (`1080p` / `4K`, Max default)** — same Seedance 2.5 family as Pro, unlocked
-     at native `1080p` and `4K` with native audio and first+last frame control.
-   - Offer the top dynamically fetched `1080p`/`4K` SOTA alternatives currently live on Tokentide (with
-     their Arena rank when rated, supported resolutions, audio/end-frame strengths, and live 5 s price).
-   - Ask whether they want native **`1080p` (Recommended for fast delivery)** or **`4K`** (when the chosen
-     model supports `4K`), and run `models.py choose --project P --tier max` (plus `i2v=<chosen_id>` if they
-     picked an alternative SOTA model).
+1. **Present the live SOTA video & music/SFX pickers** from `P/model_tiers.md` (using the multiple-choice
+   question tool when available):
+   - **Video:** lead with **Seedance 2.5 (`1080p` / `4K`, Max default)** alongside the top dynamically fetched
+     `1080p`/`4K` SOTA alternatives currently live on Tokentide (with Arena rank when rated, supported
+     resolutions, audio/end-frame strengths, and live 5 s price), and confirm **`1080p`** vs **`4K`**.
+   - **Music & SFX:** default to **Lyria 3 Pro** (richest cinematic musicality up to ~3 min/cue; chain per-act
+     with `audio.py score` for longer stories) + **ElevenLabs Sound Effects v2** (SOTA foley & native looping
+     ambience), and offer **ElevenLabs Music v2.5** (`music=elevenlabs-music-v2-5`) whenever the user wants a
+     single continuous track > 3 min (up to 10 min) with strict native `force_instrumental: true`, or
+     **MiniMax Music 2.6** (`music=minimax-music-v26`) for structured vocal songs.
+   - Run `models.py choose --project P --tier max` plus any `i2v=<id>` / `music=<id>` / `sfx=<id>` overrides.
 2. **White-glove creative checkpoints:** Before animating video clips, briefly confirm the Visual Bible /
-   Style Master look, voice tone & language, music mood, and show the keyframe contact sheets side by side
-   so the user approves the exact look of every hero frame before paying for `1080p`/`4K` video generation.
+   Style Master look, voice tone & language, music mood/key/BPM & soundscape plan, and show the keyframe
+   contact sheets side by side so the user approves the exact look of every hero frame before paying for
+   `1080p`/`4K` video generation.
 3. Always show the exact updated itemized quote (`models.py cost --project P --resolution <1080p|4k> ...`)
    before running any paid generation.
 > Which level would you like?
@@ -168,7 +180,8 @@ what the data supports (its rating, sound included, price), then the total from 
 >   product in new scenes)
 > - **Backgrounds:** Grok Imagine 2.0
 > - **Voice:** ElevenLabs TTS v4 Turbo (our Pro default voice model)
-> - **Music:** Sonilo V1.1 (an original track for each video)
+> - **Music:** Lyria 3 Pro (our Pro & Max default original score model)
+> - **Sound effects:** ElevenLabs Sound Effects v2 (our Pro & Max default foley & looping ambience model)
 >
 > Quality ratings: Arena leaderboard (arena.ai), CC BY 4.0.
 >
@@ -184,9 +197,10 @@ python3 SKILL_DIR/scripts/models.py cost --project P --videos <n>          # the
 python3 SKILL_DIR/scripts/models.py cost --project P --tier default --videos <n>   # default stack before choosing
 ```
 Pass the **real planned numbers** for this specific video (`--shots`, `--takes`, `--clip-seconds`,
-`--resolution`, `--audio-shots`, `--keyframes`, `--scenes`, `--vo-chars`, `--music-seconds`, `--sfx`,
-`--cutouts` — set any unused part to `0`, e.g. `--vo-chars 0` for a music-only film or `--shots 0` for a
-pure real-screenshot guide). Show the user every cost component cleanly:
+`--resolution`, `--audio-shots`, `--keyframes`, `--scenes`, `--vo-chars`, `--music-seconds`, `--music-cues`,
+`--sfx`, `--sfx-seconds`, `--cutouts` — set any unused part to `0`, e.g. `--vo-chars 0` for a music-only
+film or `--shots 0` for a pure real-screenshot guide; for >180 s videos on Lyria 3 Pro, `models.py cost`
+automatically counts multiple cues unless you pass `--music-cues <k>`). Show the user every cost component cleanly:
 - **Video clips** (model, count × length, subtotal)
 - **Images / keyframes & scenes** (model, count, subtotal — or `$0` if using real captures/photos)
 - **Voice-over** (model, approximate character count, subtotal — or `$0` if none)
@@ -207,21 +221,24 @@ It prints **QUOTE** or **ESTIMATE**:
 ## 6. How the levels are picked
 - Per job: the 30 most recent models of that kind in the live catalog (image-to-video models for video, image
   editors with ≥ 2 input images for product shots, image generators for backgrounds, voices from both
-  `/audio/speech` and the queued audio route, music models).
-- Only rated (Arena, or the estimate for voice and music) and priced models count. They form a **price/quality frontier**: the models no other model beats on
-  both price and quality. Its price range is split in three equal steps (on a log scale):
-  **Essential** = the best rated in the cheapest third; **Pro** *(recommended default)* = pinned to **Seedance
-  2.5 Flash** for video and **ElevenLabs TTS v4 Turbo** for voice when available in the live catalog, plus the
-  best rated up to the second third for images and music; **Max** = the best rated at any price. With three or
-  more frontier models the levels are three different models;
-  with fewer, levels share a model (§4 says how to explain it). A model off the frontier is never offered: some
-  other model is both cheaper and better rated.
+  `/audio/speech` and the queued audio route, music models excluding lyrics-required-only models, and SFX models).
+- Only rated (Arena, or the estimate for voice, music and SFX) and priced models count. They form a
+  **price/quality frontier**: the models no other model beats on both price and quality. Its price range is
+  split in three equal steps (on a log scale): **Essential** = the best rated in the cheapest third; **Pro**
+  *(recommended default)* = pinned to **Seedance 2.5 Flash** (`720p`) for video, **ElevenLabs TTS v4 Turbo**
+  for voice, **Lyria 3 Pro** for music, and **ElevenLabs Sound Effects v2** for SFX when available in the live
+  catalog, plus the best rated up to the second third for images; **Max** = pinned to **Seedance 2.5**
+  (`1080p`/`4K`) + **ElevenLabs TTS v4 Turbo** + **Lyria 3 Pro** + **ElevenLabs Sound Effects v2** (with live
+  SOTA video & music/SFX pickers) plus the best rated at any price for images. With three or more frontier
+  models the levels are three different models; with fewer, levels share a model (§4 says how to explain it).
+  A model off the frontier is never offered as a level: some other model is both cheaper and better rated.
 - Unit prices: per second of video (at the planned resolution, or the nearest one the model offers), per image,
-  per 1,000 characters of voice, per track.
+  per 1,000 characters of voice, per music track/cue, per sound effect.
 - Some models are never picked by default (ElevenLabs TTS v4: the skill uses ElevenLabs TTS v4 Turbo instead), so
   they never appear as a level or an option.
 - Clips with real sound use the level's video model when it makes sound, else the best-rated one with sound that
-  costs no more. Sound effects use the music model's maker when it has one.
+  costs no more. Sound effects are ranked on their own frontier (Essential = low-cost SFX; Pro & Max = SOTA
+  ElevenLabs Sound Effects v2, falling back to the top frontier SFX model when unavailable).
 
 ## 7. Apps without a shell
 Same flow with the connector's tools: `list_models` (types `video`, `inpaint`, `image`, `tts`, `music`) for the
@@ -242,8 +259,28 @@ never switch silently mid-batch. Re-run `tiers` (or `recommend`) before each new
 
 ## 9. Capability rules & defaults
 - **Required defaults (always propose first unless the user specifies otherwise):** **Seedance 2.5 Flash**
-  (`seedance-2-5-flash-image-to-video-basic`) for video and **ElevenLabs TTS v4 Turbo**
-  (`elevenlabs-tts-v4-turbo`) for voice-overs.
+  (`seedance-2-5-flash-image-to-video-basic`) for video, **ElevenLabs TTS v4 Turbo**
+  (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro** (`lyria-3-pro`) for music, and **ElevenLabs
+  Sound Effects v2** (`elevenlabs-sound-effects-v2`) for sound effects.
+- **Music model routing (getting the best score per use case):**
+  - **Lyria 3 Pro (`lyria-3-pro`, Pro & Max default, $0.10 list flat/cue):** richest cinematic musicality and
+    structure up to ~3 min/cue. Accepts no `duration_seconds` or `force_instrumental` API param (`audio.py`
+    automatically embeds a duration hint `+3 s` and anti-vocal guard in the prompt). Always run
+    `audio.py check-instrumental` to verify 0 leaked vocals; for >2.5–3 min or multi-act arcs, generate
+    per-act cues in one shared key/BPM/palette and chain with `audio.py score --cues ...`.
+  - **ElevenLabs Music v2.5 (`elevenlabs-music-v2-5`, SOTA Max alternative, $0.69 list/60 s bucket):** pick
+    when you want exact `duration_seconds` from **3 s to 600 s (10 min)** in a single continuous track AND
+    strict native `force_instrumental: true` (zero vocal-leak risk).
+  - **MiniMax Music 2.6 (`minimax-music-v26`, $0.18 list flat):** best for structured songs with custom
+    lyrics (`[Verse]`/`[Chorus]` via `lyrics_prompt`) or native `force_instrumental: true` (300-char prompt limit).
+  - **Sonilo V1.1 Music (`sonilo-v1-1-music`, $0.002875/s list):** commercial-use-safe, exact 1–600 s duration.
+- **SFX model routing:**
+  - **ElevenLabs Sound Effects v2 (`elevenlabs-sound-effects-v2`, Pro & Max default, $0.0023/s list):**
+    SOTA foley, impacts, tactile UI and **native `loop: true`** seamless ambient beds (`1–22 s`, ≤450-char
+    prompt). Pair with `audio.py sfx-prep` to calibrate loudness directly to VO p95 and shape J/L-cut beds.
+  - **Sonilo V1.1 Sound Effects (`sonilo-v1-1-sound-effects`, $0.00207/s list):** switch when you need a
+    single non-looped ambient bed longer than 22 s (up to **180 s**) or commercial-use-safe SFX.
+  - **MMAudio V2 (`mmaudio-v2-text-to-audio`, $0.00092/s list):** low-cost Essential drafts (1–30 s).
 - **If Seedance `-basic` returns `409 needs_consent` on a person-bearing shot** → explain plainly to the
   user and offer switching those shots to **Kling (V3 / O3)** or **Veo (3.x)** (and `@r2v` with `elements`
   for multi-shot facial continuity). Never silently override the user's model choice without telling them.
@@ -284,6 +321,11 @@ Video: veo3.1-full-image-to-video (from $1.76 per 4 s at 720p/1080p, $2.64 at 4K
 audio, 4–15 s / 4–30 s), wan-2.6–3.0, ltx-2.3/2.5, grok-imagine-*-private (R2V ≈ $0.063/s 480p,
 $0.088/s 720p), runway-gen4-5, gemini-omni-flash-1-1, topaz-video-upscale (≈ $0.013/s 720p,
 $0.025/s 1080p, $0.10/s 4K). Sora 2 is not on Venice (OpenAI removed its Sora 2 API on 24 Sep 2026).
-Audio: tts-kokoro (default), tts-chatterbox-hd / tts-minimax-speech-02-hd, elevenlabs-tts-v4-turbo (queued audio
-route, per 1,000 characters), elevenlabs/scribe-v2 (transcription default; fallback nvidia/parakeet-tdt-0.6b-v3).
+Audio: elevenlabs-tts-v4-turbo ($0.046/1k chars, Pro & Max default), tts-kokoro (Essential default),
+tts-chatterbox-hd / tts-minimax-speech-02-hd, elevenlabs/scribe-v2 (ASR default; fallback nvidia/parakeet-tdt-0.6b-v3).
+Music: lyria-3-pro ($0.10 flat/cue up to ~3 min, Pro & Max default), elevenlabs-music-v2-5 ($0.69/60s bucket,
+3–600s + native force_instrumental), minimax-music-v26 ($0.18 flat, lyrics or instrumental), sonilo-v1-1-music
+($0.002875/s, 1–600s, commercial-safe), ace-step-15 ($0.03/60s, Essential).
+SFX: elevenlabs-sound-effects-v2 ($0.0023/s, 1–22s, native loop: true, ≤450-char prompt, Pro & Max default),
+sonilo-v1-1-sound-effects ($0.00207/s, 1–180s), mmaudio-v2-text-to-audio ($0.00092/s, 1–30s, Essential).
 Any total from this snapshot is an **estimate** (§5).

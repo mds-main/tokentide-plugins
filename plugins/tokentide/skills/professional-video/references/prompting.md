@@ -9,8 +9,10 @@
 6. Artifact avoidance rules
 7. Model-family notes
 8. Native audio cues
-9. Voice-over & narration scripts
-10. Worked examples across genres
+9. Original music direction & prompting (Lyria 3 Pro, ElevenLabs Music v2.5, MiniMax 2.6)
+10. Cinematic SFX & 4-layer sound design (ElevenLabs Sound Effects v2)
+11. Voice-over & narration scripts
+12. Worked examples across genres
 
 ## 1. The grounded image-first workflow
 Pure text-to-video re-invents faces, objects, logos, places and art styles on every take. Lock the visual
@@ -128,7 +130,59 @@ Prompt diegetic sound only: "distant rain on glass, soft footsteps on wood, quie
 speech." Add voice-over and original score in post for exact mix balance and ducking; disable `audio` on
 silent shots to save cost.
 
-## 9. Voice-over & narration scripts
+## 9. Original music direction & prompting (Lyria 3 Pro, ElevenLabs Music v2.5, MiniMax 2.6)
+- **Choose the right SOTA engine:**
+  - **Lyria 3 Pro (`lyria-3-pro`, Pro & Max default):** richest cinematic musicality and dynamic arc at a
+    flat per-track price (up to ~3 min/cue). Takes no API `duration_seconds` or `force_instrumental` param:
+    state the target length (+3 s buffer, e.g. `"approximately 55 seconds long"`) and explicit anti-vocal
+    guards inside the prompt (`audio.py music` auto-appends both when omitted), and ALWAYS verify 0 leaked
+    vocals with `audio.py check-instrumental`.
+  - **ElevenLabs Music v2.5 (`elevenlabs-music-v2-5`, Max alternative):** exact `duration_seconds` from
+    **3 s to 600 s (10 min)** in one continuous track with strict native `force_instrumental: true` (zero
+    vocal-leak risk).
+  - **MiniMax Music 2.6 (`minimax-music-v26`):** strong for structured vocal songs (`lyrics_prompt` with
+    `[Verse]`/`[Chorus]` tags) or native `force_instrumental: true` (keep prompt ≤ 300 chars).
+- **Prompt grammar that stays out of the narrator's way:**
+  - Lock **one musical key, tempo (BPM), and 3–4 instrument palette** across all cues of a video so chained
+    acts feel composed as one score (e.g. `D minor, 92 BPM, warm felt piano, muted cello pulse, subtle brushed
+    percussion, deep analog sub-bass`).
+  - Ask for an **immediate rhythmic/melodic start** on the opening cue (avoid slow 8 s ambient intros that
+    leave your hook dead!).
+  - Under voice-over, explicitly request **`sparse midrange, no lead melody competing with speech, purely
+    instrumental, no vocals, no singing, no choir, no humming`**.
+  - For videos > ~2.5 min or multi-act stories, generate **1 cue per act** with escalating texture (sparse
+    setup → rhythmic build → warm/expansive climax) and chain them with `audio.py score --cues ... --silence-hit <turn_shot>`
+    for Vocal-Pocket EQ, equal-power `qsin` crossfades, and a clean 1.5–1.8 s dramatic **silence hit** right
+    before the major reveal or turn!
+
+## 10. Cinematic SFX & 4-layer sound design (ElevenLabs Sound Effects v2)
+Sound turns silent stills and muted AI clips into cinema. Use **`elevenlabs-sound-effects-v2`** (Pro & Max
+default: 1–22 s, native `loop: true`, ≤ 450-char prompt) or **`sonilo-v1-1-sound-effects`** if you need a
+single non-looped ambient bed > 22 s (up to 180 s).
+- **Design in 4 purposeful layers (`sfx[].layer`, calibrated automatically by `audio.py sfx-prep`):**
+  1. **`ambience` (bed, −24..−12 LU vs VO p95):** continuous sound of the place spanning contiguous shots
+     (`at` → `until`), entering 0.3–0.5 s early (*J-cut*, `offset: -0.35`) and trailing 0.4–0.6 s past the
+     cut (*L-cut*, `trail_out: 0.5`). `audio.py sfx` auto-enables native `loop: true` for `ambience` beds on
+     ElevenLabs SFX v2, and `audio.py sfx-prep` applies seamless crossfade looping + ambient Vocal-Pocket EQ.
+  2. **`accent` (hit, −15..−6 LU):** one concrete physical event shown on screen (door latch, footsteps, pour,
+     hammer strike, camera shutter), aligned via `offset` to the exact impact frame (`0.5–3 s`).
+  3. **`editorial` (tactile UI/data foley, −16..−8 LU):** subtle dry clicks, soft paper/drafting swipes on
+     charts or slides, restrained chime on a single hero metric (≤ 4 chimes/video). Avoid harsh trailer
+     braaams or loud electronic whooshes on every cut.
+  4. **`signature` (reveal / climax sting, −7..−2 LU):** one distinctive sonic mark (`1.5–3 s`) reserved for
+     the hero reveal, logo sting or narrative turn (often right after a music silence hit).
+- **SFX prompt formula (English, ≤ 450 chars for ElevenLabs SFX v2):**
+  `<sound source> + <physical action> + <distance & acoustic space> + <texture>, no music, no speech`
+  (for crowds, write `distant indistinct crowd voices, no intelligible words, no music`).
+  - *Ambience:* `"quiet modern server hall: steady low electrical hum and distant cooling fans, even wide room tone, no music, no speech"` (`duration_seconds: 10`, `loop: true`)
+  - *Accent:* `"ice cubes clinking as cold water pours from a steel bottle into a tall glass on a kitchen counter, close crisp foley, no music, no speech"` (`duration_seconds: 3`)
+  - *Editorial:* `"single soft dry swipe of a drafting pencil on heavy cotton paper, close studio foley, clean tail, no music, no speech"` (`duration_seconds: 1`)
+  - *Signature:* `"deep warm sub-bass swell resolving into a crisp crystalline glass chime, clean decay, no music"` (`duration_seconds: 2`)
+- **Anti-fatigue rules:** sound follows the picture (if the frame is quiet, leave room for voice + score);
+  max 1 accent per shot, ≥ 1.5 s between non-ambience hits, ≤ 2 simultaneous SFX (1 bed + 1 hit), **zero
+  SFX inside a music silence hit** (except `signature` at the reveal), and keep end-screen tails clean.
+
+## 11. Voice-over & narration scripts
 - Pace at **2.3–3.0 words/second** (2.3–2.6 for calm explainers, tutorials and documentaries; 2.6–3.0 for
   high-energy shorts). **Never time-stretch speech (`atempo`):** adjust text, use native speed control, or
   lengthen silent pauses via `audio.py pace`.
@@ -136,7 +190,7 @@ silent shots to save cost.
 - Match voice warmth/authority/language (`audio.py voices`), or skip VO completely when pure visuals,
   custom music and minimal titles deliver a stronger emotional impact.
 
-## 10. Worked examples across genres
+## 12. Worked examples across genres
 - **Documentary / Architecture / Real Place (`edit` + `@i2v`, 16:9):**
   Keyframe (`fidelity: "subject"`): *"Same modernist glass courtyard from image 1, transformed to tranquil
   blue-hour twilight with warm interior lights glowing through the windows, calm water reflection, 24mm

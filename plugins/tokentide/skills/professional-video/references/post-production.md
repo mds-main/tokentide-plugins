@@ -24,8 +24,8 @@ the project root. Scripts write back `candidates`, `selected`, `file`, `words`.
 | `shots[].video{model, prompt, negative_prompt, duration, resolution, aspect_ratio, audio, image, end_image, reference_images[], elements[], takes, extra, candidates[], selected}` | omit `video` on still-image shots! `image` defaults to `keyframe.selected`; `reference_images` and `elements` auto-encode local image paths to fit Tokentide's 4.5 MB limit |
 | `shots[].edit{in, out, duration, fit, bg, speed, zoom, hflip, transition, clip_audio_volume, keep_slow_audio}` | how the clip or still is framed and cut (§3). `fit`: `"cover"` (default) \| `"contain"` \| `"blur"`. `transition`: `{"type":"fade","duration":0.25}` or shorthand `"fade"` |
 | `voiceover{enabled, model, voice, speed, offset, volume, script, file, words}` | TTS + word timings (set `enabled: false` for music-only cinematic videos) |
-| `music{file, volume, start, duck, fade_out, generate{model, prompt, duration_seconds, force_instrumental}}` | generated (`audio.py music`) or licensed track; ducked automatically under VO |
-| `sfx[{file, at, offset, volume, generate{model, prompt, duration_seconds}}]` | `at` = seconds or a shot id; `generate` → `audio.py sfx` |
+| `music{file, volume, start, duck, vocal_pocket, loop_crossfade, fade_out, generate{model, prompt, duration_seconds, force_instrumental, lyrics_prompt}}` | generated (`audio.py music` → `audio.py check-instrumental` → `audio.py score`) or licensed track; `vocal_pocket: true` carves 1.8/3.2 kHz space under VO in `assemble.py` (set `false` when `audio.py score` already applied it); `loop_crossfade` (default `1.5` s) seamlessly loops short tracks with `qsin` crossfades; `duck` accepts `true` or `{threshold, ratio, attack, release}` |
+| `sfx[{name, layer, file, at, until, offset, trail_out, fade_in, fade_out, volume, generate{model, prompt, duration_seconds, loop}}]` | `layer`: `"ambience"` \| `"accent"` \| `"editorial"` \| `"signature"`; `at` = seconds or shot id (`until` + `trail_out` span contiguous shots for `ambience` beds); `generate.loop` auto-enables on `ambience` beds for models with `supports_loop: true` (ElevenLabs SFX v2); run `audio.py sfx` → `audio.py sfx-prep` |
 | `audio_mix{keep_clip_audio, clip_audio_volume, lufs, true_peak, lra}` | native model/clip audio + loudness targets |
 | `captions{enabled, style, font, size, primary, highlight, outline, words_per_chunk, max_chars, position, uppercase, keep_punct, hook_size}` | §4 (set `enabled: false` for clean cinema/personal videos while still keeping `overlays[]`!) |
 | `overlays[]` | `{"type":"text","style":"hook\|label\|title",...}` or `{"type":"image","file","position","width","start","end","opacity"}` |
@@ -107,16 +107,37 @@ before the bundled SIL OFL fonts (`Anton`, `Montserrat ExtraBold`). Text overlay
 `label` (e.g. `"AI-generated visuals"`), and `title`, at `top|upper|middle|lower|top-left|top-right`.
 Emoji are stripped from burned text (libass can't render color emoji).
 
-## 5. Audio mix
+## 5. Audio mix (broadcast score & SFX workflow)
 - **Never time-stretch speech (`atempo`):** if VO is too fast, shorten the script, use a model with native
   `speed`, or lengthen silent pauses only with `audio.py pace --spec briefs/vNN.json --target-wps 2.4`.
 - **Snap every cut in speech to real silence:** use `audio.py split` / `audio.py trim` (aborts if any
   piece's 15 ms edge exceeds −50 dBFS).
-- Levels: VO at `1.0`, music `0.20–0.28` with sidechain ducking (`duck: true`) under VO (or `0.85–1.0`
-  for music-driven non-VO cinematic films!), SFX `0.45–0.85`, native clip audio `0.3–0.5`. All resampled
-  to 48 kHz stereo.
-- **Music:** generate an original rights-safe score (`music.generate` + `audio.py music --spec`) sized to
-  `duration + 2 s`, matching the emotional arc (tempo, instruments, swell at climax).
+- **Original SOTA score (`audio.py music` → `check-instrumental` → `score`):**
+  - Generate with `@music` (**Lyria 3 Pro** Pro/Max default, or **ElevenLabs Music v2.5** for continuous
+    >3 min tracks with native `force_instrumental: true`). For Lyria 3 Pro, run
+    `audio.py check-instrumental --spec briefs/vNN.json` to confirm 0 leaked vocals before mixing!
+  - Run `audio.py score --spec briefs/vNN.json` — either `--cues "c1.mp3:s1,c2.mp3:s5:+1.5"` (chaining
+    per-act cues in the same key/BPM with equal-power `qsin` crossfades and climax lift) OR `--in <raw>`
+    (single-track polish). Automatically applies **Vocal-Pocket EQ** (`highpass 35 Hz`, `-2.5 dB @ 1.8 kHz`,
+    `-2.0 dB @ 3.2 kHz` when VO is present), seamless crossfade extension, and an optional
+    `silencedetect`-verified dramatic **silence hit** (`--silence-hit <shot_or_sec> --silence-duration 1.6`),
+    writing `music.file` and setting `music.vocal_pocket: false` so `assemble.py` never double-EQs.
+  - If skipping `audio.py score` on a short single-cue video with VO, set `"vocal_pocket": true` on `music`
+    so `assemble.py` carves vocal clarity automatically (and uses seamless `qsin` crossfade looping if shorter
+    than the edit).
+- **Calibrated 4-layer SFX (`audio.py sfx` → `sfx-prep`):**
+  - Tag each `sfx[]` item with `layer` (`"ambience"`, `"accent"`, `"editorial"`, `"signature"`). Run
+    `audio.py sfx --spec briefs/vNN.json` (auto-enables native `loop: true` for `ambience` beds on ElevenLabs
+    SFX v2; queue in batches ≤ 8), then run **`audio.py sfx-prep --spec briefs/vNN.json`**.
+  - `sfx-prep` preserves untouched originals in `assets/sfx/raw/`, measures the voice track's real **p95
+    momentary loudness**, calibrates every SFX to its studio target band (`ambience` −17.5 LU, `editorial`
+    −12.0 LU, `accent` −10.5 LU, `signature` −4.5 LU vs VO p95), applies ambient Vocal-Pocket EQ + seamless
+    `qsin` looping + J/L-cut fades + silence-hit trimming on `ambience` beds, adds 15 ms anti-click
+    micro-fades on hits, and audits spacing/loudness cleanly.
+- **Mix levels:** VO at `1.0`, score `0.20–0.25` with Vocal-Pocket EQ + sidechain ducking (`duck: true` or
+  gentle cinema dict `{"threshold": 0.03, "ratio": 5, "attack": 25, "release": 350}`) under VO (or `0.85–1.0`
+  for music-driven non-VO films), SFX `0.35–0.45` (when calibrated with `sfx-prep`, else `0.45–0.85`), native
+  clip audio `0.3–0.5`. All resampled to 48 kHz stereo.
 - **Loudness:** two-pass linear `loudnorm` to −14 LUFS / −1.5 dBTP, automatically falling back to fixed
   gain + oversampled true-peak `alimiter` if `loudnorm` tries to switch to dynamic breathing mode.
 

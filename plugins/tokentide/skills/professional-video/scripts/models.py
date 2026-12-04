@@ -74,10 +74,10 @@ LEVELS = ("essential", "pro", "max")
 LEVEL_NAMES = {"essential": "Essential", "pro": "Pro", "max": "Max"}
 LEVEL_WHY = {"essential": "best rated among the low-cost models", "pro": "best rated in the middle price range",
              "max": "best rated at any price"}
-# Jobs that get a level pick (the user's four choices: video, images, voice, music) and the leaderboard each uses.
-TIER_JOBS = ("i2v", "keyframe", "scene", "tts", "music")
+# Jobs that get a level pick (video, images, voice, music, sound effects) and the leaderboard each uses.
+TIER_JOBS = ("i2v", "keyframe", "scene", "tts", "music", "sfx")
 BOARDS = {"i2v": "video", "i2v_audio": "video", "r2v": "video", "t2v": "video_t2v", "keyframe": "image_edit",
-          "scene": "image", "tts": "tts", "music": "music"}
+          "scene": "image", "tts": "tts", "music": "music", "sfx": "sfx"}
 BOARD_FALLBACK = {"video_t2v": "video"}
 # Quality ratings: the Arena leaderboard (arena.ai), published as an open dataset under CC BY 4.0, read through
 # Hugging Face's dataset viewer (plain JSON; no website scraping). board -> (what it rates, dataset subset,
@@ -108,15 +108,20 @@ DEFAULT_MODELS = {
     "r2v": "seedance-2-5-flash-reference-to-video-basic",
     "t2v": "seedance-2-5-flash-text-to-video-basic",
     "tts": "elevenlabs-tts-v4-turbo",
+    "music": "lyria-3-pro",
+    "sfx": "elevenlabs-sound-effects-v2",
 }
-# Default models for Max (flagship high-resolution tier: same Seedance 2.5 family at 1080p / 4K, paired with
-# dynamically fetched SOTA 1080p/4K alternatives so the user can choose).
+# Default models for Max (flagship high-resolution tier: Seedance 2.5 at 1080p / 4K + ElevenLabs TTS v4 Turbo +
+# Lyria 3 Pro music + ElevenLabs Sound Effects v2, paired with dynamically fetched SOTA 1080p/4K video and
+# SOTA music/SFX alternatives so the user can choose).
 MAX_DEFAULT_MODELS = {
     "i2v": "seedance-2-5-image-to-video-basic",
     "i2v_audio": "seedance-2-5-image-to-video-basic",
     "r2v": "seedance-2-5-reference-to-video-basic",
     "t2v": "seedance-2-5-text-to-video-basic",
     "tts": "elevenlabs-tts-v4-turbo",
+    "music": "lyria-3-pro",
+    "sfx": "elevenlabs-sound-effects-v2",
 }
 TIER_RESOLUTION = {"essential": "720p", "pro": "720p", "default": "720p", "max": "1080p"}
 # The skill's own estimate for jobs no leaderboard rates (Nov 2026): a rough quality prior per maker or model
@@ -126,14 +131,15 @@ TIER_RESOLUTION = {"essential": "720p", "pro": "720p", "default": "720p", "max":
 AUDIO_PRIOR = {
     "tts": [("elevenlabs-tts-v4-turbo", 3.6), ("elevenlabs", 2.9), ("gemini", 2.7), ("inworld", 2.7), ("minimax", 2.6),
             ("gradium", 2.5), ("xai", 2.4), ("chatterbox", 2.3), ("orpheus", 2.1), ("qwen", 2.0), ("kokoro", 1.9)],
-    "music": [("lyria", 2.9), ("elevenlabs", 2.8), ("minimax", 2.6), ("seed-audio", 2.4), ("sonilo", 2.4),
+    "music": [("lyria", 3.1), ("elevenlabs", 3.0), ("minimax", 2.7), ("sonilo", 2.4),
               ("stable-audio", 2.3), ("ace-step", 2.2)],
-    "sfx": [("elevenlabs", 2.8), ("sonilo", 2.5), ("mmaudio", 2.3)],
+    "sfx": [("elevenlabs", 3.2), ("sonilo", 2.5), ("mmaudio", 2.2)],
 }
 BG_REMOVE_LIST_USD = 0.03  # /image/background-remove (bria-bg-remover, not in the catalog): flat list price
 # A planned batch, priced by `cost` and `tiers` (override with the flags of the same name).
 PLAN = {"videos": 3, "shots": 3, "takes": 2, "clip_seconds": 5, "resolution": "1080p", "audio_shots": 1,
-        "keyframes": 3, "scenes": 3, "vo_chars": 260, "music_seconds": 20, "sfx": 2, "sfx_seconds": 2, "cutouts": 2}
+        "keyframes": 3, "scenes": 3, "vo_chars": 260, "music_seconds": 20, "music_cues": 0, "sfx": 2,
+        "sfx_seconds": 2, "cutouts": 2}
 
 
 # ---------------------------------------------------------------- catalog
@@ -247,14 +253,17 @@ def image_kind(m) -> str:
 
 def audio_kind(m) -> str:
     """What a model of type "music" (Tokentide's queued audio route) makes: music, sfx, tts (a voice read from
-    text, e.g. ElevenLabs TTS v4 Turbo) or other (voice changer)."""
+    text, e.g. ElevenLabs TTS v4 Turbo or Seed Audio 1.0) or other (voice changer)."""
     mid = m["id"].lower()
-    if re.search(r"voice[-_ ]?changer|speech[-_ ]?to[-_ ]?speech", mid):
+    ms = spec(m)
+    if ms.get("voice_changer") or re.search(r"voice[-_ ]?changer|speech[-_ ]?to[-_ ]?speech", mid):
         return "other"
     if re.search(r"(^|[-_])tts([-_]|$)|text[-_]to[-_]speech", mid):
         return "tts"
     if re.search(r"sfx|sound[-_ ]?effect|text[-_]to[-_]audio", mid):
         return "sfx"
+    if ms.get("default_voice") or ms.get("voices"):
+        return "tts"
     return "music"
 
 
@@ -662,6 +671,16 @@ def describe(m, job):
     if JOBS[job][0] in ("video", "music") or job == "tts":
         lt = tt(m).get("lowtide") if isinstance(tt(m).get("lowtide"), dict) else {}
         d["lowtide_ok"] = bool(lt.get("eligible")) if lt else None
+    if JOBS[job][0] == "music":
+        ms_ = spec(m)
+        d.update(
+            max_dur=ms_.get("max_duration"),
+            min_dur=ms_.get("min_duration"),
+            force_instrumental=bool(ms_.get("supports_force_instrumental")),
+            supports_loop=bool(ms_.get("supports_loop")),
+            supports_lyrics=bool(ms_.get("supports_lyrics")),
+            prompt_limit=ms_.get("prompt_character_limit"),
+        )
     if job == "tts":
         voices = lists(m, "voice")
         p1k, l1k = tts_price_1k(m, LANE)
@@ -683,6 +702,8 @@ def candidates(models, job, prune=True):
         if kind == "music":
             if mt != "music" or audio_kind(m) != job:
                 continue
+            if job == "music" and spec(m).get("lyrics_required"):
+                continue  # vocals-only models fail without lyrics_prompt; `match` still finds them by name
         if kind == "image":
             ik = image_kind(m)
             if (job == "keyframe" and ik != "edit") or (job == "scene" and ik != "gen"):
@@ -707,8 +728,13 @@ def candidates(models, job, prune=True):
     keep = []
     for d in out:
         vers = sorted(v for v in by_fam[d["family"]] if v)
-        d["version_rank"] = (len(vers) - 1 - vers.index(d["_ver"])) if d["_ver"] in vers else 0
-        if not prune or not d["_ver"] or not vers or d["_ver"] in vers[-2:]:
+        if d["_ver"] in vers:
+            d["version_rank"] = len(vers) - 1 - vers.index(d["_ver"])
+        elif vers:
+            d["version_rank"] = len(vers)  # unversioned v1 is older than versioned siblings (e.g. elevenlabs-music vs v2.5)
+        else:
+            d["version_rank"] = 0
+        if not prune or not vers or (d["_ver"] and d["_ver"] in vers[-2:]):
             keep.append(d)
     return keep
 
@@ -848,10 +874,10 @@ def fmt_price(d, job):
     lt = " · LT" if d.get("lowtide_ok") else ""
     if job == "tts":
         return f"${p:.3f}/1k chars" + (f" (list ${lp:.3f})" if lp and abs(lp - p) > 0.0005 else "") + lt
-    tail = f" (list ${lp:.2f})" if lp and abs(lp - p) > 0.004 else ""
+    tail = f" (list {money(lp)})" if lp and abs(lp - p) > 0.0005 else ""
     if JOBS[job][0] in ("video", "music"):
         q = d.get("quoted") or {}
-        return f"${p:.2f}/{q.get('duration', '')} {q.get('resolution', '')}".strip() + tail + lt
+        return f"{money(p)}/{q.get('duration', '')} {q.get('resolution', '')}".strip() + tail + lt
     return f"${p:.3f}/img" + (f" (list ${lp:.3f})" if lp and abs(lp - p) > 0.0005 else "")
 
 
@@ -1075,8 +1101,16 @@ def plan_lines(picks: dict, plan: dict, pricer: Pricer) -> list:
     if picks.get("tts") and plan["vo_chars"]:
         row("Voice-over", "tts", n, pricer.tts(picks["tts"], plan["vo_chars"]), f"{plan['vo_chars']} characters")
     if picks.get("music") and plan["music_seconds"]:
-        row("Music", "music", n, pricer.audio(picks["music"], seconds=plan["music_seconds"]),
-            f"{plan['music_seconds']} s track")
+        mid = picks["music"]
+        m_entry = pricer.models.get(mid)
+        flat_track = common.audio_duration_for(m_entry, plan["music_seconds"]) is None
+        cues = int(plan.get("music_cues") or 0)
+        if cues <= 0:
+            cues = math.ceil(plan["music_seconds"] / 165) if (flat_track and plan["music_seconds"] > 180) else 1
+        cue_sec = max(15, int(round(plan["music_seconds"] / cues))) if cues > 1 else plan["music_seconds"]
+        unit_lbl = (f"cue (×{cues}/video, ~{cue_sec} s)" if cues > 1
+                    else ("track (up to ~180 s)" if flat_track else f"{plan['music_seconds']} s track"))
+        row("Music", "music", n * cues, pricer.audio(mid, seconds=cue_sec), unit_lbl)
     if picks.get("sfx") and plan["sfx"]:
         row("Sound effects", "sfx", n * plan["sfx"], pricer.audio(picks["sfx"], seconds=plan["sfx_seconds"]),
             f"{plan['sfx_seconds']} s effect")
@@ -1191,7 +1225,7 @@ def tier_job(models, job, ranks, now, a, pricer) -> dict:
     if JOBS[job][0] in ("video", "music") and pool and not a.no_quote:
         pool = sorted(pool, key=lambda d: -d["q"])[: a.max_quotes]
         quote_all(pool, job, a.clip_seconds or PLAN["clip_seconds"], a.resolution or PLAN["resolution"],
-                  music_s=a.music_seconds or PLAN["music_seconds"])
+                  music_s=a.music_seconds or PLAN["music_seconds"], sfx_s=a.sfx_seconds or PLAN["sfx_seconds"])
     priced = [d for d in pool if unit_of(d, job)]
     front = frontier(priced, lambda d: unit_of(d, job))
     levels = pick_levels(front, lambda d: unit_of(d, job))
@@ -1217,13 +1251,16 @@ def audio_pick(i2v_res, level, models):
     return min(sound, key=unit)["id"] if sound else None
 
 
-def sfx_pick(models, music_id, n_recent):
+def sfx_pick(models, music_id=None, n_recent=30, now=None):
+    """Best quality-ranked SFX model (AUDIO_PRIOR + recency) as a fallback when no tier pick exists."""
     items = recent(candidates(models, "sfx", prune=False), n_recent)
     if not items:
         return None
-    vendor = (music_id or "").split("-")[0]
-    same = [d for d in items if d["id"].split("-")[0] == vendor]
-    return (same or items)[0]["id"]
+    now = now or dt.datetime.now(dt.timezone.utc)
+    for d in items:
+        d["q"] = quality(d, [], now)
+    old = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+    return max(items, key=lambda d: (d["q"], d.get("created") or old))["id"]
 
 
 def level_cell(d, job) -> str:
@@ -1300,6 +1337,77 @@ def sota_max_video_options(models_list, i2v_res, pricer, plan, now, max_options=
     return picked
 
 
+def _music_best_for(d) -> str:
+    mid = d["id"].lower()
+    if "lyria" in mid:
+        return "richest score up to ~3 min/cue; chain per-act for longer (prompt 'no vocals' + verify)"
+    if "elevenlabs" in mid:
+        return "exact 3–600 s single track + native instrumental lock"
+    if "minimax" in mid:
+        return "structured songs (vocals/lyrics or native instrumental)"
+    if "sonilo" in mid:
+        return "commercial-use-safe, exact 1–600 s duration"
+    if "ace-step" in mid:
+        return "ultra-budget drafts (60–210 s buckets)"
+    if "stable-audio" in mid:
+        return "ambient textures & short cues (5–190 s)"
+    return "general original score"
+
+
+def _sfx_best_for(d) -> str:
+    mid = d["id"].lower()
+    if "elevenlabs" in mid:
+        return "SOTA foley, impacts & native looping ambience (1–22 s, ≤450-char prompt)"
+    if "sonilo" in mid:
+        return "long single-pass ambient beds (up to 180 s) & commercial-use-safe SFX"
+    if "mmaudio" in mid:
+        return "low-cost SFX drafts (1–30 s)"
+    return "general sound effects"
+
+
+def sota_audio_options(models_list, job, job_res, pricer, plan, now, max_options=5) -> list:
+    """Dynamically curated SOTA music or SFX options across families (default first, then highest AUDIO_PRIOR)."""
+    by_id = {d["id"]: dict(d) for d in (job_res.get("priced") or []) + (job_res.get("rated") or [])}
+    all_items = recent(candidates(models_list, job, prune=False), 30)
+    for d in all_items:
+        d["q"] = quality(d, [], now)
+    max_def = MAX_DEFAULT_MODELS.get(job)
+    old = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+    ranked = sorted(all_items, key=lambda d: (0 if d["id"] == max_def else 1, -d["q"], -(d["created"] or old).timestamp()))
+    picked, seen_fams = [], set()
+    sec_want = plan["music_seconds"] if job == "music" else plan["sfx_seconds"]
+    for d in ranked:
+        fam = d.get("family") or d["id"]
+        if d["id"] != max_def and fam in seen_fams:
+            continue
+        seen_fams.add(fam)
+        cur = by_id.get(d["id"]) or d
+        usd, lst, basis, note = pricer.audio(d["id"], seconds=sec_want)
+        dur_used = common.audio_duration_for(d.get("_m"), sec_want)
+        max_dur = d.get("max_dur")
+        entry = {
+            "id": d["id"],
+            "name": d["name"],
+            "default": d["id"] == max_def,
+            "max_duration": max_dur,
+            "quoted_unit": f"{dur_used}s" if dur_used is not None else "track",
+            "price_usd": usd,
+            "list_usd": lst,
+            "basis": basis,
+            "best_for": _music_best_for(d) if job == "music" else _sfx_best_for(d),
+        }
+        if job == "music":
+            entry["force_instrumental"] = bool(d.get("force_instrumental"))
+            entry["supports_lyrics"] = bool(d.get("supports_lyrics"))
+        else:
+            entry["supports_loop"] = bool(d.get("supports_loop"))
+            entry["prompt_limit"] = d.get("prompt_limit")
+        picked.append(entry)
+        if len(picked) >= max_options:
+            break
+    return picked
+
+
 def cmd_tiers(a):
     global LANE
     LANE = a.lane or "standard"
@@ -1316,10 +1424,13 @@ def cmd_tiers(a):
     res = {job: tier_job(models_list, job, ranks, now, a, pricer) for job in TIER_JOBS}
     bg = bg_remove_model(models)
     sota_max = sota_max_video_options(models_list, res["i2v"], pricer, plan, now)
+    sota_music = sota_audio_options(models_list, "music", res["music"], pricer, plan, now)
+    sota_sfx = sota_audio_options(models_list, "sfx", res["sfx"], pricer, plan, now)
     report = {"generated": common.now_iso(), "lane": LANE, "plan": plan, "recent": a.recent,
               "source": {"name": ranks.get("source"), "date": ranks.get("date"), "credit": ranks.get("credit"),
                          "published": ranks.get("published") or {}},
-              "jobs": {}, "tiers": {}, "max_sota_video": sota_max}
+              "jobs": {}, "tiers": {}, "max_sota_video": sota_max,
+              "max_sota_music": sota_music, "max_sota_sfx": sota_sfx}
     for job, r in res.items():
         report["jobs"][job] = {"board": r["board"], "basis": r["basis"], "recent": r["recent"],
                                "rated": [jsonable(d) for d in r["rated"]],
@@ -1331,30 +1442,30 @@ def cmd_tiers(a):
         picks = {job: (r["levels"].get(lv) or {}).get("id") for job, r in res.items()}
         tier_res = a.resolution or TIER_RESOLUTION.get(lv, plan["resolution"])
         tier_plan = {**plan, "resolution": tier_res}
-        # Pro is the skill's recommended default tier: Seedance 2.5 Flash (720p) + ElevenLabs TTS v4 Turbo.
+        # Pro is the skill's recommended default tier: Seedance 2.5 Flash (720p) + ElevenLabs TTS v4 Turbo
+        # + Lyria 3 Pro music + ElevenLabs Sound Effects v2 (when available in the live catalog).
         if lv == "pro":
-            if DEFAULT_MODELS["i2v"] in models:
-                picks["i2v"] = DEFAULT_MODELS["i2v"]
-            if DEFAULT_MODELS["r2v"] in models:
-                picks["r2v"] = DEFAULT_MODELS["r2v"]
-            if DEFAULT_MODELS["tts"] in models:
-                picks["tts"] = DEFAULT_MODELS["tts"]
-        # Max is the flagship high-resolution tier: defaults to Seedance 2.5 (1080p / 4K) + ElevenLabs v4 Turbo,
-        # and offers dynamically fetched SOTA 1080p/4K alternatives in max_sota_video.
+            for k in ("i2v", "r2v", "tts", "music", "sfx"):
+                if DEFAULT_MODELS.get(k) in models:
+                    picks[k] = DEFAULT_MODELS[k]
+            if not picks.get("sfx") or (DEFAULT_MODELS["sfx"] not in models and res["sfx"]["levels"].get("max")):
+                picks["sfx"] = (res["sfx"]["levels"].get("max") or {}).get("id") or picks.get("sfx")
+        # Max is the flagship high-resolution tier: defaults to Seedance 2.5 (1080p / 4K) + ElevenLabs v4 Turbo
+        # + Lyria 3 Pro music + ElevenLabs Sound Effects v2, paired with live SOTA video/music/SFX pickers.
         elif lv == "max":
-            if MAX_DEFAULT_MODELS["i2v"] in models:
-                picks["i2v"] = MAX_DEFAULT_MODELS["i2v"]
-            if MAX_DEFAULT_MODELS["r2v"] in models:
-                picks["r2v"] = MAX_DEFAULT_MODELS["r2v"]
-            if MAX_DEFAULT_MODELS["tts"] in models:
-                picks["tts"] = MAX_DEFAULT_MODELS["tts"]
+            for k in ("i2v", "r2v", "tts", "music", "sfx"):
+                if MAX_DEFAULT_MODELS.get(k) in models:
+                    picks[k] = MAX_DEFAULT_MODELS[k]
+            if not picks.get("sfx") or (MAX_DEFAULT_MODELS["sfx"] not in models and res["sfx"]["levels"].get("max")):
+                picks["sfx"] = (res["sfx"]["levels"].get("max") or {}).get("id") or picks.get("sfx")
         if lv == "pro" and picks.get("i2v") == DEFAULT_MODELS["i2v"]:
             picks["i2v_audio"] = DEFAULT_MODELS["i2v_audio"]
         elif lv == "max" and picks.get("i2v") == MAX_DEFAULT_MODELS["i2v"]:
             picks["i2v_audio"] = MAX_DEFAULT_MODELS["i2v_audio"]
         else:
             picks["i2v_audio"] = audio_pick(res["i2v"], lv, models)
-        picks["sfx"] = sfx_pick(models_list, picks.get("music"), a.recent)
+        if not picks.get("sfx"):
+            picks["sfx"] = sfx_pick(models_list, picks.get("music"), a.recent, now=now)
         if bg:
             picks["bg_remove"] = bg
         rows = plan_lines(picks, tier_plan, pricer)
@@ -1364,9 +1475,11 @@ def cmd_tiers(a):
                       "lines": rows, **summarize(rows, tier_plan, models, LANE)}
         if lv == "max":
             tier_entry["sota_video_options"] = sota_max
+            tier_entry["sota_music_options"] = sota_music
+            tier_entry["sota_sfx_options"] = sota_sfx
         report["tiers"][lv] = tier_entry
     # Recommended default stack is an exact alias of the Pro tier (Seedance 2.5 Flash 720p + ElevenLabs TTS v4
-    # Turbo + Pro-level images and music).
+    # Turbo + Lyria 3 Pro music + ElevenLabs Sound Effects v2 + Pro-level images).
     report["default"] = {**report["tiers"]["pro"], "name": "Pro (Recommended default)"}
     # ---- the report the agent reads (and adapts for the user, in the user's language)
     src = report["source"]
@@ -1379,6 +1492,7 @@ def cmd_tiers(a):
         f"- **Images (compositing):** {d_info['names'].get('keyframe', '—')} (`{d_info['models'].get('keyframe', '—')}`)",
         f"- **Images (scenes):** {d_info['names'].get('scene', '—')} (`{d_info['models'].get('scene', '—')}`)",
         f"- **Music:** {d_info['names'].get('music', '—')} (`{d_info['models'].get('music', '—')}`)",
+        f"- **Sound effects:** {d_info['names'].get('sfx', '—')} (`{d_info['models'].get('sfx', '—')}`)",
         f"- **Total ({plan['videos']} videos):** **{money(d_info['total_usd'])}** ({d_info['label']}, ≈ {money(d_info['per_video_usd'])}/video)"
         + (f" · Low Tide ≈ {money(d_info['lowtide_usd'])}" if d_info.get("lowtide_usd") else ""),
         "Choose with: `models.py choose --project <P> --tier pro` (`--tier default` is an alias)",
@@ -1392,7 +1506,7 @@ def cmd_tiers(a):
         L.append("> **No leaderboard ratings this time** (Arena's dataset couldn't be read, or `--ratings none`): every "
                  "level uses the skill's own estimate. Say so to the user (\"estimated, without independent ratings\").")
     L += [f"Candidates: the {a.recent} most recent models per job in the live catalog. Prices: what Tokentide charges "
-          "right now (live quotes for video and music, catalog price × today's multiplier for images and voices).",
+          "right now (live quotes for video, music and SFX, catalog price × today's multiplier for images and voices).",
           f"Plan priced: {plan['videos']} videos × {plan['shots']} shots × {plan['takes']} takes of {plan['clip_seconds']} s "
           f"(Pro/Essential at 720p, Max at {report['tiers']['max']['video_resolution']}; {plan['audio_shots']} shot per video "
           f"with real sound), {plan['keyframes']} product images per shot, {plan['scenes']} backgrounds, ~{plan['vo_chars']} "
@@ -1400,7 +1514,7 @@ def cmd_tiers(a):
     L += privacy_warning(models_list)
     L += ["| | Essential | Pro | Max |", "|---|---|---|---|"]
     labels = {"i2v": "Video", "keyframe": "Images: product shots", "scene": "Images: backgrounds", "tts": "Voice",
-              "music": "Music"}
+              "music": "Music", "sfx": "Sound effects"}
     for job in TIER_JOBS:
         def _cell(lv):
             mid = report["tiers"][lv]["models"].get(job)
@@ -1415,6 +1529,13 @@ def cmd_tiers(a):
                         usd, _, _, _ = pricer.video(mid, plan["clip_seconds"], report["tiers"][lv]["video_resolution"], False)
                         if usd is not None:
                             d["usd_per_s"] = round(usd / max(1, plan["clip_seconds"]), 4)
+                    elif JOBS[job][0] == "music":
+                        sec = plan["music_seconds"] if job == "music" else plan["sfx_seconds"]
+                        usd, lst, _, _ = pricer.audio(mid, seconds=sec)
+                        dur_u = common.audio_duration_for(models[mid], sec)
+                        d["price"], d["list_price"] = usd, lst
+                        d["quoted"] = {"duration": f"{dur_u}s" if dur_u is not None else "track"}
+                        d["quality_source"] = "prior"
             return level_cell(d, job)
         L.append(f"| {labels[job]} | " + " | ".join(_cell(lv) for lv in LEVELS) + " |")
     L.append("| Video clip resolution | " + " | ".join(report["tiers"][lv]["video_resolution"] for lv in LEVELS) + " |")
@@ -1427,9 +1548,10 @@ def cmd_tiers(a):
     if any(lts):
         L.append("| with Low Tide (slower, cheaper) | " + " | ".join(f"≈ {money(x)}" if x else "—" for x in lts) + " |")
     L += ["", "Essential = " + LEVEL_WHY["essential"] + "; Pro (Recommended default) = Seedance 2.5 Flash (720p clips) + "
-          "ElevenLabs TTS v4 Turbo for voice (when available), plus " + LEVEL_WHY["pro"] + " for images and music; "
-          "Max (Flagship 1080p / 4K) = Seedance 2.5 (1080p / 4K default) or your pick of live SOTA video models + "
-          "ElevenLabs TTS v4 Turbo + " + LEVEL_WHY["max"] + " for images and music.", ""]
+          "ElevenLabs TTS v4 Turbo + Lyria 3 Pro music + ElevenLabs Sound Effects v2 (when available), plus "
+          + LEVEL_WHY["pro"] + " for images; Max (Flagship 1080p / 4K) = Seedance 2.5 (1080p / 4K default) or your pick "
+          "of live SOTA video/music models + ElevenLabs TTS v4 Turbo + ElevenLabs Sound Effects v2 + "
+          + LEVEL_WHY["max"] + " for images.", ""]
     if sota_max:
         L += ["## Max — State-of-the-art high-resolution video options (present these when the user picks Max)",
               "| model | id | Arena | high-res | audio | end frame | 5s @ 1080p |",
@@ -1442,6 +1564,30 @@ def cmd_tiers(a):
                      f"{'yes' if opt['audio'] else 'no'} | {'yes' if opt['end_frame'] else 'no'} | "
                      f"{money(opt.get('clip_usd'))} |")
         L += ["Switch Max video model with: `models.py choose --project <P> --tier max i2v=<id>` (and set `video.resolution` to `1080p` or `4k` in specs).", ""]
+    if sota_music or sota_sfx:
+        L += ["## Pro & Max — SOTA music & sound-effects options"]
+        if sota_music:
+            L += ["| music model | id | max dur | instrumental flag | price | best for |",
+                  "|---|---|---|---|---|---|"]
+            for opt in sota_music:
+                tag = " *(Pro & Max default)*" if opt["default"] else ""
+                md = f"{int(opt['max_duration'])}s" if opt.get("max_duration") else "~180s (prompt)"
+                fi = "native" if opt.get("force_instrumental") else "prompt + verify"
+                L.append(f"| {opt['name']}{tag} | `{opt['id']}` | {md} | {fi} | "
+                         f"{money(opt.get('price_usd'))}/{opt['quoted_unit']} | {opt['best_for']} |")
+            L.append("Switch music model with: `models.py choose --project <P> music=<id>` (e.g. `music=elevenlabs-music-v2-5` for single continuous >3 min tracks with native `force_instrumental`).")
+            L.append("")
+        if sota_sfx:
+            L += ["| SFX model | id | max dur | native loop | price | best for |",
+                  "|---|---|---|---|---|---|"]
+            for opt in sota_sfx:
+                tag = " *(Pro & Max default)*" if opt["default"] else ""
+                md = f"{int(opt['max_duration'])}s" if opt.get("max_duration") else "?"
+                lp = "yes" if opt.get("supports_loop") else "no"
+                L.append(f"| {opt['name']}{tag} | `{opt['id']}` | {md} | {lp} | "
+                         f"{money(opt.get('price_usd'))}/{opt['quoted_unit']} | {opt['best_for']} |")
+            L.append("Switch SFX model with: `models.py choose --project <P> sfx=<id>` (e.g. `sfx=sonilo-v1-1-sound-effects` for single-pass ambient beds >22 s).")
+            L.append("")
     for lv in LEVELS:
         t = report["tiers"][lv]
         if t["missing"] or t["estimated"]:
@@ -1746,6 +1892,7 @@ def plan_args(p):
     g.add_argument("--scenes", type=int, help=f"background images per video (default {PLAN['scenes']})")
     g.add_argument("--vo-chars", type=int, help=f"voice-over characters per video (default {PLAN['vo_chars']}; ~15 s)")
     g.add_argument("--music-seconds", type=int, help=f"music track per video (default {PLAN['music_seconds']} s; 0 = none)")
+    g.add_argument("--music-cues", type=int, help="number of music cues per video (default auto: 1, or ceil(s/165) for flat-rate models >180s)")
     g.add_argument("--sfx", type=int, help=f"sound effects per video (default {PLAN['sfx']})")
     g.add_argument("--sfx-seconds", type=int, help=f"seconds per sound effect (default {PLAN['sfx_seconds']})")
     g.add_argument("--cutouts", type=int, help=f"product cut-outs for the project (default {PLAN['cutouts']})")

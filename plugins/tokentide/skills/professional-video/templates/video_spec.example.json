@@ -127,26 +127,29 @@
   },
   "music": {
     "file": null,
-    "volume": 0.25,
+    "volume": 0.22,
     "start": 0,
     "duck": true,
+    "vocal_pocket": true,
     "fade_out": 1.2,
     "generate": {
       "model": "@music",
-      "prompt": "minimal upbeat electronic, bright plucks and claps, 112 bpm, energy lift at 6 s, instrumental",
+      "prompt": "minimal upbeat electronic in A minor, 112 bpm, bright plucks and crisp brushed percussion, sparse midrange, immediate rhythmic start, energy lift at 6 s, purely instrumental, no vocals",
       "duration_seconds": 15,
       "force_instrumental": true
     }
   },
   "sfx": [
     {
+      "name": "sfx_transition_whoosh",
+      "layer": "editorial",
       "file": null,
       "at": "s2",
       "offset": -0.1,
-      "volume": 0.7,
+      "volume": 0.4,
       "generate": {
         "model": "@sfx",
-        "prompt": "short airy whoosh transition, clean, no reverb tail",
+        "prompt": "short airy soft whoosh transition, clean dry studio recording, no reverb tail, no music, no speech",
         "duration_seconds": 1
       }
     }

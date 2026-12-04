@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tokentide",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "description": "Use the Tokentide API from ChatGPT and Codex: live model prices and the tide table, quotes and cost estimates, the model catalog, your balance and usage, and paid model calls within your connection's limits. Includes the professional-video skill for producing any kind of studio-grade video (16:9, 9:16, 1:1) grounded in real visual references and live captures with Tokentide's models and FFmpeg.",
   "author": {
     "name": "Tokentide",
@@ -98,7 +98,7 @@
         "commerce_description": "The plugin sells nothing. Its paid tools run models billed to the user's existing Tokentide balance, within the daily cap and privacy mode chosen when connecting; balance top-ups happen on tokentide.app."
       },
       "publication": {
-        "release_notes": "Improved 2K/4K image fidelity in professional-video: lossless PNG default for 2K/4K keyframes and edits, spec-level format/output_format and opt-in enhance_prompt forwarding, style-neutral subject/product fidelity clauses (no hardcoded photorealistic injection), and automatic client-side encrypted multi-file Large Payload Lane uploads for high-res references.",
+        "release_notes": "Added the interactive Tokentide Cinema Studio HTML UI and live SSE bridge (scripts/studio.py + templates/studio.html + references/studio-ui.md) guiding users visually through brief & reference upload, Essential/Pro/Max tier & live SOTA model selection, up-front whole-video quotes, real-time production monitoring with interactive checkpoints, and a final Cinema Premiere & Asset Vault with plain-English asset explanations, native folder opening, offline premiere export, and clean handoff back to the coding agent UI. Also optimized SOTA music and sound-effects production: Pro and Max tiers default to Lyria 3 Pro for original music and ElevenLabs Sound Effects v2 for FX alongside live SOTA music/SFX pickers (including ElevenLabs Music v2.5), native loop support for ambience beds, ASR vocal-leak verification (audio.py check-instrumental), multi-cue score chaining with Vocal-Pocket EQ and verified silence hits (audio.py score), and VO-p95 SFX calibration (audio.py sfx-prep).",
         "translations": {
           "es-ES": {
             "subtitle": "Precios y uso de modelos de IA",

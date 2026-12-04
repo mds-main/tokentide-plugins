@@ -174,9 +174,13 @@ Content violations on images return `200` with `x-venice-is-content-violation: t
   `delete_media_on_completion: false`. The skill sends `false`, verifies the file, then calls complete.
 - Durations must be fixed (`"5s"`); `"auto"`/`"-1"` (and an `aspect_ratio` of `"auto"`/`"adaptive"`) are refused with
   `reference_video_urls`, and such a job is priced as if the references ran 15 s in all.
-- Music body: `model` (e.g. `elevenlabs-music`), `prompt`, `duration_seconds`, `force_instrumental`
-  (queue only; other fields depend on the model). All music models are Anonymized (key mode `all` or
-  `private_text`).
+- Music & SFX body (`/audio/queue`): `model` (e.g. `lyria-3-pro`, `elevenlabs-music-v2-5`,
+  `elevenlabs-sound-effects-v2`), `prompt`, plus model-spec-gated fields: `duration_seconds` (omitted on
+  flat-rate song models like `lyria-3-pro` / `minimax-music-v26`), `force_instrumental` (`elevenlabs-music*`,
+  `minimax-music-v25`/`v26`), `loop` (`elevenlabs-sound-effects-v2`, `supports_loop: true`), and
+  `lyrics_prompt`/`lyrics_optimizer` (models with `supports_lyrics: true`). Check `prompt_character_limit`
+  (e.g. 450 chars on `elevenlabs-sound-effects-v2`, 300 on `minimax-music-v26`). All music & SFX models are
+  Anonymized (key mode `all` or `private_text`).
 - **Daily cutoff:** capacity resets at 00:00 UTC; last queue ≈ 23:14 UTC for video (45-min worst-case
   run), ≈ 23:39 UTC for music/SFX. After the cutoff, queue returns `503 epoch_rollover`; quotes show
   `queue_open: false`. video.py checks this before queueing and stops with a clear message.
@@ -233,5 +237,7 @@ curl -s $B/video/retrieve -H "Authorization: Bearer $TOKENTIDE_API_KEY" -H "Cont
   -d '{"model":"kling-v3-pro-image-to-video","queue_id":"<id>","delete_media_on_completion":false}' --output clip_or_status
 curl -s $B/video/complete -H "Authorization: Bearer $TOKENTIDE_API_KEY" -H "Content-Type: application/json" -d '{"queue_id":"<id>"}'
 curl -s $B/audio/queue -H "Authorization: Bearer $TOKENTIDE_API_KEY" -H "Content-Type: application/json" \
-  -H "Idempotency-Key: $(uuidgen)" -d '{"model":"elevenlabs-music","prompt":"upbeat minimal electronic, 110 bpm","duration_seconds":20,"force_instrumental":true}'
+  -H "Idempotency-Key: $(uuidgen)" -d '{"model":"lyria-3-pro","prompt":"D minor, 94 bpm, warm felt piano and cello pulse, sparse midrange, approximately 45 seconds long, purely instrumental, no vocals, no choir, no humming"}'
+curl -s $B/audio/queue -H "Authorization: Bearer $TOKENTIDE_API_KEY" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" -d '{"model":"elevenlabs-sound-effects-v2","prompt":"quiet rain tapping on glass window in a cozy room, steady ambient bed, no music, no speech","duration_seconds":10,"loop":true}'
 ```

@@ -467,6 +467,21 @@ def audio_supports_instrumental(entry) -> bool:
     return not any(k.startswith("supports_") for k in ms)
 
 
+def audio_supports_loop(entry) -> bool:
+    """True when a queued SFX/audio model accepts `loop` (from `model_spec.supports_loop`, e.g. ElevenLabs SFX v2)."""
+    if not entry:
+        return False
+    ms = entry.get("model_spec") or {}
+    return bool(ms.get("supports_loop"))
+
+
+def audio_prompt_limit(entry) -> int | None:
+    """Max prompt character length from `model_spec.prompt_character_limit` (e.g. 450 on ElevenLabs SFX v2)."""
+    ms = (entry or {}).get("model_spec") or {}
+    lim = ms.get("prompt_character_limit")
+    return int(lim) if isinstance(lim, (int, float)) and lim > 0 else None
+
+
 # ---------------------------------------------------------------- ffmpeg
 def tools_dir() -> Path:
     """Where `doctor.py --fix` installs the pinned FFmpeg: TOKENTIDE_TOOLS_DIR, else the user's cache folder."""

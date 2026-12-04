@@ -132,9 +132,10 @@ The answer is final: never retry the request unchanged.
 
 ## Reading the catalog
 
-`GET /v1/models?type=<type>` lists the models of one type (`text`, `decision`, `embedding`, `image`,
-`inpaint`, `upscale`, `video`, `music`, `tts`, `asr`, or `all`). Always pass `type`, and call it with the key
-that will run the feature: it then lists only the models that key may call, with your current prices.
+`GET /v1/models` returns every model type by default (`type=all`, OpenAI-compatible); pass `?type=<type>` to
+filter to one type (`text`, `code`, `decision`, `embedding`, `image`, `inpaint`, `upscale`, `video`, `music`,
+`tts`, `asr`, or `all`). Call it with the key that will run the feature: it then lists only the models that key
+may call, with your current prices.
 
 | Field                                             | What it holds                                                                                                                                                                                                                                                         |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

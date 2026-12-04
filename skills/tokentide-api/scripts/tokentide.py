@@ -7,7 +7,7 @@ environment variable and never prints it. Python 3.8+, standard library only.
 
   python3 tokentide.py check                        is the key set and valid, is there credit, what are the limits
   python3 tokentide.py market                       today's prices, Low Tide, sold-out state, cheapest times left
-  python3 tokentide.py models [--type text]         models this key may call, with their prices
+  python3 tokentide.py models [--type all]          models this key may call, with their prices
   python3 tokentide.py estimate --model ID --input-tokens N --output-tokens N
                                                     what a request costs now, through the day and tomorrow
   python3 tokentide.py usage [--days 7]             what this key spent, by model (request metadata only)
@@ -26,7 +26,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
-VERSION = "1.0.14"
+VERSION = "1.0.15"
 DEFAULT_BASE = "https://api.tokentide.app/v1"
 USER_AGENT = "tokentide-skill/" + VERSION + " (+https://tokentide.app)"
 KEY_PREFIXES = ("tt_live_", "tt_test_")
@@ -203,6 +203,7 @@ def cmd_check(args):
         "free_use": free_use,
         "balance": balance,
         "spend_today": account.get("spend_today"),
+        "spend_today_key": account.get("spend_today_key"),
         "caps": caps,
         "rate_limits": {k: limits.get(k) for k in ("requests_per_minute_per_key", "concurrency",
                                                     "image_requests_per_minute", "running_requests_usd")},
@@ -410,7 +411,7 @@ def main(argv=None):
         p = sub.add_parser(name, help=help_text)
         p.add_argument("--json", action="store_true", help="machine-readable output")
         if name == "models":
-            p.add_argument("--type", default="text", choices=MODEL_TYPES, help="model type (default: text)")
+            p.add_argument("--type", default="all", choices=MODEL_TYPES, help="model type (default: all)")
         if name == "estimate":
             p.add_argument("--model", required=True, help="model id from GET /v1/models")
             p.add_argument("--input-tokens", type=int, help="prompt tokens (token-priced models)")

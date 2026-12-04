@@ -32,7 +32,7 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 **What each app can run** (the connector the plugin installs serves the media tools too):
 | App | Phases | How |
 |---|---|---|
-| Claude Code, Codex, Antigravity (shell on the user's computer) | 0–12 | scripts; link them in phase 0, `doctor.py --fix` sets up FFmpeg; use browser/computer use to capture live websites or apps |
+| Claude Code, Codex, Antigravity (shell on the user's computer) | 0–12 | scripts + interactive **Tokentide Cinema Studio** HTML UI (`studio.py`, `references/studio-ui.md`); link scripts in phase 0, `doctor.py --fix` sets up FFmpeg; use browser/computer use to capture live websites or apps |
 | Claude / ChatGPT with code execution that allows api.tokentide.app | 0–12 | scripts, as above (link again in each new sandbox) |
 | Claude / ChatGPT without a usable shell | 0 (models), 1–5, 6–7 via tools, 11 | connector tools: `list_models`/`get_model` for options, `price_video_job` quotes, `generate_image`/`edit_image`/`compose_images` for keyframes, `start_video_job` + `check_video_job` and `start_music_job` + `check_music_job` for clips and music (finished files come back as download links: one complete download each, within 6 hours). No assembly, captions, voice-over mix or QA renders: hand over the clips, music and the spec, and say the edit needs Claude Code, Codex or an editor |
 
@@ -63,15 +63,26 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 - **Default Pro tier, concierge Max tier & mandatory up-front whole-video quote.** Unless the user
   explicitly requests other models or another tier, ALWAYS propose **Pro (Recommended)** by default —
   **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p` clips → `1080p` master) for
-  video and **ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`) for voice-overs, paired with live
-  Pro-level image and music models — alongside **Essential** and our flagship **Max** tier (higher-res
-  **`1080p` / `4K`** using **Seedance 2.5** by default, plus a live dynamically fetched menu of SOTA
-  `1080p`/`4K` video models so the user can choose, with a white-glove interactive studio workflow).
+  video, **ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro**
+  (`lyria-3-pro`) for original music, and **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`)
+  for sound effects, paired with live Arena-rated Pro image models — alongside **Essential** and our
+  flagship **Max** tier (higher-res **`1080p` / `4K`** using **Seedance 2.5** by default + **Lyria 3 Pro**
+  & **ElevenLabs Sound Effects v2**, plus live dynamically fetched SOTA `1080p`/`4K` video and SOTA
+  music/SFX menus — including **ElevenLabs Music v2.5** for continuous 3–600 s tracks with native
+  `force_instrumental` — with a white-glove interactive studio workflow).
   **NEVER start paid generation without first showing the itemized estimated quote (price in USD) for
   the WHOLE video** — video clips, images/keyframes, voice-over, music (if any), and SFX — and getting
-  the user's OK. Specs use aliases (`@i2v`, `@tts`), never hard-coded ids.
+  the user's OK. Specs use aliases (`@i2v`, `@tts`, `@music`, `@sfx`), never hard-coded ids.
 - **Honest, lawful craft.** Disclose realistic AI when publishing, confirm consent for real people, prove
   factual claims, never leak secrets/PII in captures (`references/compliance.md`).
+- **Interactive Tokentide Cinema Studio UI (`references/studio-ui.md`).** On any local machine with a
+  browser (Claude Code, Codex, Antigravity), launch **`scripts/studio.py`** right after `models.py tiers`
+  so the user gets a visual, Tokentide-branded HTML Studio guiding them through Brief & Canvas, reference
+  drag-and-drop, Essential / Pro / Max tier + live SOTA pickers, and the mandatory up-front whole-video
+  quote — then stay continuously synced via SSE (`studio.py update` + live file watcher) through every
+  production phase and interactive checkpoint, culminating in a Cinema Premiere & Asset Vault that explains
+  every produced file, opens the output folder natively, and hands control cleanly back to the coding agent
+  UI when the user closes Studio. (Fall back cleanly to chat if headless, away, or user prefers CLI-only.)
 - **Spend deliberately.** Quote before queueing, respect budget caps, batch non-urgent generation late in
   the UTC day or with `--lane lowtide`.
 
@@ -87,18 +98,16 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 
 ## Master checklist (copy into your task list and adapt to the chosen workflow)
 ```
-[ ] 0  Model proposal: propose Pro (default: Seedance 2.5 Flash video + ElevenLabs v4 Turbo VO + Pro images/music), or let user compare Essential / Pro / Max or choose custom
-[ ] 0  Setup: doctor --fix · link scripts · smart brief · init project (--canvas, --type)
-[ ] 0  Models & quote: models.py tiers → choose (--tier pro | essential|max | custom) → models.py cost → show FULL itemized quote for the whole video (video + images + VO + music + SFX) BEFORE any generation!
-[ ] 1  Visual Grounding: complete Reality Inventory → capture autonomously (browser/computer use, pausing at login if gated) AND/OR gather user references AND/OR lock Style Master → inspect every anchor!
+[ ] 0  Setup & Studio UI: doctor --fix · link scripts · init project (--canvas, --type) · models.py tiers → launch interactive Tokentide Studio (`studio.py start` + `studio.py wait --for selection`) OR confirm tier & full itemized whole-video quote in chat BEFORE any generation!
+[ ] 1  Visual Grounding: complete Reality Inventory → capture autonomously (browser/computer use, pausing at login if gated) AND/OR gather user references (or use Studio dropzone uploads) AND/OR lock Style Master → inspect every anchor! (`studio.py update --phase 1`)
 [ ] 2  Direction / Research: Creative Treatment & Storyboard (OR Full Research & Virality Strategy for marketing campaigns) → approval gate (plan + cost)
 [ ] 5  Video specs (briefs/vNN.json — best visual modality per shot)
-[ ] 6  Keyframes (subject/identity/style-locked stills, or verified real captures) → inspect side-by-side → select
+[ ] 6  Keyframes (subject/identity/style-locked stills, or verified real captures) → inspect side-by-side → select (or push visual picker via Studio checkpoint)
 [ ] 7  Video takes (quote → queue → poll for generative shots; skip for crisp real-still/clip shots) → inspect → select
 [ ] 8  Audio: voice-over (if used) + word timings + original score & SFX
 [ ] 9  Captions / overlays + assembly (focal Ken Burns, fit modes, loudness-normalized mix)
 [ ] 10 Final QA (automated checks + frame sheet + visual fidelity & safe-zone gate)
-[ ] 11 Packaging & delivery (YouTube / Shorts / TikTok / Instagram / X / LinkedIn / direct file)
+[ ] 11 Packaging & Premiere handoff: package.py → `studio.py complete --spec ... --wait-close` (Premiere player, explained Asset Vault, native folder opener, clean return to agent UI)
 [ ] 12 After posting (campaigns/channels): metrics → decisions → next batch
 ```
 
@@ -107,13 +116,17 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
    with the multiple-choice question tool when available, ALWAYS propose the **Pro** tier by default
    unless the user already named different models or another tier:
    - **"Pro (Recommended)"**: **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p`
-     native clips assembled into a crisp `1080p` master) for video and **ElevenLabs TTS v4 Turbo**
-     (`elevenlabs-tts-v4-turbo`) for voice-overs, paired with Tokentide's live Pro-level image and music
-     models — and we show the full itemized price quote for the whole video before generating anything.
+     native clips assembled into a crisp `1080p` master) for video, **ElevenLabs TTS v4 Turbo**
+     (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro** (`lyria-3-pro`) for original music, and
+     **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`) for SFX, paired with Tokentide's live
+     Arena-rated Pro image models — and we show the full itemized price quote for the whole video before
+     generating anything.
    - **"Max (Flagship 1080p / 4K studio experience)"**: defaults to **Seedance 2.5**
-     (`seedance-2-5-image-to-video-basic`) at `1080p` (or `4K`) + **ElevenLabs TTS v4 Turbo** + top
-     flagship image and music models, AND lets you choose among dynamically fetched state-of-the-art
-     `1080p`/`4K` video models from Tokentide's live catalog with bespoke creative & keyframe sign-offs.
+     (`seedance-2-5-image-to-video-basic`) at `1080p` (or `4K`) + **ElevenLabs TTS v4 Turbo** + **Lyria 3 Pro**
+     music + **ElevenLabs Sound Effects v2** + top flagship image models, AND lets you choose among
+     dynamically fetched state-of-the-art `1080p`/`4K` video models and SOTA music/SFX models (e.g.
+     **ElevenLabs Music v2.5** for continuous 3–600 s tracks with native `force_instrumental`) from
+     Tokentide's live catalog with bespoke creative & keyframe sign-offs.
    - **"Compare Essential / Pro / Max levels"**: compare the newest Tokentide models (Arena leaderboard
      ratings for video and images; skill's estimate for voice and music) across all three price/quality
      tiers.
@@ -148,39 +161,61 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
    defaults and list them.
 3. **Project:** `python3 SKILL_DIR/scripts/init_project.py "<Title>" --type <general|campaign|guide|personal|commercial|explainer|story> --canvas <16:9|9:16|1:1> --platforms <...> --budget-usd 50 --languages en`
    creates `P = projects/<slug>/` with `assets/{people,captures,product,brand,fonts,references,footage,scenes,music,sfx}/`.
-4. **Models & mandatory whole-video price quote — always from the live catalog** (`references/models.md`):
-   - **Pro default (ALWAYS proposed first unless the user specifies otherwise):** run
-     `models.py tiers --project P --videos <n>` then `models.py choose --project P --tier pro` (`--tier default`
-     is an exact alias; sets `@i2v`/`@i2v_audio` = **Seedance 2.5 Flash**
-     `seedance-2-5-flash-image-to-video-basic`, `@r2v` = `seedance-2-5-flash-reference-to-video-basic`,
-     `@tts` = **ElevenLabs TTS v4 Turbo** `elevenlabs-tts-v4-turbo`, plus live Pro-level `@keyframe`,
-     `@scene`, `@music`, `@sfx`).
-   - **User's custom models** (§2): `models.py match "<name>" ... --project P` → fill any unnamed jobs
-     from `--tier pro` (so unnamed video stays Seedance 2.5 Flash and unnamed voice-over stays
-     ElevenLabs v4 Turbo) → `models.py choose --project P ...`.
-   - **Compare levels & flagship Max concierge** (§3–4): present **Essential**, **Pro** (`720p` clips,
-     recommended default) and **Max** (`1080p` / `4K` flagship) from `P/model_tiers.md` in plain words in
-     the user's language → `models.py choose --project P --tier <level>`. **When the user picks Max**, give
-     them the most premium interactive experience: show the live dynamically fetched **SOTA `1080p`/`4K`
-     video model table** from `P/model_tiers.md` (`Seedance 2.5` as Max default alongside top live SOTA
-     alternatives), let them pick their preferred video model and resolution (`1080p` vs `4K`), and include
-     concierge creative checkpoints (Visual Bible / Style Master preview, voice tone confirmation, and
-     side-by-side keyframe review) before animating clips.
+4. **Interactive Tokentide Studio UI (RECOMMENDED on local machines — `references/studio-ui.md`) OR chat quote gate:**
+   - **Local interactive path (default when a local browser is available and the user isn't away / CLI-only):**
+     1. Run `models.py tiers --project P --videos <n>` so the live Essential / Pro / Max catalog + SOTA menus are cached.
+     2. Launch Studio: `python3 SKILL_DIR/scripts/studio.py start --project P --step brief` (opens the Tokentide-branded
+        HTML Studio in the user's browser; share the printed `http://127.0.0.1:...` link in chat too).
+     3. Wait cleanly for the user's visual configuration, tier/model selection, optional reference uploads, and
+        mandatory whole-video quote approval:
+        `python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1800`
+        The moment the user clicks **Approve Quote & Start Production**, `studio.py` writes their chosen models,
+        canvas, platforms, budget cap, and `cost_quote.json` to `P/`, transitions the browser UI into **Live
+        Production**, and returns structured JSON selections to you!
+     4. Throughout Phases 1–10, push crisp milestone updates (`studio.py update --project P --phase <N> --phase-status active|done --headline "..." --detail "..."`) and use
+        `--checkpoint-json` + `studio.py wait --for checkpoint` for any visual keyframe/take selection or concierge review.
+     5. **Automatic fallback to coding agent UI (never block or abort):** if `studio.py start`, `wait`, or `update`
+        fails or returns `"fallback_to_agent": true` / `"event": "fallback_to_agent"` (for example, the user closed
+        the browser tab on any step, a browser failed to connect, or the HTML hit an error), stop calling `studio.py`,
+        immediately resume session control in the coding agent UI, and finish the entire video production smoothly
+        in chat through Phase 11!
+   - **Chat-native / headless / user-away path (`references/models.md`):**
+     - **Pro default (ALWAYS proposed first unless the user specifies otherwise):** run
+       `models.py tiers --project P --videos <n>` then `models.py choose --project P --tier pro` (`--tier default`
+       is an exact alias; sets `@i2v`/`@i2v_audio` = **Seedance 2.5 Flash**
+       `seedance-2-5-flash-image-to-video-basic`, `@r2v` = `seedance-2-5-flash-reference-to-video-basic`,
+       `@tts` = **ElevenLabs TTS v4 Turbo** `elevenlabs-tts-v4-turbo`, `@music` = **Lyria 3 Pro**
+       `lyria-3-pro`, `@sfx` = **ElevenLabs Sound Effects v2** `elevenlabs-sound-effects-v2`, plus live
+       Arena-rated Pro `@keyframe` & `@scene`).
+     - **User's custom models** (§2): `models.py match "<name>" ... --project P` → fill any unnamed jobs
+       from `--tier pro` (so unnamed video stays Seedance 2.5 Flash, voice stays ElevenLabs v4 Turbo,
+       music stays Lyria 3 Pro, and SFX stays ElevenLabs SFX v2) → `models.py choose --project P ...`.
+     - **Compare levels & flagship Max concierge** (§3–4): present **Essential**, **Pro** (`720p` clips,
+       recommended default) and **Max** (`1080p` / `4K` flagship) from `P/model_tiers.md` in plain words in
+       the user's language → `models.py choose --project P --tier <level>`. **When the user picks Max**, give
+       them the most premium interactive experience: show the live dynamically fetched **SOTA `1080p`/`4K`
+       video** and **SOTA music/SFX** tables from `P/model_tiers.md` (`Seedance 2.5` + `Lyria 3 Pro` +
+       `ElevenLabs Sound Effects v2` as Max defaults alongside top live SOTA alternatives such as
+       `ElevenLabs Music v2.5` for exact 3–600 s continuous tracks with native `force_instrumental`), let
+       them pick their preferred video model, resolution (`1080p` vs `4K`), and score engine, and include
+       concierge creative checkpoints (Visual Bible / Style Master preview, voice & score mood confirmation,
+       and side-by-side keyframe review) before animating clips.
+     - **MANDATORY whole-video estimated quote gate (§5 — NEVER skip!):** run
+       `models.py cost --project P --videos <n> ...` with the real counts for the planned video(s) and show
+       the user the **complete itemized price breakdown covering the entire video** (video clips, keyframes &
+       scenes, voice-over, music if any, SFX, and total: `"Quote: $X"` or `"Estimated total: ~$X"` plus Low
+       Tide price if cheaper), crediting Arena for image/video ratings. **Wait for the user's explicit OK
+       before running ANY paid image, video, voice-over, or music generation** (re-quote at the Phase 4
+       approval gate once exact shot counts and script/music length are finalized!).
    - **Capability notes (`references/models.md` §9):**
      - **Multi-reference compositing:** verify `maxInputImages` (`models.py show <id>`) when combining ≥3 inputs.
      - **Upstream 409 on person-bearing Seedance `-basic` shots:** if a specific shot with real faces
        triggers `409 needs_consent`, tell the user plainly and offer switching those shots to Kling V3/O3
        or Veo 3.1.
-     - **Capture/footage-heavy videos:** pass the real count of generative shots (`--shots`, `--takes`,
-       `--clip-seconds`, `--keyframes`, `--scenes`, `--vo-chars`, `--music-seconds`, `--sfx`, `--cutouts`)
-       to `models.py cost` so the quote matches the actual video plan!
-   - **MANDATORY whole-video estimated quote gate (§5 — NEVER skip!):** run
-     `models.py cost --project P --videos <n> ...` with the real counts for the planned video(s) and show
-     the user the **complete itemized price breakdown covering the entire video** (video clips, keyframes &
-     scenes, voice-over, music if any, SFX, and total: `"Quote: $X"` or `"Estimated total: ~$X"` plus Low
-     Tide price if cheaper), crediting Arena for image/video ratings. **Wait for the user's explicit OK
-     before running ANY paid image, video, voice-over, or music generation** (re-quote at the Phase 4
-     approval gate once exact shot counts and script/music length are finalized!).
+     - **Capture/footage-heavy & multi-cue long-form videos:** pass the real count of generative shots and
+       score cues (`--shots`, `--takes`, `--clip-seconds`, `--keyframes`, `--scenes`, `--vo-chars`,
+       `--music-seconds`, `--music-cues`, `--sfx`, `--sfx-seconds`, `--cutouts`) to `models.py cost` so the
+       quote matches the actual video plan!
 5. Mention once for commercial/public releases: Tokentide's terms (draft 1 Nov 2026) grant output
    ownership *subject to upstream terms*, and Venice's public terms (Jun 2026) restrict their licence to
    personal, non-commercial use — advise getting written commercial terms before publishing brand content.
@@ -229,10 +264,10 @@ Pass the **Grounding Readiness Gate** (`visual-grounding.md` §9) before Phase 5
 
 **Approval gate (MANDATORY before any paid generation):** present one concise screen with the creative
 direction/storyboard, visual anchor map, script/beat outline, chosen models (defaulting to **Seedance 2.5
-Flash** for video and **ElevenLabs TTS v4 Turbo** for voice-over unless the user chose otherwise), and the
-**full itemized estimated quote for the whole video** from `models.py cost` (video clips + images/keyframes
-+ voice-over + music if any + SFX = total USD). Do NOT start paid generation until the user approves the
-plan and total price.
+Flash** for video, **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for music, and **ElevenLabs
+Sound Effects v2** for SFX unless the user chose otherwise), and the **full itemized estimated quote for the
+whole video** from `models.py cost` (video clips + images/keyframes + voice-over + music if any + SFX =
+total USD). Do NOT start paid generation until the user approves the plan and total price.
 
 ## Phase 5 — Video specs (`P/briefs/vNN.json`)
 Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycraft & formats:
@@ -272,7 +307,7 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
    `video.py select --spec P/briefs/vNN.json --shot s1 --take 2` and set `edit.in`/`out`.
 4. Problems → decision tree in `references/qa-rubric.md` §4 (`409` on Seedance `-basic` = switch to Kling/Veo).
 
-## Phase 8 — Voice-over, original score & sound design
+## Phase 8 — Voice-over, original score & sound design (broadcast craft)
 - **Voice-over** (omit or set `voiceover.enabled: false` when pure music + visuals/titles hit harder):
   `audio.py tts --spec P/briefs/vNN.json` (2.3–3.0 w/s; `audio.py voices`; custom Voice IDs where
   supported). Never pick ElevenLabs TTS v4 by default (`elevenlabs-tts-v4-turbo` instead, unless v4 is
@@ -282,11 +317,29 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
 - **Word timings:** `audio.py transcribe --spec P/briefs/vNN.json` (defaults to `elevenlabs/scribe-v2`,
   fallback `nvidia/parakeet-tdt-0.6b-v3` on `private` keys; offline `audio.py align`). Snap any speech
   edits to real silence (`audio.py split` / `trim`).
-- **Original music (rights-safe):** configure `music.generate` (genre, mood, bpm, instruments, build,
-  `duration_seconds`, `force_instrumental: true`) and run `audio.py music --spec P/briefs/vNN.json` (or
-  use user-licensed music).
-- **SFX:** anchor subtle transitions, foley, UI clicks or impacts in `sfx[]` and run `audio.py sfx --spec`.
-  (Music & SFX require privacy mode `all` or `private_text`.) Voice cloning isn't offered through Tokentide.
+- **Original SOTA music (rights-safe, `references/prompting.md` §9):**
+  - **Pro & Max default — Lyria 3 Pro (`lyria-3-pro`, ~3 min max/cue, ~$0.06/cue):** takes no API
+    `duration_seconds` or `force_instrumental` parameter (`audio.py music` automatically injects an
+    anti-vocal guard and prompt duration cue `+3 s`). Direct tempo (BPM), musical key, a 3–4 instrument
+    palette, immediate start, and `"sparse midrange"` when under VO; **verify 0 leaked vocals** with
+    `audio.py check-instrumental --spec P/briefs/vNN.json`!
+  - **Multi-act / >2.5 min videos & cinematic dynamics:** generate per-act Lyria 3 Pro cues sharing one
+    key, BPM and palette, then assemble with `audio.py score --spec P/briefs/vNN.json --cues "c1:s1,c2:s5:+1.5" --silence-hit <turn_shot>`
+    (applies Vocal-Pocket EQ, equal-power `qsin` crossfades, seamless short-cue looping, and a
+    `silencedetect`-verified dramatic silence hit before the climax/turn). For a single continuous track
+    over 3 min (up to 10 min) with native `force_instrumental: true`, use **ElevenLabs Music v2.5**
+    (`elevenlabs-music-v2-5`) — and polish with `audio.py score --spec ... --in <raw> [--silence-hit ...]`.
+- **Cinematic SFX (`elevenlabs-sound-effects-v2` Pro & Max default, `references/prompting.md` §10):**
+  - Design sound in 4 purposeful layers (`sfx[].layer`: `"ambience"` beds spanning `at`→`until` with J/L-cut
+    `offset`/`trail_out` and automatic native `loop: true` on ElevenLabs SFX v2; `"accent"` hits timed to
+    exact visual impact frames; subtle `"editorial"` UI/data/page foley; `"signature"` hero reveal/turn
+    sting). Keep prompts ≤ 450 chars in English (`<source> + <action> + <space> + <texture>, no music, no speech`).
+    Use `sonilo-v1-1-sound-effects` if you need a single non-looped bed > 22 s (up to 180 s).
+  - Queue with `audio.py sfx --spec P/briefs/vNN.json` (batches ≤ 8, not concurrently with music), then
+    run **`audio.py sfx-prep --spec P/briefs/vNN.json`** to calibrate every SFX directly to VO p95 loudness,
+    apply ambient Vocal-Pocket EQ + seamless crossfade looping + anti-click micro-fades + silence-hit guard,
+    and verify 0 errors!
+  - (Music & SFX require privacy mode `all` or `private_text`.) Voice cloning isn't offered through Tokentide.
 
 ## Phase 9 — Captions, overlays & assembly
 1. `captions.py --spec P/briefs/vNN.json` → ASS + `.srt` auto-scaled to `16:9`, `9:16` or `1:1` (uses
@@ -305,11 +358,20 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
 3. Optional second opinion: `qa.py vision --mode <auto|people|product|app|general> --images <frames> --reference <refs>`.
    Iterate until it passes `references/qa-rubric.md` §3.
 
-## Phase 11 — Packaging & delivery
+## Phase 11 — Packaging, Premiere & Studio Handoff
 Populate `packaging` for the target destinations (`youtube`, `youtube-shorts`, `tiktok`, `instagram`, `x`,
 `linkedin`, or `general`/`personal`/`web` for direct delivery — `references/platforms.md`), then run
-`package.py --spec P/briefs/vNN.json`. Deliver: master video(s), `_nomusic` if applicable, cover/thumbnail,
-`.srt` subtitles, platform/delivery files, and exact spend (`budget.py --project P`).
+`package.py --spec P/briefs/vNN.json`.
+- **When Tokentide Studio is running (`references/studio-ui.md` §4):** run
+  `python3 SKILL_DIR/scripts/studio.py complete --project P --spec P/briefs/vNN.json --summary "<concise summary>" --wait-close`.
+  Studio immediately shifts into the **Cinema Premiere & Asset Vault** — letting the user watch the master
+  video, inspect plain-English explanations of every produced asset and folder, click **Open Project Folder**
+  (opens Finder/Explorer natively), and click **Close Studio & Return to Agent**. When `studio.py complete`
+  exits, Studio has cleanly saved an offline `P/studio_premiere.html` copy, shut down its localhost server,
+  and returned structured final results so you deliver your concise closing summary in the coding agent UI.
+- **Headless / chat-only:** run `studio.py export --project P` (optional portable `P/studio_premiere.html`)
+  and deliver directly in chat: master video(s), `_nomusic` if applicable, cover/thumbnail, `.srt` subtitles,
+  platform/delivery files, and exact spend (`budget.py --project P`).
 
 ## Phase 12 — Learn and iterate (for channels & campaigns)
 After 48–72 h: update `P/logs/performance.csv` from analytics, run `metrics.py analyze`, refine hooks and
@@ -327,6 +389,7 @@ projects/<slug>/
   assets/{people,captures,product,brand,fonts,references,footage,scenes,music,sfx}/
   keyframes/ clips/ audio/ captions/ renders/ qa/ post/
   logs/ledger.jsonl     every API call + spend    logs/vNN_video_jobs.json   queue ids
+  studio/state.json     live Studio UI bridge     studio_premiere.html       offline Premiere & Asset Vault
 ```
 Every generated file gets a `.json` sidecar with model, prompt and request id (provenance).
 
@@ -351,6 +414,7 @@ Every generated file gets a `.json` sidecar with model, prompt and request id (p
 ## Reference map
 | File | Open when |
 |---|---|
+| `references/studio-ui.md` | **phase 0 & 11 (local interactive runs)** — Tokentide Cinema Studio HTML artifact, continuous SSE bridge, checkpoints, native folder opener & clean return to coding agent |
 | `references/visual-grounding.md` | **phase 1 (ALWAYS)** — Reality Inventory, autonomous browser/computer-use capture + login handoff, multi-angle references, Visual Bible & hybrid directing |
 | `references/models.md` | phase 0: first question, user's models, Essential/Pro/Max levels, total price, capability overrides |
 | `references/prompting.md` | cinematography, keyframe grounding (`fidelity`), motion prompts, consistency & voice scripts (phases 5–7) |

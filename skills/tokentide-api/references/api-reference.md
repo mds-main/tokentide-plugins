@@ -203,7 +203,7 @@ In TypeScript, read `response.headers.get('x-tokentide-charge-usd')` after
 - Send your key: the list then holds only what its privacy mode allows. `all` (new keys' default) lists
   every model, including Anonymized models such as Claude, GPT and Gemini models; `private_text` keeps text models
   private and adds Anonymized image, video and audio models; `private` lists Private, TEE and E2EE models. Others answer `403 model_not_allowed`.
-- `?type=` takes `text`, `decision`, `embedding`, `image`, `inpaint`, `upscale`, `video`, `music`, `tts`, `asr`.
+- `?type=` defaults to `all` (every model type, OpenAI-compatible); filter with `text`, `code`, `decision`, `embedding`, `image`, `inpaint`, `upscale`, `video`, `music`, `tts`, `asr`, or `all`.
 
 ```json
 {
@@ -310,7 +310,8 @@ curl -G https://api.tokentide.app/v1/account/usage -H "Authorization: Bearer $TO
 | `principal`, `tier` | `key` (API key) or `wallet` (`SIGN-IN-WITH-X`); trust tier `new`, `verified`, `trusted` or `custom`                                                                                                                                               |
 | `free_use`    | `true`: every request and quote is charged $0 and needs no balance; rate limits and the spending rate still apply                                                                                                                                      |
 | `balance`     | `available_usd` (paid credit, never expires), `promo_usd` (promotional credit, expires 12 months after it is granted), `leased_usd` (set aside for fast admission, still yours), `spendable_usd` (what new requests can use now)                       |
-| `spend_today` | Since 00:00 UTC: `charged_usd` (what you paid), `list_usd` (the same requests at the Venice list price), `savings_usd`                                                                                                                                  |
+| `spend_today` | Whole account since 00:00 UTC (all keys and wallets): `charged_usd` (what you paid), `list_usd` (the same requests at the Venice list price), `savings_usd`                                                                                              |
+| `spend_today_key` | Calling API key (or wallet) since 00:00 UTC: `charged_usd`, `list_usd`, `savings_usd`                                                                                                                                                                 |
 | `limits`      | Integers `requests_per_minute_per_key`, `concurrency`, `image_requests_per_minute`; strings `spend_velocity_usd_per_minute`, `running_requests_usd`; caps of the calling key (`daily_cap_usd`, `weekly_cap_usd`, `monthly_cap_usd`) and of the whole account (`account_daily_cap_usd`, `account_weekly_cap_usd`, `account_monthly_cap_usd`) |
 | `lowtide`     | `allowance_usd`, `used_usd`, `cap_per_hour_usd`, `open`                                                                                                                                                                                                 |
 
@@ -330,10 +331,11 @@ Request metadata, newest first, kept 90 days; a key sees its own requests, a SIW
 | `format`     | `json`  | `json`, or `csv` for the same columns as a CSV file                                                           |
 
 Each row is one request's metadata (`request_id`, times, `endpoint`, `model_id`, `lane`, `status_code`, token
-counts, `epoch_id` as a timestamp at 00:00 UTC, …) and cost: `list_cost_micros`, `charge_micros` (both `0` when
-Venice did not bill), `multiplier_ppm` (`655078` = `0.655078`), `settlement` (`final`, or `provisional` while
-reconciled). Page with `next_before` until `has_more` is `false`. A CSV answer is one page without them: when it
-has `limit` rows, request the next page with `before` set to its last `request_id`.
+counts, `epoch_id` as a timestamp at 00:00 UTC, …) and cost: `list_cost_usd`, `charge_usd` (exact decimal USD
+strings), `list_cost_micros`, `charge_micros` (integer micro-USD strings; all `0` when Venice did not bill),
+`multiplier_ppm` (`655078` = `0.655078`), `settlement` (`final`, or `provisional` while reconciled). Page with
+`next_before` until `has_more` is `false`. A CSV answer is one page without them: when it has `limit` rows,
+request the next page with `before` set to its last `request_id`.
 
 ```python
 import os

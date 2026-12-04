@@ -12,7 +12,10 @@
   trim        trim speech with silence-snapped start/end and edge checks
   normalize   loudness-normalize a voice/audio file (linear loudnorm, else fixed gain + true-peak alimiter)
   music       original background track (rights-safe)    POST /audio/quote|queue|retrieve|complete
-  sfx         original sound effect (whoosh, pop, pour…) same queued flow
+  sfx         original sound effect (whoosh, pop, pour…) same queued flow (supports native loop on ElevenLabs SFX v2)
+  check-instrumental  verify 0 sung/spoken words in a generated instrumental cue (critical for Lyria 3 Pro)
+  score       studio score post-processing: chain multi-act cues or polish 1 track (Vocal-Pocket EQ, qsin crossfades, silence hit)
+  sfx-prep    studio SFX calibration to VO p95 loudness, ambient Vocal-Pocket EQ, seamless bed looping, micro-fades & audit
   clone       NOT offered by Tokentide (it would keep voice samples upstream)
 
 Spec mode (--spec briefs/vNN.json) reads/writes voiceover.{script,model,voice,speed,file,words}.
@@ -27,6 +30,7 @@ import json
 import math
 import mimetypes
 import re
+import shutil
 import sys
 import tempfile
 import wave
@@ -916,27 +920,97 @@ def cmd_clone(a):
                "Pick a stock voice (`audio.py voices`) or record a real voice-over and set voiceover.file.", code=2)
 
 
+# ---------------------------------------------------------------- studio music & SFX processing constants
+VOCAL_POCKET_EQ = "highpass=f=35,equalizer=f=1800:t=q:w=1.0:g=-2.5,equalizer=f=3200:t=q:w=1.2:g=-2.0"
+AMBIENCE_POCKET_EQ = "highpass=f=90,equalizer=f=2400:t=q:w=1.1:g=-2.5"
+SFX_LAYER_ALIASES = {"ambiente": "ambience", "acento": "accent", "firma": "signature"}
+SFX_LAYER_BAND = {
+    "signature": (-7.0, -2.0),
+    "accent": (-15.0, -6.0),
+    "editorial": (-16.0, -8.0),
+    "ambience": (-24.0, -12.0),
+}
+SFX_LAYER_TARGET_REL = {"signature": -4.5, "accent": -10.5, "editorial": -12.0, "ambience": -17.5}
+_ANTI_VOCAL_GUARD = ", purely instrumental, no vocals, no singing, no choir, no humming"
+
+
 # ---------------------------------------------------------------- music & sound effects (queued jobs)
-def _gen_body(cfg, kind_label, a, root):
+def _gen_body(cfg, kind_label, a, root, fx_entry=None):
     model = common.resolve_model(root, a.model or cfg.get("model") or f"@{kind_label}")
-    prompt = a.prompt or cfg.get("prompt") or common.die(f"{kind_label}: prompt missing")
+    prompt = (a.prompt or cfg.get("prompt") or "").strip()
+    if not prompt:
+        common.die(f"{kind_label}: prompt missing")
     entry = _model_entry(root, model, types=("music",))
-    body = {"model": model, "prompt": prompt}
+    ms = (entry or {}).get("model_spec") or {}
+    plim = common.audio_prompt_limit(entry)
+    if plim and len(prompt) > plim:
+        common.die(f"{kind_label} ({model}): prompt is {len(prompt)} chars; limit is {plim}. Shorten it.")
+
     wanted_dur = a.duration if a.duration is not None else cfg.get("duration_seconds")
     default_dur = 30 if kind_label == "music" else 2
     dur = common.audio_duration_for(entry, wanted_dur if wanted_dur is not None else default_dur)
+
+    lyrics = getattr(a, "lyrics", None) or cfg.get("lyrics_prompt")
+    if lyrics and not ms.get("supports_lyrics"):
+        common.log(f"[audio] {model}: omitting lyrics_prompt (supports_lyrics=false)")
+        lyrics = None
+    elif lyrics:
+        llim = ms.get("lyrics_character_limit")
+        if isinstance(llim, (int, float)) and len(lyrics) > int(llim):
+            common.die(f"{kind_label} ({model}): lyrics_prompt is {len(lyrics)} chars; limit is {int(llim)}.")
+
+    instrumental = a.instrumental if a.instrumental is not None else cfg.get(
+        "force_instrumental", (kind_label == "music" and not lyrics)
+    )
+    body = {"model": model, "prompt": prompt}
     if dur is not None:
         if wanted_dur is not None and int(round(float(wanted_dur))) != dur:
             common.log(f"[audio] {model}: adjusted duration_seconds {wanted_dur:g} -> {dur}s to fit model_spec")
         body["duration_seconds"] = dur
     elif wanted_dur is not None:
         common.log(f"[audio] {model}: omitting duration_seconds (model does not accept a duration parameter)")
-    instrumental = a.instrumental if a.instrumental is not None else cfg.get("force_instrumental", kind_label == "music")
+        if kind_label == "music" and not re.search(r"\b\d+\s*(s|sec|second|min|minute)s?\b", body["prompt"], re.I):
+            target_s = min(180, max(10, int(round(float(wanted_dur))) + 3))
+            cue = f", approximately {target_s} seconds long"
+            if not plim or len(body["prompt"]) + len(cue) <= plim:
+                body["prompt"] += cue
+                common.log(f"[audio] {model}: added ~{target_s}s duration cue to prompt (+3s buffer)")
+            if float(wanted_dur) > 180:
+                common.log(f"[audio] {model}: requested {wanted_dur:g}s (>180s max/cue) — generate per-act cues in the "
+                           "same key/BPM and chain with `audio.py score --cues ...`, or use `elevenlabs-music-v2-5` "
+                           "(up to 600s single track)")
+
     if kind_label == "music" and instrumental is not None:
         if common.audio_supports_instrumental(entry):
             body["force_instrumental"] = bool(instrumental)
-        elif a.instrumental is not None or cfg.get("force_instrumental") is not None:
-            common.log(f"[audio] {model}: omitting force_instrumental (supports_force_instrumental=false)")
+        else:
+            if instrumental and not re.search(r"\b(no vocals?|without vocals?|no singing|purely instrumental)\b", body["prompt"], re.I):
+                if not plim or len(body["prompt"]) + len(_ANTI_VOCAL_GUARD) <= plim:
+                    body["prompt"] += _ANTI_VOCAL_GUARD
+                    common.log(f"[audio] {model}: no native force_instrumental flag — appended anti-vocal guard to "
+                               "prompt; verify 0 vocals with `audio.py check-instrumental`")
+            elif a.instrumental is not None or cfg.get("force_instrumental") is not None:
+                common.log(f"[audio] {model}: omitting force_instrumental (supports_force_instrumental=false)")
+
+    if lyrics:
+        body["lyrics_prompt"] = lyrics
+        if cfg.get("lyrics_optimizer") and ms.get("supports_lyrics_optimizer"):
+            body["lyrics_optimizer"] = True
+
+    want_loop = getattr(a, "loop", None)
+    if want_loop is None:
+        want_loop = cfg.get("loop")
+    if kind_label == "sfx" and want_loop is None and fx_entry:
+        layer = _normalize_sfx_layer(fx_entry.get("layer"))
+        if layer == "ambience" and common.audio_supports_loop(entry):
+            want_loop = True
+            common.log(f"[audio] {model}: enabling native loop=true for ambience bed")
+    if want_loop is not None:
+        if common.audio_supports_loop(entry):
+            body["loop"] = bool(want_loop)
+        else:
+            common.log(f"[audio] {model}: omitting loop (supports_loop=false)")
+
     body.update(cfg.get("extra") or {})
     body.update(common.kv_pairs(a.set))
     return body
@@ -954,23 +1028,24 @@ def _run_gen(a, kind_label):
         cfg = (spec.data.get("music") or {}).get("generate")
         if not cfg:
             common.die('spec has no music.generate {"model": "@music", "prompt": ..., "duration_seconds": ...}')
-        jobs.append((cfg, f"assets/music/{spec.vid}_music.mp3", "music"))
+        jobs.append((cfg, f"assets/music/{spec.vid}_music.mp3", "music", None))
     elif spec:
         for i, fx in enumerate(spec.data.get("sfx") or []):
             if fx.get("generate") and not (fx.get("file") and spec.p(fx["file"]).exists()):
-                jobs.append((fx["generate"], f"assets/sfx/{spec.vid}_sfx{i}.mp3", f"sfx:{i}"))
+                jobs.append((fx["generate"], f"assets/sfx/{spec.vid}_sfx{i}.mp3", f"sfx:{i}", fx))
         if not jobs:
             common.die("no sfx[] entries with a generate block and no file")
     else:
         if not a.out:
             common.die("--out is required without --spec")
-        jobs.append(({}, a.out, None))
+        jobs.append(({}, a.out, None, None))
     path = None
-    for cfg, out, target in jobs:
-        body = _gen_body(cfg, kind_label, a, root)
+    for cfg, out, target, fx_entry in jobs:
+        body = _gen_body(cfg, kind_label, a, root, fx_entry=fx_entry)
         q = video.quote(body, "audio")
         dur_s = f" {body['duration_seconds']}s" if "duration_seconds" in body else ""
-        print(f"{kind_label} {body['model']}{dur_s} -> quote ${q.get('usd')}"
+        loop_s = " [loop]" if body.get("loop") else ""
+        print(f"{kind_label} {body['model']}{dur_s}{loop_s} -> quote ${q.get('usd')}"
               + (f" (list ${q['list_usd']:.2f})" if q.get("list_usd") else ""))
         if a.dry_run:
             continue
@@ -990,6 +1065,414 @@ def cmd_music(a):
 
 def cmd_sfx(a):
     _run_gen(a, "sfx")
+
+
+# ---------------------------------------------------------------- studio music & FX polish helpers
+def _measure_lufs(path: Path) -> float:
+    err = common.ffmpeg(["-i", path, "-af", "ebur128", "-f", "null", "-"], loglevel="info").stderr
+    vals = re.findall(r"I:\s*(-?[\d.]+) LUFS", err)
+    return float(vals[-1]) if vals else -20.0
+
+
+def _momentary_lufs(path: Path, vol: float = 1.0) -> list[float]:
+    err = common.ffmpeg(["-i", path, "-af", f"volume={vol},ebur128=metadata=0", "-f", "null", "-"],
+                        loglevel="info").stderr
+    return [float(x) for x in re.findall(r" M:\s*(-?[\d.]+)", err) if float(x) > -70.0]
+
+
+def _voice_p95(spec, root: Path) -> float:
+    vo = (spec.data.get("voiceover") or {}) if spec else {}
+    vfile = spec.p(vo.get("file")) if spec and vo.get("enabled", True) and vo.get("file") else None
+    if vfile and Path(vfile).is_file():
+        mm = sorted(_momentary_lufs(Path(vfile)))
+        if mm:
+            return mm[int(len(mm) * 0.95)]
+    return -15.5
+
+
+def _spec_timeline(spec) -> tuple[dict[str, tuple[float, float]], float]:
+    """Exact shot `(start, end)` map matching `assemble.py join()` transition overlap math (or `_render.json`)."""
+    rj = spec.root / "renders" / f"{spec.vid}_render.json"
+    if rj.is_file():
+        r = common.load_json(rj)
+        tl = {t["id"]: (float(t["start"]), float(t["start"]) + float(t["dur"]))
+              for t in (r.get("timeline") or []) if "id" in t}
+        if tl:
+            return tl, float(r.get("duration") or max(e for _, e in tl.values()))
+    length, out = 0.0, {}
+    for idx, sh in enumerate(spec.shots()):
+        ed = sh.get("edit") or {}
+        if ed.get("duration") not in (None, ""):
+            d = float(ed["duration"])
+        elif ed.get("out") not in (None, ""):
+            d = max(0.2, (float(ed["out"]) - float(ed.get("in") or 0.0)) / float(ed.get("speed") or 1.0))
+        else:
+            d = 4.0
+        if idx == 0:
+            st, length = 0.0, d
+        else:
+            tr = ed.get("transition")
+            td = (0.0 if tr == "cut" else 0.25) if isinstance(tr, str) else (
+                float(tr.get("duration", 0.25)) if isinstance(tr, dict) and tr.get("type", "cut") != "cut" else 0.0
+            )
+            if td > 0:
+                td = max(0.04, min(td, d - 0.05, length - 0.05))
+                st = length - td
+                length = length + d - td
+            else:
+                st = length
+                length = length + d
+        out[sh["id"]] = (st, st + d)
+    return out, length
+
+
+def seamless_loop_wav(src: Path, need_s: float, tmp_dir: Path, *, xf: float = 1.5, tag: str = "ext") -> Path:
+    """Extend a music cue or ambient bed smoothly with equal-power quarter-sine (`qsin`) crossfades."""
+    dur = common.probe(src)["duration"]
+    if dur >= need_s + 0.10 or dur < 1.8:
+        return src
+    xf = min(xf, dur * 0.25)
+    cur, cur_dur, step = src, dur, 0
+    while cur_dur < need_s + 0.20 and step < 8:
+        nxt = tmp_dir / f"{tag}_{step}.wav"
+        res = common.ffmpeg(["-y", "-i", cur, "-i", src, "-filter_complex",
+                             f"[0:a][1:a]acrossfade=d={xf:.2f}:c1=qsin:c2=qsin[o]",
+                             "-map", "[o]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", nxt], check=False)
+        if res.returncode != 0:
+            return cur
+        cur, cur_dur, step = nxt, common.probe(nxt)["duration"], step + 1
+    return cur
+
+
+def _encode_audio(src_wav: Path, out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    suf = out.suffix.lower()
+    if suf == ".wav":
+        shutil.copyfile(src_wav, out)
+    elif suf == ".mp3":
+        common.ffmpeg(["-y", "-i", src_wav, "-c:a", "libmp3lame", "-b:a", "192k", out])
+    else:
+        common.ffmpeg(["-y", "-i", src_wav, "-c:a", "aac", "-b:a", "192k", out])
+
+
+def _resolve_anchor_time(anchor: str, tl: dict[str, tuple[float, float]], spec) -> float:
+    if anchor in tl:
+        return tl[anchor][0]
+    for sh in spec.shots():
+        if sh.get("act") == anchor and sh["id"] in tl:
+            return tl[sh["id"]][0]
+    try:
+        return float(anchor)
+    except ValueError:
+        common.die(f"anchor '{anchor}' not found in spec shots/acts and not a number of seconds")
+
+
+def cmd_check_instrumental(a):
+    """Verify a generated instrumental music track has 0 sung/spoken words via Tokentide ASR."""
+    spec = common.Spec(a.spec) if a.spec else None
+    src = Path(a.file) if a.file else (spec.p((spec.data.get("music") or {}).get("file")) if spec else None)
+    if not src or not Path(src).is_file():
+        common.die("Provide --file or a spec with music.file")
+    src = Path(src)
+    root = spec.root if spec else common.find_project_root(src.resolve().parent)
+    api.use_project(root)
+    dur = common.probe(src)["duration"]
+    model = a.model or _choose_default_asr(root)
+    send_audio = src
+    mime = api.sniff(send_audio.read_bytes()[:16])[1] or mimetypes.guess_type(send_audio.name)[0] or "audio/mpeg"
+    raw = send_audio.read_bytes()
+    if len(raw) > 4_300_000:
+        with tempfile.TemporaryDirectory() as td:
+            small = Path(td) / "check_asr.ogg"
+            common.ffmpeg(["-y", "-i", src, "-ac", "1", "-c:a", "libopus", "-b:a", "24k", small])
+            raw, mime, name_s = small.read_bytes(), "audio/ogg", small.name
+    else:
+        name_s = send_audio.name
+    files = {"file": (name_s, raw, mime)}
+    try:
+        resp = _post_transcribe(model, a.language, files)
+    except api.APIError as e:
+        if not a.model and model == DEFAULT_ASR and (e.status in (403, 404) or e.code == "model_not_allowed"):
+            model = FALLBACK_ASR
+            resp = _post_transcribe(model, a.language, files)
+        else:
+            raise
+    api.log_call("asr", "/audio/transcriptions", model=model, resp=resp)
+    j = resp.json() if resp.is_json() else resp.body.decode("utf-8", "replace")
+    words, text = words_from_transcript(j, dur)
+    if len(words) <= a.max_words:
+        print(f"PASS  {src}  {len(words)} vocal word(s) detected via {model} (clean instrumental)")
+        return
+    preview = " ".join(w["w"] for w in words[:16])
+    print(f"FAIL  {src}  {len(words)} vocal word(s) detected via {model}: \"{preview}\" — regenerate with stronger "
+          "anti-vocal prompt or use a model with native force_instrumental (e.g. elevenlabs-music-v2-5)")
+    sys.exit(1)
+
+
+def cmd_score(a):
+    """Build a polished studio score: multi-cue chaining OR single-track polish with Vocal-Pocket EQ & silence hit."""
+    spec = common.Spec(a.spec)
+    tl, total = _spec_timeline(spec)
+    vo = spec.data.get("voiceover") or {}
+    has_vo = bool(vo.get("enabled", True) and (vo.get("file") or vo.get("script")))
+    use_pocket = (not a.no_pocket_eq) and (has_vo or a.pocket_eq)
+    out = Path(a.out) if a.out else (spec.root / "assets/music" / f"{spec.vid}_score.m4a")
+    sil_t = _resolve_anchor_time(a.silence_hit, tl, spec) if a.silence_hit else None
+    sil_dur = float(a.silence_duration)
+    sil_fade_out, sil_fade_in = 0.35, 1.2
+
+    with tempfile.TemporaryDirectory() as td:
+        tdp = Path(td)
+        wav_out = tdp / "score.wav"
+        if a.cues:
+            cues = []
+            for item in a.cues.split(","):
+                item = item.strip()
+                if not item:
+                    continue
+                parts = item.split(":")
+                if len(parts) < 2:
+                    common.die(f"bad --cues entry '{item}' (expected file:shot_or_sec[:gain_db])")
+                p = Path(parts[0])
+                if not p.is_file():
+                    p = spec.p(parts[0])
+                if not p or not Path(p).is_file():
+                    common.die(f"music cue not found: {parts[0]}")
+                t0 = _resolve_anchor_time(parts[1], tl, spec)
+                boost = float(parts[2]) if len(parts) >= 3 else 0.0
+                cues.append((Path(p), parts[1], t0, boost))
+            cues.sort(key=lambda x: x[2])
+            if not cues:
+                common.die("no cues parsed")
+            xf = float(a.crossfade)
+            ff_inputs, chains, labels = ["-y"], [], []
+            sil_start = max(0.5, sil_t - sil_dur - 0.1) if sil_t is not None else None
+            for idx, (src, anchor, t0, boost) in enumerate(cues):
+                nxt_t = cues[idx + 1][2] if idx + 1 < len(cues) else total + 2.0
+                is_sil_cue = sil_t is not None and abs(t0 - sil_t) < 0.25
+                nxt_is_sil = sil_t is not None and idx + 1 < len(cues) and abs(nxt_t - sil_t) < 0.25
+                if is_sil_cue:
+                    begin, fade_in = sil_t + 0.05, sil_fade_in
+                else:
+                    begin = 0.0 if idx == 0 else max(0.0, t0 - xf / 2.0)
+                    fade_in = 0.08 if idx == 0 else xf
+                if nxt_is_sil:
+                    fin, fade_out = sil_start, sil_fade_out
+                elif idx + 1 < len(cues):
+                    fin, fade_out = nxt_t + xf / 2.0, xf
+                else:
+                    fin, fade_out = total + 2.0, 0.05
+                need = max(1.0, fin - begin)
+                ready = seamless_loop_wav(src, need, tdp, xf=min(2.0, xf), tag=f"cue{idx}")
+                avail = common.probe(ready)["duration"]
+                length = min(need, max(0.5, avail - 0.05))
+                cur_lufs = _measure_lufs(ready)
+                target_lufs = float(a.target_lufs) + boost
+                gain_db = max(-24.0, min(24.0, target_lufs - cur_lufs))
+                ff_inputs += ["-i", ready]
+                fl = ["aresample=48000", "aformat=sample_fmts=fltp:channel_layouts=stereo", f"volume={gain_db:+.2f}dB"]
+                if use_pocket:
+                    fl.append(VOCAL_POCKET_EQ)
+                fi = min(fade_in, length / 3)
+                fo = min(fade_out, length / 3)
+                fl += [
+                    "alimiter=limit=0.90:level=false",
+                    f"atrim=0:{length:.3f}",
+                    "asetpts=PTS-STARTPTS",
+                    f"afade=t=in:st=0:d={fi:.3f}:curve=qsin",
+                    f"afade=t=out:st={max(0.0, length - fo):.3f}:d={fo:.3f}:curve=qsin",
+                    f"adelay={int(round(begin * 1000))}|{int(round(begin * 1000))}",
+                ]
+                chains.append(f"[{idx}:a]{','.join(fl)}[m{idx}]")
+                labels.append(f"[m{idx}]")
+                print(f"  {src.name:24s} ({anchor:<6}) {begin:6.2f} -> {begin + length:6.2f}s | "
+                      f"{cur_lufs:.1f} -> {target_lufs:.1f} LUFS ({gain_db:+.1f} dB)")
+            mix_expr = (f"{labels[0]}anull" if len(labels) == 1 else
+                        f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest")
+            chains.append(f"{mix_expr},apad,atrim=0:{total + 2.0:.3f}[out]")
+            common.ffmpeg([*ff_inputs, "-filter_complex", ";".join(chains), "-map", "[out]",
+                           "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", wav_out])
+        else:
+            src = Path(a.input) if a.input else spec.p((spec.data.get("music") or {}).get("file"))
+            if not src or not Path(src).is_file():
+                common.die("Provide --cues or --in (or set music.file in the spec)")
+            ready = seamless_loop_wav(Path(src), total + 2.0, tdp, xf=float(a.crossfade), tag="single")
+            cur_lufs = _measure_lufs(ready)
+            gain_db = max(-24.0, min(24.0, float(a.target_lufs) - cur_lufs))
+            fl = ["aresample=48000", "aformat=sample_fmts=fltp:channel_layouts=stereo", f"volume={gain_db:+.2f}dB"]
+            if use_pocket:
+                fl.append(VOCAL_POCKET_EQ)
+            if sil_t is not None:
+                t1 = max(0.4, sil_t - sil_dur)
+                t0 = max(0.0, t1 - sil_fade_out)
+                t2 = sil_t + 0.05
+                t3 = t2 + sil_fade_in
+                vol_expr = (
+                    f"if(between(t,{t0:.3f},{t1:.3f}), cos((t-{t0:.3f})/{max(0.05, t1 - t0):.3f}*PI/2), "
+                    f"if(between(t,{t1:.3f},{t2:.3f}), 0, "
+                    f"if(between(t,{t2:.3f},{t3:.3f}), sin((t-{t2:.3f})/{max(0.05, t3 - t2):.3f}*PI/2), 1)))"
+                )
+                fl.append(f"volume='{vol_expr}':eval=frame")
+            fl += ["alimiter=limit=0.90:level=false", f"atrim=0:{total + 2.0:.3f}", "asetpts=PTS-STARTPTS"]
+            common.ffmpeg(["-y", "-i", ready, "-af", ",".join(fl), "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", wav_out])
+        _encode_audio(wav_out, out)
+
+    dur_out = common.probe(out)["duration"]
+    print(f"Score -> {out} ({dur_out:.2f}s · pocket_eq={'on' if use_pocket else 'off'})")
+    if sil_t is not None:
+        sils, _ = detect_silences_ffmpeg(out, noise="-45dB", min_sil=max(0.5, sil_dur * 0.5))
+        hit = [s for s in sils if abs(s[1] - sil_t) < 2.5 or abs(s[0] - (sil_t - sil_dur)) < 2.5]
+        if hit:
+            print(f"Silence hit VERIFIED before {a.silence_hit} ({sil_t:.2f}s): {hit[0][0]:.2f}-{hit[0][1]:.2f}s "
+                  f"({hit[0][1] - hit[0][0]:.2f}s true silence)")
+        else:
+            common.log(f"WARNING: expected silence hit near {sil_t - sil_dur:.2f}-{sil_t:.2f}s not detected (found: {sils})")
+    if not a.no_update_spec:
+        spec.reload()
+        sm = spec.data.setdefault("music", {})
+        sm["file"] = spec.rel(out)
+        sm["vocal_pocket"] = False  # already applied here — avoid double EQ in assemble.py
+        spec.save()
+
+
+def _normalize_sfx_layer(layer: str | None) -> str | None:
+    if not layer:
+        return None
+    low = str(layer).strip().lower()
+    return SFX_LAYER_ALIASES.get(low, low if low in SFX_LAYER_BAND else None)
+
+
+def _infer_sfx_layer(fx: dict) -> str:
+    explicit = _normalize_sfx_layer(fx.get("layer"))
+    if explicit:
+        return explicit
+    txt = " ".join([str(fx.get("name", "")), str(fx.get("file", "")),
+                    str((fx.get("generate") or {}).get("prompt", ""))]).lower()
+    if any(w in txt for w in ("signature", "firma", "sting", "reveal", "corte", "crystalline")):
+        return "signature"
+    if any(w in txt for w in ("chime", "click", "ui", "paper", "page", "drafting", "tick", "pencil", "card", "pop")):
+        return "editorial"
+    if any(w in txt for w in ("ambien", "wind", "rain", "hum", "room tone", "crowd", "traffic", "ocean", "waves", "fire", "roar", "birdsong")):
+        return "ambience"
+    return "accent"
+
+
+def cmd_sfx_prep(a):
+    """Calibrate SFX to VO p95 loudness, shape ambience beds (loop/EQ/J-L-cut/silence-hit guard) & audit."""
+    spec = common.Spec(a.spec)
+    tl, total = _spec_timeline(spec)
+    p95 = _voice_p95(spec, spec.root)
+    vo = spec.data.get("voiceover") or {}
+    has_vo = bool(vo.get("enabled", True) and (vo.get("file") or vo.get("script")))
+    use_pocket = (not a.no_pocket_eq) and has_vo
+    mfile = spec.p((spec.data.get("music") or {}).get("file"))
+    sil_wins = []
+    if mfile and Path(mfile).is_file():
+        sils, _ = detect_silences_ffmpeg(Path(mfile), noise="-45dB", min_sil=0.8)
+        sil_wins = [(s0, s1) for s0, s1 in sils if s0 >= 3.0 and s1 <= total - 3.0 and s1 - s0 >= 0.8]
+
+    raw_dir = spec.root / "assets/sfx/raw"
+    if not a.audit_only:
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        print(f"Calibrating SFX to voice p95 = {p95:.1f} LUFS (raw originals preserved in assets/sfx/raw/)")
+
+    events, warns, errs = [], [], []
+    for k, fx in enumerate(spec.data.get("sfx") or []):
+        f = spec.p(fx.get("file"))
+        layer = _infer_sfx_layer(fx)
+        name = fx.get("name") or (Path(f).stem if f else f"sfx_{k}")
+        if not f or not Path(f).is_file():
+            errs.append(f"{name}: file missing ({fx.get('file')})")
+            continue
+        fp = Path(f)
+        vol = max(0.05, float(fx.get("volume", 0.5)))
+        at = fx.get("at", 0)
+        start = max(0.0, (tl.get(at, (0.0, 0.0))[0] if isinstance(at, str) else float(at)) + float(fx.get("offset", 0.0)))
+
+        if not a.audit_only:
+            raw = raw_dir / fp.name
+            if not raw.exists():
+                shutil.copyfile(fp, raw)
+            with tempfile.TemporaryDirectory() as td:
+                tdp = Path(td)
+                src = raw
+                fl = ["aresample=48000", "aformat=sample_fmts=fltp:channel_layouts=stereo"]
+                if layer == "ambience":
+                    until = fx.get("until") or at
+                    end_base = tl.get(until, (0.0, start + common.probe(raw)["duration"]))[1] if isinstance(until, str) else float(until)
+                    trail = float(fx.get("trail_out", 0.45))
+                    end_t = min(end_base + trail, total)
+                    for s0, s1 in sil_wins:
+                        if start < s0 < end_t:
+                            end_t = max(start + 0.8, s0 - 0.1)
+                    span = max(1.0, end_t - start)
+                    fin = min(float(fx.get("fade_in", 0.35)), span / 3)
+                    fout = min(float(fx.get("fade_out", 0.80)), span / 3)
+                    if common.probe(raw)["duration"] < span - 0.05:
+                        src = seamless_loop_wav(raw, span, tdp, xf=1.2, tag=f"amb{k}")
+                    if use_pocket:
+                        fl.append(AMBIENCE_POCKET_EQ)
+                    fl += [
+                        f"atrim=0:{span:.3f}",
+                        "asetpts=PTS-STARTPTS",
+                        f"afade=t=in:st=0:d={fin:.2f}:curve=qsin",
+                        f"afade=t=out:st={max(0.0, span - fout):.3f}:d={fout:.2f}:curve=qsin",
+                    ]
+                else:
+                    d_raw = common.probe(raw)["duration"]
+                    micro = min(0.015, d_raw / 6)
+                    if d_raw > 0.1:
+                        fl += [
+                            f"afade=t=in:st=0:d={micro:.3f}:curve=qsin",
+                            f"afade=t=out:st={max(0.0, d_raw - micro):.3f}:d={micro:.3f}:curve=qsin",
+                        ]
+                shaped = tdp / "shaped.wav"
+                common.ffmpeg(["-y", "-i", src, "-af", ",".join(fl), "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", shaped])
+                mm = _momentary_lufs(shaped, 1.0)
+                vol_db = 20.0 * math.log10(max(1e-4, vol))
+                if mm:
+                    cur_rel = (max(mm) + vol_db) - p95
+                    gain_db = max(-24.0, min(42.0, SFX_LAYER_TARGET_REL[layer] - cur_rel))
+                else:
+                    integ = _measure_lufs(shaped)
+                    gain_db = max(-24.0, min(42.0, SFX_LAYER_TARGET_REL[layer] - ((integ + vol_db) - p95))) if integ > -90 else 0.0
+                final_wav = tdp / "final.wav"
+                common.ffmpeg(["-y", "-i", shaped, "-af",
+                               f"volume={gain_db:+.2f}dB,aresample=192000,alimiter=limit=0.89:level=false,aresample=48000",
+                               "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", final_wav])
+                _encode_audio(final_wav, fp)
+
+        dur_f = common.probe(fp)["duration"]
+        mm_after = _momentary_lufs(fp, vol)
+        rel = round(max(mm_after) - p95, 1) if mm_after else -99.0
+        lo, hi = SFX_LAYER_BAND[layer]
+        status = "OK" if lo <= rel <= hi else f"band {lo:g}..{hi:g}"
+        print(f"  {fp.name:30s} {layer:10s} {start:6.2f}-{start + dur_f:6.2f}s  {rel:+5.1f} LU vs VO ({status})")
+        if rel > 3.0:
+            errs.append(f"{name}: {rel:+.1f} LU over VO p95 (max +3.0)")
+        elif rel < -30.0:
+            errs.append(f"{name}: {rel:+.1f} LU under VO (inaudible)")
+        elif not (lo <= rel <= hi):
+            warns.append(f"{name} ({layer}): {rel:+.1f} LU vs VO p95 (target {lo:g}..{hi:g})")
+        events.append({"name": name, "layer": layer, "start": start, "end": start + dur_f})
+
+    hits = sorted([e for e in events if e["layer"] != "ambience"], key=lambda x: x["start"])
+    for p_ev, q_ev in zip(hits, hits[1:]):
+        if q_ev["start"] - p_ev["start"] < 1.5:
+            warns.append(f"{p_ev['name']} & {q_ev['name']} are {q_ev['start'] - p_ev['start']:.1f}s apart (aim >= 1.5s)")
+    for s0, s1 in sil_wins:
+        for e in events:
+            ov = min(s1, e["end"]) - max(s0, e["start"])
+            if ov > 0.15 and e["layer"] != "signature":
+                errs.append(f"{e['name']} overlaps music silence hit ({s0:.1f}-{s1:.1f}s) by {ov:.1f}s")
+    for w in warns:
+        print("  WARN ", w)
+    for e in errs:
+        print("  ERROR", e)
+    if errs:
+        sys.exit(1)
+    if not warns:
+        print("OK: SFX calibrated cleanly against voice p95")
 
 
 def main():
@@ -1067,6 +1550,8 @@ def main():
         g.add_argument("--prompt")
         g.add_argument("--duration", type=float, help="seconds (clamped/omitted per model_spec)")
         g.add_argument("--instrumental", type=lambda x: x.lower() == "true", help="true|false (music)")
+        g.add_argument("--lyrics", help="lyrics_prompt for models with supports_lyrics (e.g. MiniMax Music 2.6)")
+        g.add_argument("--loop", type=lambda x: x.lower() == "true", help="true|false native seamless loop (ElevenLabs SFX v2)")
         g.add_argument("--out", help="output path without spec, e.g. P/assets/music/track.mp3")
         g.add_argument("--jobs")
         g.add_argument("--lane", choices=["standard", "lowtide"])
@@ -1074,6 +1559,28 @@ def main():
         g.add_argument("--dry-run", action="store_true")
         g.add_argument("--poll-seconds", type=int, default=240)
         g.add_argument("--interval", type=float, default=7.0)
+    ci = sub.add_parser("check-instrumental", help="verify 0 spoken/sung words in an instrumental music track via ASR")
+    ci.add_argument("--spec")
+    ci.add_argument("--file")
+    ci.add_argument("--model", help=f"ASR model (default {DEFAULT_ASR})")
+    ci.add_argument("--language")
+    ci.add_argument("--max-words", type=int, default=0)
+    sc = sub.add_parser("score", help="chain per-act music cues or polish a single score (Vocal-Pocket EQ + silence hit)")
+    sc.add_argument("--spec", required=True)
+    sc.add_argument("--cues", help="comma list of file:shot_or_sec[:gain_db], e.g. cue1.mp3:s1,cue2.mp3:s5:+1.5")
+    sc.add_argument("--in", dest="input", help="single music file to polish (default spec music.file)")
+    sc.add_argument("--out", help="output score path (default assets/music/<vid>_score.m4a)")
+    sc.add_argument("--crossfade", type=float, default=1.5, help="equal-power qsin crossfade between cues (s)")
+    sc.add_argument("--silence-hit", help="shot id, act, or second before which to carve a clean silence hit")
+    sc.add_argument("--silence-duration", type=float, default=1.6, help="true silence duration before --silence-hit (s)")
+    sc.add_argument("--target-lufs", type=float, default=-20.0, help="base integrated LUFS for score cues")
+    sc.add_argument("--pocket-eq", action="store_true", help="force Vocal-Pocket EQ even without voiceover")
+    sc.add_argument("--no-pocket-eq", action="store_true", help="skip Vocal-Pocket EQ (e.g. music-only films)")
+    sc.add_argument("--no-update-spec", action="store_true", help="do not write output path back into spec music.file")
+    sp_fx = sub.add_parser("sfx-prep", help="calibrate SFX to VO p95, shape ambience beds (loop/EQ/J-L-cut) & audit")
+    sp_fx.add_argument("--spec", required=True)
+    sp_fx.add_argument("--no-pocket-eq", action="store_true", help="skip ambient Vocal-Pocket EQ")
+    sp_fx.add_argument("--audit-only", action="store_true", help="audit loudness & timing without modifying files")
     c = sub.add_parser("clone")
     c.add_argument("--file", required=True)
     c.add_argument("--name", required=True)
@@ -1082,7 +1589,8 @@ def main():
     a = ap.parse_args()
     {"tts": cmd_tts, "voices": cmd_voices, "transcribe": cmd_transcribe, "align": cmd_align, "pace": cmd_pace,
      "split": cmd_split, "trim": cmd_trim, "normalize": cmd_normalize, "clone": cmd_clone,
-     "music": cmd_music, "sfx": cmd_sfx}[a.cmd](a)
+     "music": cmd_music, "sfx": cmd_sfx, "check-instrumental": cmd_check_instrumental,
+     "score": cmd_score, "sfx-prep": cmd_sfx_prep}[a.cmd](a)
 
 
 if __name__ == "__main__":

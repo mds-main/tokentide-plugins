@@ -403,6 +403,27 @@ def render_video(spec, joined: Path, ass: Path | None, out: Path, tmp: Path, dur
                   cwd=tmp)
 
 
+VOCAL_POCKET_EQ = "highpass=f=35,equalizer=f=1800:t=q:w=1.0:g=-2.5,equalizer=f=3200:t=q:w=1.2:g=-2.0"
+
+
+def _seamless_music_loop(mfile: Path, need_s: float, tmp_dir: Path, xf: float) -> Path | None:
+    """Extend a short music track with equal-power `qsin` crossfades instead of a hard `-stream_loop` jump."""
+    dur = common.probe(mfile)["duration"]
+    if dur >= need_s + 0.05 or dur < 4.0 or xf <= 0:
+        return None
+    xf = min(xf, dur * 0.25)
+    cur, cur_dur, step = mfile, dur, 0
+    while cur_dur < need_s + 0.20 and step < 8:
+        nxt = tmp_dir / f"mus_loop_{step}.wav"
+        res = common.ffmpeg(["-y", "-i", cur, "-i", mfile, "-filter_complex",
+                             f"[0:a][1:a]acrossfade=d={xf:.2f}:c1=qsin:c2=qsin[o]",
+                             "-map", "[o]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", nxt], check=False)
+        if res.returncode != 0:
+            return cur if cur != mfile else None
+        cur, cur_dur, step = nxt, common.probe(nxt)["duration"], step + 1
+    return cur
+
+
 def build_mix(spec, dur, shot_starts, clip_audio, out: Path, with_music=True):
     S = spec.data
     args, chains, labels, idx = ["-y"], [], [], 0
@@ -421,19 +442,34 @@ def build_mix(spec, dur, shot_starts, clip_audio, out: Path, with_music=True):
     has_vo = bool(vo_file and Path(vo_file).exists())
     if has_vo:
         i = add(vo_file)
-        d = int(float(vo.get("offset", 0.0)) * 1000)
+        d = max(0, int(round(float(vo.get("offset", 0.0)) * 1000)))
         chains.append(f"[{i}:a]{fmt},volume={float(vo.get('volume', 1.0)):.3f},adelay={d}|{d}[vo]")
     music = S.get("music") or {}
     mfile = spec.p(music.get("file")) if with_music and music.get("file") else None
     if mfile and Path(mfile).exists():
-        i = add(mfile, loop=True)
+        mstart = float(music.get("start", 0))
+        loop_xf = float(music.get("loop_crossfade", 1.5))
+        looped = _seamless_music_loop(Path(mfile), mstart + dur, out.parent, loop_xf) if loop_xf > 0 else None
+        if looped is not None:
+            i = add(looped, loop=False)
+        else:
+            i = add(mfile, loop=True)
         fade = min(float(music.get("fade_out", 1.2)), dur / 3)
-        chains.append(f"[{i}:a]{fmt},atrim=start={float(music.get('start', 0)):.3f}:duration={dur:.3f},asetpts=PTS-STARTPTS,"
-                      f"volume={float(music.get('volume', 0.25)):.3f},afade=t=in:d=0.15,"
-                      f"afade=t=out:st={max(0, dur - fade):.3f}:d={fade:.3f}[mus]")
-        if has_vo and music.get("duck", True):
+        mchain = [fmt, f"atrim=start={mstart:.3f}:duration={dur:.3f}", "asetpts=PTS-STARTPTS"]
+        if has_vo and music.get("vocal_pocket"):
+            mchain.append(VOCAL_POCKET_EQ)
+        mchain += [f"volume={float(music.get('volume', 0.25)):.3f}", "afade=t=in:d=0.15",
+                   f"afade=t=out:st={max(0, dur - fade):.3f}:d={fade:.3f}"]
+        chains.append(f"[{i}:a]{','.join(mchain)}[mus]")
+        duck = music.get("duck", True)
+        if has_vo and duck:
+            dc = duck if isinstance(duck, dict) else {}
+            th = float(dc.get("threshold", 0.03))
+            rat = float(dc.get("ratio", 8))
+            att = float(dc.get("attack", 20))
+            rel = float(dc.get("release", 300))
             chains.append("[vo]asplit=2[vomix][vosc]")
-            chains.append("[mus][vosc]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=300[musd]")
+            chains.append(f"[mus][vosc]sidechaincompress=threshold={th:g}:ratio={rat:g}:attack={att:g}:release={rel:g}[musd]")
             labels += ["[vomix]", "[musd]"]
             has_vo = False  # already added
         else:
@@ -448,12 +484,12 @@ def build_mix(spec, dur, shot_starts, clip_audio, out: Path, with_music=True):
         at = fx.get("at", 0)
         at = shot_starts.get(at, 0.0) + float(fx.get("offset", 0)) if isinstance(at, str) else float(at)
         i = add(f)
-        d = int(at * 1000)
+        d = max(0, int(round(at * 1000)))
         chains.append(f"[{i}:a]{fmt},volume={float(fx.get('volume', 0.8)):.3f},adelay={d}|{d}[fx{k}]")
         labels.append(f"[fx{k}]")
     for k, (start, wav, vol) in enumerate(clip_audio):
         i = add(wav)
-        d = int(start * 1000)
+        d = max(0, int(round(start * 1000)))
         chains.append(f"[{i}:a]{fmt},volume={vol:.3f},adelay={d}|{d}[ca{k}]")
         labels.append(f"[ca{k}]")
     if not labels:

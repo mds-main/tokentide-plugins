@@ -40,8 +40,8 @@ STATE = {"jobs": {}, "queue_calls": 0, "image_calls": 0, "idem": set(), "spent":
          # Sign-in: link codes the connector minted, live keys (key -> its connection), revoked connections,
          # device-flow requests.
          "codes": {}, "keys": {}, "revoked_connections": set(), "devices": {},
-         # Large Payload Lane mock slots, blobs, and captured image requests.
-         "uploads": {}, "blobs": {}, "lpl_used": [], "lpl_disabled": False, "image_bodies": []}
+         # Large Payload Lane mock slots, blobs, and captured image/audio requests.
+         "uploads": {}, "blobs": {}, "lpl_used": [], "lpl_disabled": False, "image_bodies": [], "audio_bodies": []}
 
 
 def mint_link_code(connection="conn_1") -> str:
@@ -142,12 +142,48 @@ MODELS = [
                     "pricing": {"per_thousand_characters": {"usd": 0.046}}, "prompt_character_limit": 5000,
                     "voices": ["Aria", "Roger", "Sarah"], "default_voice": "Aria",
                     "supports_custom_voice_id": True, "supports_speed": False}},
-    {"id": "elevenlabs-music", "type": "music", "created": _ts("2026-06-01"), "tokentide": _tt("anonymized"),
-     "model_spec": {"name": "ElevenLabs Music", "privacy": "anonymized",
+    {"id": "lyria-3-pro", "type": "music", "created": _ts("2026-05-22"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "Lyria 3 Pro", "privacy": "anonymized", "pricing": {"generation": {"usd": 0.1}},
+                    "supports_force_instrumental": False, "supports_lyrics": False, "prompt_character_limit": 5000}},
+    {"id": "elevenlabs-music-v2-5", "type": "music", "created": _ts("2026-09-15"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "ElevenLabs Music v2.5", "privacy": "anonymized",
+                    "pricing": {"durations": {"60": {"usd": 0.69, "min_seconds": 3, "max_seconds": 60},
+                                              "600": {"usd": 6.9, "min_seconds": 541, "max_seconds": 600}}},
                     "supports_force_instrumental": True, "min_duration": 3, "max_duration": 600, "default_duration": 60}},
-    {"id": "elevenlabs-sound-effects", "type": "music", "created": _ts("2026-06-01"), "tokentide": _tt("anonymized"),
+    {"id": "elevenlabs-music", "type": "music", "created": _ts("2026-02-22"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "ElevenLabs Music", "privacy": "anonymized",
+                    "pricing": {"durations": {"60": {"usd": 0.69, "min_seconds": 3, "max_seconds": 60}}},
+                    "supports_force_instrumental": True, "min_duration": 3, "max_duration": 600, "default_duration": 60}},
+    {"id": "sonilo-v1-1-music", "type": "music", "created": _ts("2026-07-21"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "Sonilo V1.1 Music", "privacy": "anonymized",
+                    "pricing": {"per_second": {"usd": 0.002875}},
+                    "supports_force_instrumental": False, "min_duration": 1, "max_duration": 600, "default_duration": 90}},
+    {"id": "ace-step-15", "type": "music", "created": _ts("2026-02-23"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "ACE-Step 1.5", "privacy": "anonymized",
+                    "pricing": {"durations": {"60": {"usd": 0.03, "min_seconds": 60, "max_seconds": 60}}},
+                    "duration_options": [60, 90, 120], "min_duration": 60, "max_duration": 210, "default_duration": 60,
+                    "supports_force_instrumental": False, "supports_lyrics": True}},
+    {"id": "minimax-music-v2", "type": "music", "created": _ts("2026-02-22"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "MiniMax Music 2.0", "privacy": "anonymized", "pricing": {"generation": {"usd": 0.04}},
+                    "supports_lyrics": True, "lyrics_required": True, "supports_force_instrumental": False}},
+    {"id": "seed-audio-1-0", "type": "music", "created": _ts("2026-06-29"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "Seed Audio 1.0", "privacy": "anonymized", "pricing": {"per_second": {"usd": 0.002875}},
+                    "default_voice": "Describe in prompt", "supports_speed": True}},
+    {"id": "elevenlabs-sound-effects-v2", "type": "music", "created": _ts("2026-02-28"), "tokentide": _tt("anonymized"),
      "model_spec": {"name": "ElevenLabs Sound Effects", "privacy": "anonymized",
-                    "supports_force_instrumental": False, "min_duration": 1, "max_duration": 22, "default_duration": 7}},
+                    "pricing": {"per_second": {"usd": 0.0023}},
+                    "supports_force_instrumental": False, "supports_loop": True,
+                    "min_duration": 1, "max_duration": 22, "default_duration": 7, "prompt_character_limit": 450}},
+    {"id": "sonilo-v1-1-sound-effects", "type": "music", "created": _ts("2026-07-21"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "Sonilo V1.1 Sound Effects", "privacy": "anonymized",
+                    "pricing": {"per_second": {"usd": 0.00207}},
+                    "supports_force_instrumental": False, "supports_loop": False,
+                    "min_duration": 1, "max_duration": 180, "default_duration": 8, "prompt_character_limit": 4096}},
+    {"id": "mmaudio-v2-text-to-audio", "type": "music", "created": _ts("2026-02-28"), "tokentide": _tt("anonymized"),
+     "model_spec": {"name": "MMAudio V2", "privacy": "anonymized",
+                    "pricing": {"per_second": {"usd": 0.00092}},
+                    "supports_force_instrumental": False, "supports_loop": False,
+                    "min_duration": 1, "max_duration": 30, "default_duration": 5, "prompt_character_limit": 500}},
     {"id": "elevenlabs/scribe-v2", "type": "asr", "created": _ts("2026-05-01"), "tokentide": _tt("anonymized"),
      "model_spec": {"name": "ElevenLabs Scribe V2", "privacy": "anonymized"}},
     {"id": "nvidia/parakeet-tdt-0.6b-v3", "type": "asr", "created": _ts("2025-11-01"), "tokentide": _tt("private"),
@@ -185,7 +221,22 @@ def list_price(b, kind):
     if kind == "audio":
         chars = b.get("character_count") or (len(b.get("prompt") or "") if "tts" in m else 0)
         if chars:
-            return round(0.092 * chars / 1000, 6)
+            rate_1k = 0.046 if "turbo" in m else 0.092
+            return round(rate_1k * chars / 1000, 6)
+        if "lyria" in m:
+            return 0.10
+        if "ace-step" in m:
+            return 0.03
+        if "elevenlabs-music" in m:
+            return round(0.69 * max(1, int((float(b.get("duration_seconds") or 30) + 59) // 60)), 4)
+        if "sonilo-v1-1-music" in m:
+            return round(0.002875 * float(b.get("duration_seconds") or 30), 4)
+        if "elevenlabs-sound-effects" in m:
+            return round(0.0023 * float(b.get("duration_seconds") or 2), 4)
+        if "sonilo-v1-1-sound-effects" in m:
+            return round(0.00207 * float(b.get("duration_seconds") or 2), 4)
+        if "mmaudio" in m:
+            return round(0.00092 * float(b.get("duration_seconds") or 2), 4)
         return round(0.004 * float(b.get("duration_seconds") or 30), 4)
     secs = float(str(b.get("duration", "5s")).rstrip("s") or 5)
     rate = 0.62 if "veo" in m else 0.2 if "pro" in m or "max" in m else 0.06 if ("fast" in m or "flash" in m) else 0.11
@@ -467,10 +518,12 @@ class Mock(BaseHTTPRequestHandler):
                 STATE["idem"].add(key)
             allowed = {"model", "prompt", "negative_prompt", "duration", "resolution", "aspect_ratio", "audio",
                        "image_url", "end_image_url", "reference_image_urls", "elements", "seed", "duration_seconds",
-                       "force_instrumental", "voice"}
+                       "force_instrumental", "loop", "lyrics_prompt", "lyrics_optimizer", "voice"}
             bad = sorted(set(b) - allowed)
             if bad:
                 return self._err(400, "invalid_request", f"Unknown field {bad[0]}", param=bad[0])
+            if kind == "audio":
+                STATE["audio_bodies"].append(dict(b))
             unfinished = [j for j in STATE["jobs"].values() if not j["gone"]]
             if len(unfinished) >= 8:
                 return self._err(429, "rate_limited", "Too many unfinished jobs", headers={"Retry-After": "2"})
@@ -512,6 +565,10 @@ class Mock(BaseHTTPRequestHandler):
             mod_s = mod.group(1).decode("utf-8", "replace") if mod else ""
             if mod_s == "elevenlabs/scribe-v2" and STATE.get("block_scribe"):
                 return self._err(403, "model_not_allowed", "Key privacy mode 'private' hides elevenlabs/scribe-v2")
+            fname_m = re.search(rb'filename="([^"]+)"', raw)
+            fname_s = fname_m.group(1).decode("utf-8", "replace").lower() if fname_m else ""
+            if ("music" in fname_s or "score" in fname_s) and not STATE.get("music_has_vocals"):
+                return self._send(200, {"text": "", "words": []}, charge=self._charge(0.001))
             words = "Stop scrolling this bottle keeps water ice cold for a full day".split()
             if mod_s == "elevenlabs/scribe-v2":
                 # Accurate word timings matching speech.mp3's three voiced bursts (0-1.10, 1.50-2.60, 3.00-4.10),
@@ -580,11 +637,13 @@ SPEC = {
     ],
     "voiceover": {"enabled": True, "model": "@tts", "voice": "af_sky", "speed": 1.0, "offset": 0.1,
                   "script": "Stop scrolling. This bottle keeps water ice cold for a full day."},
-    "music": {"volume": 0.3, "duck": True,
+    "music": {"volume": 0.25, "duck": True, "vocal_pocket": True,
               "generate": {"model": "@music", "prompt": "upbeat minimal electronic, bright plucks, 110 bpm",
                            "duration_seconds": 12, "force_instrumental": True}},
-    "sfx": [{"at": "s2", "offset": -0.1, "volume": 0.6,
-             "generate": {"model": "@sfx", "prompt": "short airy whoosh transition", "duration_seconds": 1}}],
+    "sfx": [{"name": "sfx_whoosh", "layer": "editorial", "at": "s2", "offset": -0.1, "volume": 0.45,
+             "generate": {"model": "@sfx", "prompt": "short airy whoosh transition, dry studio, no music", "duration_seconds": 1}},
+            {"name": "sfx_room_ambience", "layer": "ambience", "at": "s1", "until": "s2", "offset": -0.2, "volume": 0.35,
+             "generate": {"model": "@sfx", "prompt": "quiet kitchen morning room tone, soft air hum, no music, no speech", "duration_seconds": 4}}],
     "audio_mix": {"keep_clip_audio": True, "clip_audio_volume": 0.2},
     "captions": {"style": "highlight", "font": "Anton", "words_per_chunk": 3},
     "overlays": [{"type": "text", "style": "hook", "text": "24 HOURS LATER…", "start": 0, "end": 2.2},
@@ -736,9 +795,10 @@ def main():
     check("levels sit on the price/quality frontier", [d["id"] for d in front] == ["a", "b", "c", "d"]
           and [lv[k]["id"] for k in M.LEVELS] == ["b", "c", "d"], str([d["id"] for d in front]))
     (root / "arena.json").unlink(missing_ok=True)  # recommend cached it; read the dataset again
-    run("models tiers (Arena ratings x Tokentide prices; estimate for voice and music)", "models.py", "tiers",
-        "--project", root, expect=("| Video |", "| Voice |", "(quote)", "Arena leaderboard (arena.ai)", "CC BY 4.0",
-                                   "Arena does not endorse", "· estimate", "Not rated by Arena"))
+    run("models tiers (Arena ratings x Tokentide prices; estimate for voice, music and SFX)", "models.py", "tiers",
+        "--project", root, expect=("| Video |", "| Voice |", "| Music |", "| Sound effects |", "(quote)",
+                                   "Arena leaderboard (arena.ai)", "CC BY 4.0", "Arena does not endorse",
+                                   "· estimate", "Not rated by Arena", "Pro & Max — SOTA music & sound-effects"))
     arena = common.load_json(root / "arena.json")
     check("Arena's dataset is cached with its licence; product images rank on multi-image editing",
           arena.get("license") == "CC BY 4.0" and arena["boards"]["image_edit"]["category"] == "multi_image_edit"
@@ -746,35 +806,51 @@ def main():
     tiers = common.load_json(root / "model_tiers.json")
     got = {lv: tiers["tiers"][lv]["models"] for lv in M.LEVELS}
     dflt = tiers["default"]["models"]
-    check("default stack is an exact alias of Pro (Seedance 2.5 Flash video + ElevenLabs v4 Turbo voice)",
+    check("default stack is an exact alias of Pro (Seedance 2.5 Flash + ElevenLabs v4 Turbo + Lyria 3 Pro + ElevenLabs SFX v2)",
           dflt == got["pro"]
           and dflt.get("i2v") == "seedance-2-5-flash-image-to-video-basic"
           and dflt.get("i2v_audio") == "seedance-2-5-flash-image-to-video-basic"
           and dflt.get("tts") == "elevenlabs-tts-v4-turbo"
+          and dflt.get("music") == "lyria-3-pro"
+          and dflt.get("sfx") == "elevenlabs-sound-effects-v2"
           and tiers["default"]["total_usd"] > 0 and tiers["default"]["label"] == "quote", json.dumps(tiers.get("default")))
-    check("Essential / Pro / Max video models (Pro uses Seedance 2.5 Flash 720p; Max uses Seedance 2.5 1080p + SOTA picker)",
+    check("Essential / Pro / Max video, music & SFX models (Pro/Max use SOTA Lyria 3 Pro + ElevenLabs SFX v2 + SOTA pickers)",
           got["pro"].get("i2v") == "seedance-2-5-flash-image-to-video-basic"
           and got["max"].get("i2v") == "seedance-2-5-image-to-video-basic"
           and tiers["tiers"]["pro"].get("video_resolution") == "720p"
           and tiers["tiers"]["max"].get("video_resolution") == "1080p"
           and len(tiers.get("max_sota_video") or []) >= 2
-          and any(o["id"] == "seedance-2-5-image-to-video-basic" and o.get("default") for o in tiers["max_sota_video"]),
-          json.dumps({"got": got, "max_sota": tiers.get("max_sota_video")}))
-    check("voice and music levels come from the estimate; ElevenLabs v4 is never a default (v4 Turbo instead)",
+          and any(o["id"] == "seedance-2-5-image-to-video-basic" and o.get("default") for o in tiers["max_sota_video"])
+          and got["essential"].get("music") == "ace-step-15"
+          and got["pro"].get("music") == "lyria-3-pro"
+          and got["max"].get("music") == "lyria-3-pro"
+          and got["essential"].get("sfx") == "mmaudio-v2-text-to-audio"
+          and got["pro"].get("sfx") == "elevenlabs-sound-effects-v2"
+          and got["max"].get("sfx") == "elevenlabs-sound-effects-v2"
+          and any(o["id"] == "lyria-3-pro" and o.get("default") for o in (tiers.get("max_sota_music") or []))
+          and any(o["id"] == "elevenlabs-music-v2-5" and o.get("force_instrumental") for o in (tiers.get("max_sota_music") or []))
+          and any(o["id"] == "elevenlabs-sound-effects-v2" and o.get("supports_loop") for o in (tiers.get("max_sota_sfx") or [])),
+          json.dumps({"got": got, "sota_music": tiers.get("max_sota_music"), "sota_sfx": tiers.get("max_sota_sfx")}))
+    check("voice, music and SFX levels exclude lyrics-required/speech-only models and never default to ElevenLabs v4",
           got["max"].get("tts") == "elevenlabs-tts-v4-turbo" and got["pro"].get("tts") == "elevenlabs-tts-v4-turbo"
           and got["essential"].get("tts") == "tts-kokoro"
           and "elevenlabs-tts-v4" not in json.dumps({lv: got[lv] for lv in M.LEVELS}).replace("elevenlabs-tts-v4-turbo", "")
-          and got["max"].get("music") == "elevenlabs-music"
-          and tiers["jobs"]["tts"]["basis"] == "estimated" and tiers["jobs"]["i2v"]["basis"] == "leaderboard"
+          and "seed-audio-1-0" not in tiers["jobs"]["music"]["frontier"]
+          and "minimax-music-v2" not in tiers["jobs"]["music"]["frontier"]
+          and tiers["jobs"]["tts"]["basis"] == "estimated" and tiers["jobs"]["sfx"]["basis"] == "estimated"
+          and tiers["jobs"]["i2v"]["basis"] == "leaderboard"
           and got["max"].get("keyframe") == "seedream-v5-pro-edit", json.dumps(got))
     check("every level has a total", all(tiers["tiers"][lv]["total_usd"] > 0 and tiers["tiers"][lv]["label"] == "quote"
                                          for lv in M.LEVELS))
     run("models choose --tier default", "models.py", "choose", "--project", root, "--tier", "default",
-        expect=("@i2v        -> seedance-2-5-flash-image-to-video-basic", "@tts        -> elevenlabs-tts-v4-turbo"))
-    run("models cost --tier default", "models.py", "cost", "--project", root, "--tier", "default", "--videos", "1",
-        expect=("QUOTE:", "Seedance 2.5 Flash", "ElevenLabs TTS v4 Turbo", "| **Total** |"))
+        expect=("@i2v        -> seedance-2-5-flash-image-to-video-basic", "@tts        -> elevenlabs-tts-v4-turbo",
+                "@music      -> lyria-3-pro", "@sfx        -> elevenlabs-sound-effects-v2"))
+    run("models cost --tier default (incl. multi-cue auto-scaling for long Lyria video)", "models.py", "cost",
+        "--project", root, "--tier", "default", "--videos", "1", "--music-seconds", "330",
+        expect=("QUOTE:", "Seedance 2.5 Flash", "ElevenLabs TTS v4 Turbo", "Lyria 3 Pro", "×2/video", "| **Total** |"))
     run("models choose --tier pro", "models.py", "choose", "--project", root, "--tier", "pro",
-        expect=("@i2v        -> seedance-2-5-flash-image-to-video-basic", "@tts        -> elevenlabs-tts-v4-turbo"))
+        expect=("@i2v        -> seedance-2-5-flash-image-to-video-basic", "@tts        -> elevenlabs-tts-v4-turbo",
+                "@music      -> lyria-3-pro", "@sfx        -> elevenlabs-sound-effects-v2"))
     run("models match: the user's own models", "models.py", "match", "Kling 3 Pro", "Sora 2", "eleven labs v4",
         "--project", root, expect=('"Kling 3 Pro" — AVAILABLE', '"Sora 2" — NOT AVAILABLE', "elevenlabs-tts-v4",
                                    "i2v=kling-v3-pro-image-to-video", "tts=elevenlabs-tts-v4-turbo",
@@ -790,7 +866,7 @@ def main():
         "--ratings", "none", expect=("No leaderboard ratings this time", "estimated, without independent ratings"))
     run("models choose", "models.py", "choose", "--project", root, "keyframe=nano-banana-pro-edit", "scene=seedream-v5-pro",
         "i2v=kling-v3-pro-image-to-video", "i2v_audio=seedance-2-5-image-to-video-basic", "tts=elevenlabs-tts-v4-turbo",
-        "music=elevenlabs-music", "sfx=elevenlabs-sound-effects")
+        "music=lyria-3-pro", "sfx=elevenlabs-sound-effects-v2")
     run("bg-remove", "image.py", "bg-remove", "--image", root / "assets/product/front.jpg", "--out",
         root / "assets/product/front_cutout.png")
     run("scene generate x2 (@scene)", "image.py", "generate", "--model", "@scene", "--prompt", "empty marble counter, morning light",
@@ -804,8 +880,30 @@ def main():
         "--poll-seconds", "60", "--interval", "0.3")
     run("video select s1", "video.py", "select", "--spec", spec, "--shot", "s1", "--take", "1")
     run("video select s2", "video.py", "select", "--spec", spec, "--shot", "s2", "--take", "2")
-    run("music generation (queued audio job)", "audio.py", "music", "--spec", spec, "--poll-seconds", "60", "--interval", "0.3")
-    run("sfx generation", "audio.py", "sfx", "--spec", spec, "--poll-seconds", "60", "--interval", "0.3")
+    audio_before = len(STATE["audio_bodies"])
+    run("music generation (Lyria 3 Pro auto anti-vocal guard + prompt duration cue)", "audio.py", "music",
+        "--spec", spec, "--poll-seconds", "60", "--interval", "0.3",
+        expect=("appended anti-vocal guard", "duration cue"))
+    run("sfx generation (ElevenLabs SFX v2 auto native loop on ambience bed)", "audio.py", "sfx",
+        "--spec", spec, "--poll-seconds", "60", "--interval", "0.3",
+        expect=("enabling native loop=true", "[loop]"))
+    sent_audio = STATE["audio_bodies"][audio_before:]
+    lyria_req = next((x for x in sent_audio if x.get("model") == "lyria-3-pro"), {})
+    amb_req = next((x for x in sent_audio if x.get("model") == "elevenlabs-sound-effects-v2" and x.get("loop") is True), None)
+    check("Lyria 3 Pro omits duration_seconds/force_instrumental and embeds guard; ElevenLabs SFX v2 sends loop=true on ambience",
+          bool(lyria_req) and "duration_seconds" not in lyria_req and "force_instrumental" not in lyria_req
+          and "no vocals" in lyria_req.get("prompt", "").lower() and "approximately 15 seconds" in lyria_req.get("prompt", "")
+          and amb_req is not None,
+          json.dumps(sent_audio))
+    run("sfx rejects prompts over ElevenLabs SFX v2 450-char limit", "audio.py", "sfx",
+        "--model", "elevenlabs-sound-effects-v2", "--prompt", "x" * 460, "--out", root / "assets/sfx/too_long.mp3",
+        ok=(1,), expect=("limit is 450",))
+    run("check-instrumental PASS on clean Lyria cue", "audio.py", "check-instrumental", "--spec", spec,
+        expect=("PASS", "0 vocal word(s)"))
+    STATE["music_has_vocals"] = True
+    run("check-instrumental FAIL when vocals leak into instrumental", "audio.py", "check-instrumental", "--spec", spec,
+        ok=(1,), expect=("FAIL", "vocal word(s) detected"))
+    STATE["music_has_vocals"] = False
     run("voice cloning refused (not offered)", "audio.py", "clone", "--file", root / "assets/product/front.jpg",
         "--name", "x", "--i-have-consent", ok=(2,))
     run("voices (incl. queued voice models)", "audio.py", "voices", "--cache", root / "models.json",
@@ -821,6 +919,22 @@ def main():
           and common.load_json(spec)["voiceover"].get("voice") == "Aria")
     run("transcribe+align (defaults to elevenlabs/scribe-v2)", "audio.py", "transcribe", "--spec", spec,
         expect=("tokentide:elevenlabs/scribe-v2+script",), absent=("WARNING:",))
+
+    # Studio score chaining (Vocal-Pocket EQ + verified silence hit) & VO-p95 SFX calibration.
+    cue1 = root / "assets/music/v01_music.mp3"
+    cue2 = root / "assets/music/cue2.mp3"
+    shutil.copyfile(cue1, cue2)
+    run("audio score chains multi-act cues with Vocal-Pocket EQ and verified silence hit", "audio.py", "score",
+        "--spec", spec, "--cues", f"{cue1}:s1,{cue2}:s2:+1.5", "--silence-hit", "s2", "--silence-duration", "1.2",
+        "--out", root / "assets/music/v01_score.m4a",
+        expect=("pocket_eq=on", "Silence hit VERIFIED"))
+    check("audio score updates spec music.file and clears music.vocal_pocket to prevent double EQ",
+          common.load_json(spec)["music"].get("file", "").endswith("v01_score.m4a")
+          and common.load_json(spec)["music"].get("vocal_pocket") is False)
+    run("audio sfx-prep calibrates SFX to VO p95, shapes ambience bed & passes audit", "audio.py", "sfx-prep",
+        "--spec", spec, expect=("Calibrating SFX to voice p95", "ambience", "editorial", "OK:"))
+    check("sfx-prep preserves untouched raw originals in assets/sfx/raw/",
+          (root / "assets/sfx/raw/v01_sfx0.mp3").is_file() and (root / "assets/sfx/raw/v01_sfx1.mp3").is_file())
 
     # Item 2: words.json boundaries land inside detected silences; private-key fallback to Parakeet warns on drift.
     import audio as A  # noqa: E402
@@ -1089,6 +1203,120 @@ def main():
     run("metrics analyze", "metrics.py", "analyze", "--csv", root / "logs/perf_test.csv")
     r = run("budget (exact charges + live account)", "budget.py", "--project", root, "--live")
     print("\n".join(r.stdout.splitlines()[:4]))
+
+    # Tokentide Cinema Studio HTML artifact + continuous SSE/HTTP bridge end-to-end tests.
+    import urllib.error as _uerr
+    import urllib.parse as _uparse
+    import urllib.request as _ureq
+
+    st_start = run("studio start (--no-open)", "studio.py", "start", "--project", root, "--step", "brief", "--no-open",
+                   expect=('"ok": true', '"url":'))
+    st_info = json.loads(st_start.stdout)
+    st_url = st_info["url"]
+    st_parsed = _uparse.urlsplit(st_url)
+    st_base = f"{st_parsed.scheme}://{st_parsed.netloc}"
+    st_tok = _uparse.parse_qs(st_parsed.query)["t"][0]
+
+    def _st_req(method, path, body=None, headers=None, expect_status=200):
+        hdrs = dict(headers or {})
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            hdrs.setdefault("Content-Type", "application/json")
+        req = _ureq.Request(st_base + path, data=data, headers=hdrs, method=method)
+        try:
+            with _ureq.urlopen(req, timeout=5) as resp:
+                return resp.status, resp.read(), dict(resp.headers)
+        except _uerr.HTTPError as e:
+            return e.code, e.read(), dict(e.headers)
+
+    c_no_tok, _, _ = _st_req("GET", "/")
+    check("studio blocks unauthenticated GET / (403)", c_no_tok == 403, f"got {c_no_tok}")
+    c_trav, _, _ = _st_req("GET", f"/studio/file?p=../project.json&t={st_tok}")
+    c_sec, _, _ = _st_req("GET", f"/studio/file?p=studio/server.json&t={st_tok}")
+    check("studio blocks path traversal and internal server.json", c_trav == 404 and c_sec == 404,
+          f"trav={c_trav} sec={c_sec}")
+    c_html, b_html, _ = _st_req("GET", f"/?t={st_tok}")
+    html_txt = b_html.decode("utf-8", "replace")
+    check("studio serves Tokentide-branded HTML with injected boot state",
+          c_html == 200 and "Tokentide Studio" in html_txt and "/*__TOKENTIDE_BOOT_JSON__*/null" not in html_txt)
+    c_st, b_st, _ = _st_req("GET", f"/studio/state?t={st_tok}")
+    snap = json.loads(b_st.decode("utf-8"))
+    check("studio state includes live tiers, spend, folders & explained assets",
+          c_st == 200 and snap.get("tiers") and len(snap.get("assets") or []) >= 8
+          and all(a.get("title") and a.get("description") for a in snap["assets"])
+          and any(a["rel_path"].endswith("v01_master.mp4") for a in snap["assets"]))
+    c_rng, b_rng, h_rng = _st_req("GET", f"/studio/file?p=renders/v01_master.mp4&t={st_tok}",
+                                  headers={"Range": "bytes=0-63"})
+    check("studio serves video files with HTTP 206 Range support",
+          c_rng == 206 and len(b_rng) == 64 and "bytes 0-63/" in h_rng.get("Content-Range", ""),
+          f"status={c_rng} len={len(b_rng)}")
+    c_rp, b_rp, _ = _st_req("POST", "/studio/reprice",
+                            {"tier": "max", "resolution": "1080p", "lane": "lowtide", "plan": {"videos": 1, "shots": 2}},
+                            headers={"X-Studio-Token": st_tok})
+    rp_json = json.loads(b_rp.decode("utf-8"))
+    check("studio /studio/reprice computes itemized quote live",
+          c_rp == 200 and rp_json.get("ok") and rp_json["quote"]["total_usd"] >= 0
+          and len(rp_json["quote"].get("lines") or []) >= 1, str(rp_json)[:200])
+    tiny_png_b64 = base64.b64encode((root / "assets/product/front.jpg").read_bytes()).decode("ascii")
+    c_up_bad, _, _ = _st_req("POST", "/studio/upload",
+                             {"category": "../evil", "filename": "x.png", "data_base64": tiny_png_b64},
+                             headers={"X-Studio-Token": st_tok})
+    c_up_ok, b_up_ok, _ = _st_req("POST", "/studio/upload",
+                                  {"category": "references", "filename": "style_ref.jpg", "data_base64": tiny_png_b64},
+                                  headers={"X-Studio-Token": st_tok})
+    check("studio /studio/upload validates category and stores reference safely",
+          c_up_bad == 400 and c_up_ok == 200 and (root / "assets/references/style_ref.jpg").is_file())
+    c_sel, b_sel, _ = _st_req("POST", "/studio/select",
+                              {"tier": "pro", "canvas": "16:9", "resolution": "720p", "lane": "standard",
+                               "platforms": ["youtube"], "budget_usd": 60, "creative_notes": "Clean crisp pace"},
+                              headers={"X-Studio-Token": st_tok})
+    check("studio /studio/select updates project.json & transitions to production",
+          c_sel == 200 and json.loads(b_sel)["ok"] and common.project_meta(root).get("canvas") == "16:9")
+    run("studio wait --for selection returns approved choices immediately", "studio.py", "wait",
+        "--project", root, "--for", "selection", "--timeout", "10",
+        expect=('"event": "selection_submitted"', '"tier": "pro"', "Clean crisp pace"))
+    run("studio update pushes interactive keyframe checkpoint", "studio.py", "update",
+        "--project", root, "--phase", "6", "--phase-status", "needs_input",
+        "--headline", "Review hero keyframes",
+        "--checkpoint-json", '{"id":"cp1","type":"keyframe_select","title":"Pick hero frame","shots":["s1"]}',
+        expect=('"pushed": true', '"status": "checkpoint"'))
+    c_cp, _, _ = _st_req("POST", "/studio/checkpoint", {"approved": True, "picks": {"s1": 2}, "note": "Frame 2 looks great"},
+                         headers={"X-Studio-Token": st_tok})
+    check("studio /studio/checkpoint resolves active checkpoint", c_cp == 200)
+    run("studio wait --for checkpoint returns user picks", "studio.py", "wait",
+        "--project", root, "--for", "checkpoint", "--checkpoint-id", "cp1", "--timeout", "10",
+        expect=('"event": "checkpoint_resolved"', '"s1": 2', "Frame 2 looks great"))
+    run("studio complete switches to Premiere & exports offline HTML", "studio.py", "complete",
+        "--project", root, "--spec", spec, "--summary", "Broadcast master ready.",
+        expect=('"step": "premiere"', "studio_premiere.html"))
+    check("studio_premiere.html static archive exists and is self-contained",
+          (root / "studio_premiere.html").is_file() and (root / "studio_premiere.html").stat().st_size > 20000)
+    c_cl, b_cl, _ = _st_req("POST", "/studio/close", {"source": "selftest"}, headers={"X-Studio-Token": st_tok})
+    check("studio /studio/close signals close cleanly", c_cl == 200 and json.loads(b_cl).get("closed") is True)
+    run("studio wait --for close returns final summary & stops server", "studio.py", "wait",
+        "--project", root, "--for", "close", "--timeout", "10",
+        expect=('"event": "closed"', '"master_videos":', '"total_spent_usd":'))
+    time.sleep(1.0)
+    st_after = json.loads(run("studio status confirms server stopped", "studio.py", "status",
+                              "--project", root, "--json").stdout)
+    check("studio server shut down cleanly after close", st_after.get("running") is False, str(st_after))
+
+    # Fallback resilience: if the HTML encounters a UI error or tab closes early, session control returns cleanly to the agent.
+    (root / "studio/state.json").unlink(missing_ok=True)
+    st_fb = json.loads(run("studio restart for error-fallback check", "studio.py", "start",
+                           "--project", root, "--step", "brief", "--no-open").stdout)
+    fb_u = _uparse.urlsplit(st_fb["url"])
+    fb_base = f"{fb_u.scheme}://{fb_u.netloc}"
+    fb_tok = _uparse.parse_qs(fb_u.query)["t"][0]
+    fb_req = _ureq.Request(fb_base + "/studio/client-error",
+                           data=json.dumps({"error": "Simulated render error"}).encode("utf-8"),
+                           headers={"Content-Type": "application/json", "X-Studio-Token": fb_tok}, method="POST")
+    with _ureq.urlopen(fb_req, timeout=5) as fb_resp:
+        check("studio /studio/client-error triggers agent fallback", fb_resp.status == 200)
+    run("studio wait returns fallback_to_agent immediately on UI error", "studio.py", "wait",
+        "--project", root, "--for", "selection", "--timeout", "10",
+        expect=('"event": "fallback_to_agent"', '"reason": "ui_error"', "Simulated render error"))
 
     # Rotation, revocation through the connection, re-linking with one approval, and the device flow.
     old_key = file_key()

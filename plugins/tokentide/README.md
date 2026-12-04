@@ -25,11 +25,12 @@ Gemini and other providers is at https://tokentide.app/docs/fallback.
   delivery — with Tokentide's image, video, voice and music models and FFmpeg. It grounds every real
   visual anchor first (asking for multi-angle reference photos for real subjects, capturing live apps or
   sites via browser or computer-use tools — pausing at the login screen when gated — or locking style
-  sheets), and proposes the **Pro** tier by default (**Seedance 2.5 Flash** for video and **ElevenLabs TTS
-  v4 Turbo** for voice-over, plus live Pro image and music models) alongside all three levels (**Essential**,
-  **Pro**, **Max** — built from the newest models on Tokentide, Arena leaderboard ratings for video and
-  images, and the skill's estimate for voice and music) or your own custom model picks. Either way you get
-  the full itemized price before anything is made.
+  sheets), and proposes the **Pro** tier by default (**Seedance 2.5 Flash** for video, **ElevenLabs TTS
+  v4 Turbo** for voice-over, **Lyria 3 Pro** for music, and **ElevenLabs Sound Effects v2** for FX, plus
+  live Pro image models) alongside all three levels (**Essential**, **Pro**, **Max** — built from the
+  newest models on Tokentide, Arena leaderboard ratings for video and images, and the skill's estimate for
+  voice, music and SFX) or your own custom model picks. Either way you get the full itemized price before
+  anything is made.
 
 One package serves every host: `.claude-plugin/plugin.json` and `.mcp.json` describe it to Claude;
 `plugin.json` and `mcp.json` (the portable Agent Plugins format, with OpenAI's listing and sign-in

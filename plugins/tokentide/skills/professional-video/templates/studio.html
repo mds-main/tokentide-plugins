@@ -1,0 +1,2631 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tokentide Studio — Professional Video</title>
+<style>
+/* ============================================================================
+   TOKENTIDE CINEMA STUDIO — Fluid Multi-Form-Factor Design System
+   Mobile (375px) · Tablet · Standard Desktop · QHD · Ultra-Wide (3440px+)
+   Authentic Night Lagoon & Day Lagoon OKLCH tokens + Progressive Disclosure
+   ============================================================================ */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+
+  /* Fluid container & spacing tokens (scale smoothly up to 5K Ultra-Wide!) */
+  --studio-max: min(94vw, 1340px);
+  --gutter: clamp(14px, 2.2vw, 36px);
+  --card-pad: clamp(18px, 1.8vw, 28px);
+  --radius-card: 24px;
+  --base-font: 15px;
+
+  --tt-canvas: oklch(0.135 0.024 264);
+  --tt-canvas-subtle: oklch(0.118 0.021 264);
+  --tt-surface: oklch(0.178 0.025 264);
+  --tt-surface-raised: oklch(0.214 0.028 264);
+  --tt-surface-glass: oklch(0.185 0.026 264 / 0.74);
+  --tt-surface-glass-hi: oklch(0.222 0.03 264 / 0.86);
+  --tt-surface-sunken: oklch(0.112 0.019 264);
+
+  --tt-line: oklch(0.285 0.028 264);
+  --tt-line-strong: oklch(0.41 0.036 264);
+  --tt-line-glass: oklch(1 0 0 / 0.09);
+
+  --tt-fg: oklch(0.975 0.005 264);
+  --tt-fg-muted: oklch(0.79 0.018 264);
+  --tt-fg-subtle: oklch(0.64 0.022 264);
+
+  --tt-lagoon-200: oklch(0.90 0.075 200);
+  --tt-lagoon-300: oklch(0.84 0.105 200);
+  --tt-lagoon-400: oklch(0.79 0.12 198);
+  --tt-lagoon-500: oklch(0.70 0.13 215);
+  --tt-lagoon-600: oklch(0.61 0.14 235);
+  --tt-lagoon-800: oklch(0.42 0.11 246);
+
+  --tt-amber-300: oklch(0.86 0.12 75);
+  --tt-amber-400: oklch(0.80 0.15 70);
+  --tt-coral-400: oklch(0.70 0.17 25);
+  --tt-magenta-300: oklch(0.73 0.16 348);
+
+  --tt-accent: oklch(0.80 0.12 198);
+  --tt-accent-strong: oklch(0.87 0.10 196);
+  --tt-accent-soft: oklch(0.80 0.12 198 / 0.13);
+  --tt-accent-fg: oklch(0.15 0.03 250);
+  --tt-lowtide: oklch(0.82 0.14 72);
+  --tt-lowtide-soft: oklch(0.80 0.15 70 / 0.14);
+  --tt-success: oklch(0.80 0.145 158);
+  --tt-success-soft: oklch(0.78 0.15 158 / 0.14);
+  --tt-warning: oklch(0.85 0.13 76);
+  --tt-warning-soft: oklch(0.80 0.15 70 / 0.15);
+  --tt-danger: oklch(0.75 0.16 25);
+  --tt-danger-soft: oklch(0.70 0.17 25 / 0.15);
+
+  --tt-mark-sky-from: oklch(0.975 0.022 200);
+  --tt-mark-sky-to: oklch(0.84 0.10 200);
+  --tt-mark-tide-from: oklch(0.84 0.10 200);
+  --tt-mark-tide-via: oklch(0.70 0.125 215);
+  --tt-mark-tide-to: oklch(0.62 0.14 235);
+  --tt-mark-deep-from: oklch(0.62 0.14 235);
+  --tt-mark-deep-to: oklch(0.36 0.09 248);
+
+  --tt-text-tide: linear-gradient(100deg, oklch(0.92 0.065 198) 0%, oklch(0.80 0.12 200) 52%, oklch(0.68 0.135 224) 100%);
+  --tt-text-dusk: linear-gradient(100deg, oklch(0.89 0.11 78) 0%, oklch(0.74 0.17 28) 55%, oklch(0.74 0.17 348) 100%);
+  --tt-shadow-card: 0 22px 56px -22px oklch(0 0 0 / 0.72), 0 4px 12px -4px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.07);
+  --tt-shadow-glow: 0 0 0 1px oklch(0.82 0.11 198 / 0.44), 0 20px 54px -16px oklch(0.76 0.12 202 / 0.56);
+  --tt-shadow-dusk: 0 0 0 1px oklch(0.80 0.15 70 / 0.44), 0 20px 54px -16px oklch(0.70 0.17 28 / 0.50);
+  --tt-glow-intensity: 1;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --tt-canvas: oklch(0.985 0.004 245);
+  --tt-canvas-subtle: oklch(0.966 0.007 245);
+  --tt-surface: oklch(1 0 0);
+  --tt-surface-raised: oklch(1 0 0);
+  --tt-surface-glass: oklch(1 0 0 / 0.82);
+  --tt-surface-glass-hi: oklch(1 0 0 / 0.94);
+  --tt-surface-sunken: oklch(0.955 0.009 250);
+
+  --tt-line: oklch(0.895 0.014 255);
+  --tt-line-strong: oklch(0.80 0.02 255);
+  --tt-line-glass: oklch(0.2 0.03 265 / 0.09);
+
+  --tt-fg: oklch(0.18 0.03 265);
+  --tt-fg-muted: oklch(0.42 0.03 265);
+  --tt-fg-subtle: oklch(0.54 0.028 265);
+
+  --tt-accent: oklch(0.50 0.13 235);
+  --tt-accent-strong: oklch(0.43 0.125 242);
+  --tt-accent-soft: oklch(0.60 0.14 232 / 0.11);
+  --tt-accent-fg: oklch(0.99 0.004 250);
+  --tt-lowtide: oklch(0.52 0.17 28);
+  --tt-lowtide-soft: oklch(0.70 0.17 30 / 0.12);
+  --tt-success: oklch(0.46 0.12 158);
+  --tt-success-soft: oklch(0.55 0.13 158 / 0.11);
+  --tt-warning: oklch(0.50 0.13 58);
+  --tt-warning-soft: oklch(0.80 0.15 70 / 0.18);
+  --tt-danger: oklch(0.50 0.18 27);
+  --tt-danger-soft: oklch(0.63 0.18 25 / 0.11);
+
+  --tt-mark-sky-from: oklch(0.90 0.075 200);
+  --tt-mark-sky-to: oklch(0.78 0.11 200);
+  --tt-mark-tide-from: oklch(0.78 0.11 200);
+  --tt-mark-tide-via: oklch(0.62 0.14 235);
+  --tt-mark-tide-to: oklch(0.53 0.13 240);
+  --tt-mark-deep-from: oklch(0.53 0.13 240);
+  --tt-mark-deep-to: oklch(0.27 0.07 250);
+
+  --tt-text-tide: linear-gradient(100deg, oklch(0.52 0.13 220) 0%, oklch(0.46 0.13 238) 55%, oklch(0.36 0.11 248) 100%);
+  --tt-text-dusk: linear-gradient(100deg, oklch(0.56 0.15 52) 0%, oklch(0.52 0.18 26) 55%, oklch(0.48 0.18 350) 100%);
+  --tt-shadow-card: 0 18px 44px -20px oklch(0.2 0.03 265 / 0.16), 0 2px 8px -2px oklch(0.2 0.03 265 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.9);
+  --tt-shadow-glow: 0 0 0 1px oklch(0.52 0.13 235 / 0.3), 0 16px 40px -14px oklch(0.52 0.13 235 / 0.36);
+  --tt-shadow-dusk: 0 0 0 1px oklch(0.58 0.16 30 / 0.32), 0 16px 40px -14px oklch(0.58 0.16 30 / 0.32);
+  --tt-glow-intensity: 0.42;
+}
+
+/* Wide / QHD (1680px+) & Ultra-Wide (2200px+ / 3440px+ / 5K) Dynamic Scaling */
+@media (min-width: 1680px) {
+  :root {
+    --studio-max: min(88vw, 1720px);
+    --base-font: 15.75px;
+    --card-pad: 28px;
+  }
+}
+@media (min-width: 2200px) {
+  :root {
+    --studio-max: min(82vw, 2240px);
+    --base-font: 16.5px;
+    --card-pad: 32px;
+  }
+}
+@media (min-width: 3000px) {
+  :root {
+    --studio-max: min(76vw, 2560px);
+    --base-font: 17.5px;
+    --card-pad: 36px;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: var(--base-font); }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body {
+  font-family: var(--font-sans);
+  background: var(--tt-canvas);
+  color: var(--tt-fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  line-height: 1.52;
+}
+
+/* Ambient Bioluminescent Tide Canvas + Aurora Layer */
+#tide-bg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0.9; }
+.aurora-veil {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(52% 42% at 50% -6%, color-mix(in oklch, var(--tt-lagoon-500) calc(28% * var(--tt-glow-intensity)), transparent), transparent 70%),
+    radial-gradient(36% 32% at 14% 18%, color-mix(in oklch, var(--tt-lagoon-400) calc(18% * var(--tt-glow-intensity)), transparent), transparent 72%),
+    radial-gradient(34% 30% at 88% 14%, color-mix(in oklch, var(--tt-amber-400) calc(14% * var(--tt-glow-intensity)), transparent), transparent 72%);
+  transition: background 900ms var(--ease-out);
+}
+body[data-step="premiere"] .aurora-veil {
+  background:
+    radial-gradient(56% 44% at 50% -4%, color-mix(in oklch, var(--tt-lagoon-400) calc(34% * var(--tt-glow-intensity)), transparent), transparent 72%),
+    radial-gradient(38% 34% at 82% 16%, color-mix(in oklch, var(--tt-coral-400) calc(22% * var(--tt-glow-intensity)), transparent), transparent 74%),
+    radial-gradient(34% 32% at 18% 24%, color-mix(in oklch, var(--tt-success) calc(18% * var(--tt-glow-intensity)), transparent), transparent 74%);
+}
+
+/* Utilities */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  letter-spacing: -0.015em;
+}
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tt-accent);
+}
+.text-tide { background: var(--tt-text-tide); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.text-dusk { background: var(--tt-text-dusk); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hidden { display: none !important; }
+
+/* Animations */
+@keyframes tt-swell { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.7px); } }
+@keyframes tt-fade-up { from { opacity: 0.15; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes tt-pulse { 0% { transform: scale(0.75); opacity: 0.85; } 80%, 100% { transform: scale(2.3); opacity: 0; } }
+@keyframes tt-bar { 0%, 100% { transform: scaleY(0.32); } 50% { transform: scaleY(1); } }
+.mark-swell { animation: tt-swell 6.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mark-swell, .pulse-ring, .eq-bar { animation: none !important; }
+}
+
+/* ============================================================================
+   TOP FLOATING GLASS COMMAND BAR (Responsive from 375px to 5K Ultra-Wide)
+   ============================================================================ */
+.topbar { position: sticky; top: 0; z-index: 40; padding: 12px var(--gutter); }
+.topbar-inner {
+  max-width: var(--studio-max); margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 14px; border-radius: 20px;
+  background: var(--tt-surface-glass);
+  backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid var(--tt-line-glass); box-shadow: var(--tt-shadow-card);
+}
+.brand-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.brand-lockup { display: inline-flex; align-items: center; gap: 9px; color: var(--tt-fg); flex-shrink: 0; }
+.studio-chip {
+  font-family: var(--font-mono); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.14em;
+  padding: 3px 8px; border-radius: 999px;
+  background: var(--tt-accent-soft); color: var(--tt-accent);
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 30%, transparent);
+}
+.conn-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.76rem; font-weight: 560; color: var(--tt-fg-muted);
+  padding: 4px 9px; border-radius: 999px;
+  background: var(--tt-surface-sunken); border: 1px solid var(--tt-line);
+  white-space: nowrap; flex-shrink: 0;
+}
+.conn-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--tt-success); flex-shrink: 0; }
+.conn-dot .pulse-ring { position: absolute; inset: 0; border-radius: 50%; background: var(--tt-success); animation: tt-pulse 2.2s var(--ease-out) infinite; }
+.conn-pill[data-state="offline"] .conn-dot { background: var(--tt-fg-subtle); }
+.conn-pill[data-state="offline"] .pulse-ring { display: none; }
+.conn-pill[data-state="checkpoint"] .conn-dot,
+.conn-pill[data-state="checkpoint"] .pulse-ring { background: var(--tt-warning); }
+
+.stepper {
+  display: flex; align-items: center; gap: 3px;
+  padding: 3px; border-radius: 999px;
+  background: var(--tt-surface-sunken); border: 1px solid var(--tt-line);
+  overflow-x: auto; scrollbar-width: none;
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+}
+.stepper::-webkit-scrollbar { display: none; }
+.step-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px; border: 0; cursor: pointer;
+  background: transparent; color: var(--tt-fg-subtle);
+  font-family: var(--font-sans); font-size: 0.8rem; font-weight: 560;
+  white-space: nowrap; transition: all 200ms var(--ease-out);
+}
+.step-btn:hover:not(:disabled) { color: var(--tt-fg); background: color-mix(in oklch, var(--tt-fg) 6%, transparent); }
+.step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.step-btn .s-num {
+  width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+  background: color-mix(in oklch, var(--tt-fg) 10%, transparent); color: var(--tt-fg-muted);
+}
+.step-btn.active {
+  background: linear-gradient(135deg, color-mix(in oklch, var(--tt-accent) 24%, var(--tt-surface-raised)), color-mix(in oklch, var(--tt-lagoon-600) 20%, var(--tt-surface)));
+  color: var(--tt-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tt-accent) 44%, transparent), 0 6px 18px -6px color-mix(in oklch, var(--tt-accent) 50%, transparent);
+}
+.step-btn.active .s-num { background: var(--tt-accent); color: var(--tt-accent-fg); }
+.step-btn.done .s-num { background: var(--tt-success-soft); color: var(--tt-success); }
+.step-btn.done { color: var(--tt-fg-muted); }
+
+.topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.tide-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px; border-radius: 999px;
+  background: linear-gradient(120deg, var(--tt-accent-soft), var(--tt-lowtide-soft));
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 26%, transparent);
+  font-size: 0.78rem; white-space: nowrap;
+}
+.tide-pill strong { color: var(--tt-accent); font-weight: 700; }
+.tide-pill .save-tag { color: var(--tt-lowtide); font-weight: 600; }
+.icon-btn {
+  height: 34px; min-width: 34px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--tt-line); background: var(--tt-surface-sunken);
+  color: var(--tt-fg-muted); cursor: pointer; font-family: var(--font-mono);
+  font-size: 0.75rem; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  transition: all 180ms var(--ease-out);
+}
+.icon-btn:hover { color: var(--tt-fg); border-color: var(--tt-line-strong); background: var(--tt-surface-raised); }
+
+/* ============================================================================
+   MAIN SHELL & FLUID STAGE HEADERS
+   ============================================================================ */
+.shell {
+  position: relative; z-index: 1;
+  max-width: var(--studio-max); margin: 0 auto;
+  padding: clamp(16px, 2vw, 30px) var(--gutter) 130px;
+}
+.stage.stage-enter { animation: tt-fade-up 240ms var(--ease-out) both; }
+.stage-header {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  margin-bottom: clamp(20px, 2.2vw, 30px);
+}
+.stage-header h1 {
+  margin: 6px 0 6px;
+  font-size: clamp(1.7rem, 1.2rem + 1.8vw, 3rem);
+  line-height: 1.04; letter-spacing: -0.04em; font-weight: 660;
+}
+.stage-header p { margin: 0; color: var(--tt-fg-muted); font-size: clamp(0.92rem, 0.88rem + 0.2vw, 1.06rem); max-width: 64ch; }
+
+/* Calm Focused Container for Simple Acts (expands gracefully on Ultra-Wide) */
+.brief-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 1.8vw, 24px);
+  max-width: 960px;
+  margin: 0 auto;
+}
+@media (min-width: 1520px) {
+  .brief-layout {
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1.32fr) minmax(360px, 0.78fr);
+    align-items: start;
+  }
+}
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 1.8vw, 24px); align-items: start; }
+.grid-quote { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.85fr); gap: clamp(18px, 2vw, 26px); align-items: start; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); align-items: stretch; }
+.preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+/* Glass Cards */
+.card {
+  position: relative; overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--tt-surface-glass);
+  backdrop-filter: blur(22px) saturate(1.45); -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  border: 1px solid var(--tt-line-glass); box-shadow: var(--tt-shadow-card);
+  padding: var(--card-pad);
+  transition: border-color 240ms var(--ease-out), transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+}
+.card::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), oklch(1 0 0 / 0.06), transparent 60%);
+  transition: opacity 280ms ease;
+}
+.card:hover::before { opacity: 1; }
+.card-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 14px; font-size: 1rem; font-weight: 640; letter-spacing: -0.015em;
+}
+.card-sub { font-size: 0.86rem; color: var(--tt-fg-muted); margin: -8px 0 16px; }
+
+/* Progressive Disclosure — Sleek Collapsible Advanced Drawer */
+.adv-box {
+  border-radius: 20px; overflow: hidden;
+  background: var(--tt-surface-glass);
+  border: 1px solid var(--tt-line-glass);
+  box-shadow: var(--tt-shadow-card);
+  transition: border-color 220ms ease;
+}
+.adv-box.open { border-color: color-mix(in oklch, var(--tt-accent) 34%, var(--tt-line-glass)); }
+.adv-trigger {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 16px var(--card-pad); border: 0; background: transparent; color: var(--tt-fg);
+  cursor: pointer; text-align: left; font-family: var(--font-sans);
+  transition: background 180ms ease;
+}
+.adv-trigger:hover { background: color-mix(in oklch, var(--tt-fg) 3.5%, transparent); }
+.adv-trigger-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.adv-icon {
+  width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--tt-surface-sunken); border: 1px solid var(--tt-line);
+  color: var(--tt-accent); font-size: 15px;
+}
+.adv-summary { font-size: 0.82rem; color: var(--tt-fg-subtle); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68ch; }
+.adv-chev {
+  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+  font-size: 0.8rem; font-weight: 600; color: var(--tt-accent);
+}
+.adv-chev svg { transition: transform 240ms var(--ease-out); }
+.adv-box.open .adv-chev svg { transform: rotate(180deg); }
+.adv-body {
+  padding: 4px var(--card-pad) var(--card-pad);
+  border-top: 1px solid color-mix(in oklch, var(--tt-line) 70%, transparent);
+  animation: tt-fade-up 200ms var(--ease-out) both;
+}
+
+/* Form Controls */
+.field { margin-bottom: 18px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 0.84rem; font-weight: 600; color: var(--tt-fg-muted); margin-bottom: 8px;
+}
+.input, .textarea, .select {
+  width: 100%; border-radius: 14px; border: 1px solid var(--tt-line);
+  background: var(--tt-surface-sunken); color: var(--tt-fg);
+  font-family: var(--font-sans); font-size: 0.94rem; padding: 12px 15px; min-height: 44px;
+  outline: none; transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.input:focus, .textarea:focus, .select:focus {
+  border-color: var(--tt-accent); box-shadow: 0 0 0 3px var(--tt-accent-soft);
+}
+.textarea { min-height: 84px; resize: vertical; line-height: 1.48; }
+
+/* Visual Canvas Selector & Style Preset Cards */
+.canvas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.canvas-opt, .preset-opt {
+  position: relative; display: flex; flex-direction: column; gap: 8px;
+  padding: 16px 14px; border-radius: 17px; cursor: pointer;
+  border: 1px solid var(--tt-line); background: var(--tt-surface-sunken);
+  color: var(--tt-fg); transition: all 220ms var(--ease-out);
+}
+.canvas-opt { align-items: center; text-align: center; }
+.preset-opt { align-items: flex-start; text-align: left; }
+.canvas-opt:hover, .preset-opt:hover { border-color: var(--tt-line-strong); transform: translateY(-2px); }
+.canvas-opt.selected, .preset-opt.selected {
+  border-color: var(--tt-accent);
+  background: color-mix(in oklch, var(--tt-accent) 11%, var(--tt-surface));
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--tt-accent) 34%, transparent), 0 14px 32px -16px color-mix(in oklch, var(--tt-accent) 55%, transparent);
+}
+.canvas-frame-wrap { height: 50px; display: flex; align-items: center; justify-content: center; }
+.canvas-frame {
+  border-radius: 7px; border: 2px solid color-mix(in oklch, var(--tt-fg) 32%, transparent);
+  background: linear-gradient(145deg, color-mix(in oklch, var(--tt-accent) 18%, transparent), color-mix(in oklch, var(--tt-lagoon-600) 8%, transparent));
+  transition: all 220ms var(--ease-out);
+}
+.canvas-opt.selected .canvas-frame { border-color: var(--tt-accent); box-shadow: 0 0 18px color-mix(in oklch, var(--tt-accent) 45%, transparent); }
+.canvas-frame.r169 { width: 70px; height: 40px; }
+.canvas-frame.r916 { width: 29px; height: 50px; }
+.canvas-frame.r11 { width: 44px; height: 44px; }
+.canvas-opt strong, .preset-opt strong { font-size: 0.94rem; font-weight: 650; }
+.canvas-opt span, .preset-opt span { font-size: 0.78rem; color: var(--tt-fg-subtle); line-height: 1.38; }
+
+/* Chips & Badges */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--tt-line); background: var(--tt-surface-sunken);
+  color: var(--tt-fg-muted); font-size: 0.84rem; font-weight: 560;
+  transition: all 180ms var(--ease-out); user-select: none;
+}
+.chip:hover { border-color: var(--tt-line-strong); color: var(--tt-fg); }
+.chip.selected {
+  background: var(--tt-accent-soft); color: var(--tt-accent);
+  border-color: color-mix(in oklch, var(--tt-accent) 52%, transparent);
+}
+.chip.dusk.selected {
+  background: var(--tt-lowtide-soft); color: var(--tt-lowtide);
+  border-color: color-mix(in oklch, var(--tt-lowtide) 54%, transparent);
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px; font-family: var(--font-mono);
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.badge-lagoon { background: var(--tt-accent-soft); color: var(--tt-accent); border-color: color-mix(in oklch, var(--tt-accent) 32%, transparent); }
+.badge-dusk { background: var(--tt-lowtide-soft); color: var(--tt-lowtide); border-color: color-mix(in oklch, var(--tt-lowtide) 34%, transparent); }
+.badge-mint { background: var(--tt-success-soft); color: var(--tt-success); border-color: color-mix(in oklch, var(--tt-success) 34%, transparent); }
+.badge-muted { background: var(--tt-surface-sunken); color: var(--tt-fg-muted); border-color: var(--tt-line); }
+.badge-danger { background: var(--tt-danger-soft); color: var(--tt-danger); border-color: color-mix(in oklch, var(--tt-danger) 36%, transparent); }
+
+/* Sliders Matrix (inside Advanced) */
+.matrix { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.metric-ctrl { padding: 12px 14px; border-radius: 14px; background: var(--tt-surface-sunken); border: 1px solid var(--tt-line); }
+.metric-ctrl .m-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--tt-fg-muted); margin-bottom: 8px; }
+.metric-ctrl .m-val { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; color: var(--tt-fg); }
+input[type="range"] { width: 100%; accent-color: var(--tt-accent); cursor: pointer; height: 4px; }
+
+/* Segmented Lane Switch */
+.lane-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  padding: 5px; border-radius: 16px;
+  background: var(--tt-surface-sunken); border: 1px solid var(--tt-line);
+}
+.lane-btn {
+  padding: 11px 13px; border-radius: 12px; border: 1px solid transparent; cursor: pointer;
+  background: transparent; color: var(--tt-fg-muted); text-align: left;
+  transition: all 220ms var(--ease-out);
+}
+.lane-btn strong { display: block; font-size: 0.88rem; color: var(--tt-fg); margin-bottom: 2px; }
+.lane-btn span { font-size: 0.76rem; color: var(--tt-fg-subtle); }
+.lane-btn.active.standard {
+  background: color-mix(in oklch, var(--tt-accent) 14%, var(--tt-surface-raised));
+  border-color: color-mix(in oklch, var(--tt-accent) 46%, transparent);
+}
+.lane-btn.active.lowtide {
+  background: linear-gradient(135deg, color-mix(in oklch, var(--tt-amber-400) 18%, var(--tt-surface-raised)), color-mix(in oklch, var(--tt-coral-400) 14%, var(--tt-surface)));
+  border-color: color-mix(in oklch, var(--tt-lowtide) 52%, transparent);
+}
+
+/* Dropzone */
+.dropzone {
+  border: 1.5px dashed color-mix(in oklch, var(--tt-accent) 40%, var(--tt-line));
+  border-radius: 16px; padding: 18px 16px; text-align: center; cursor: pointer;
+  background: color-mix(in oklch, var(--tt-accent) 4%, var(--tt-surface-sunken));
+  transition: all 220ms var(--ease-out);
+}
+.dropzone:hover, .dropzone.dragover {
+  border-color: var(--tt-accent); background: color-mix(in oklch, var(--tt-accent) 11%, var(--tt-surface));
+}
+.upload-thumbs { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+.upload-thumb {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px;
+  background: var(--tt-surface-raised); border: 1px solid var(--tt-line); font-size: 0.78rem;
+}
+.upload-thumb img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+
+/* ============================================================================
+   ACT 2: CALM HERO 3-TIER CARDS + COLLAPSED SOTA WORKBENCH
+   ============================================================================ */
+.tier-card {
+  position: relative; display: flex; flex-direction: column; cursor: pointer;
+  border-radius: 26px; padding: clamp(22px, 2.2vw, 30px);
+  background: var(--tt-surface-glass); backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid var(--tt-line-glass); box-shadow: var(--tt-shadow-card);
+  transition: transform 260ms var(--ease-out), border-color 220ms ease, box-shadow 260ms var(--ease-out);
+}
+.tier-card:hover { transform: translateY(-4px); border-color: var(--tt-line-strong); }
+.tier-card.selected { border-color: var(--tt-accent); box-shadow: var(--tt-shadow-glow); transform: translateY(-4px); }
+.tier-card.tier-pro {
+  background: linear-gradient(170deg, color-mix(in oklch, var(--tt-lagoon-500) 15%, var(--tt-surface-raised)), var(--tt-surface-glass) 60%);
+}
+.tier-card.tier-max {
+  background: linear-gradient(165deg, color-mix(in oklch, var(--tt-amber-400) 13%, var(--tt-surface-raised)), color-mix(in oklch, var(--tt-magenta-300) 7%, var(--tt-surface-glass)) 52%, var(--tt-surface-glass));
+}
+.tier-card.tier-max.selected { border-color: var(--tt-lowtide); box-shadow: var(--tt-shadow-dusk); }
+.tier-ribbon { position: absolute; top: 20px; right: 20px; }
+.tier-name { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.03em; margin: 4px 0 6px; }
+.tier-tagline { font-size: 0.88rem; color: var(--tt-fg-muted); min-height: 44px; margin: 0 0 18px; }
+.tier-price-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 5px; }
+.tier-price { font-size: clamp(2rem, 1.7rem + 0.9vw, 2.65rem); font-weight: 720; letter-spacing: -0.045em; line-height: 1; }
+.tier-subprice { font-size: 0.82rem; color: var(--tt-fg-muted); margin-bottom: 18px; }
+.tier-perks {
+  list-style: none; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--tt-line);
+  display: flex; flex-direction: column; gap: 10px; flex: 1;
+}
+.tier-perks li { display: flex; align-items: flex-start; gap: 9px; font-size: 0.87rem; color: var(--tt-fg-muted); line-height: 1.4; }
+.tier-perks li::before { content: "✓"; color: var(--tt-accent); font-weight: 700; flex-shrink: 0; }
+.tier-card.tier-max .tier-perks li::before { color: var(--tt-lowtide); }
+.tier-select-bar {
+  margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--tt-line);
+  display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; font-weight: 620;
+}
+.radio-ring {
+  width: 21px; height: 21px; border-radius: 50%; border: 2px solid var(--tt-line-strong);
+  display: inline-flex; align-items: center; justify-content: center; transition: all 180ms ease;
+}
+.tier-card.selected .radio-ring { border-color: var(--tt-accent); background: var(--tt-accent); }
+.tier-card.tier-max.selected .radio-ring { border-color: var(--tt-lowtide); background: var(--tt-lowtide); }
+.tier-card.selected .radio-ring::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tt-accent-fg); }
+
+.tier-models {
+  list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--tt-line);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.tier-models li { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 0.85rem; }
+.tier-models .tm-k { color: var(--tt-fg-subtle); flex-shrink: 0; }
+.tier-models .tm-v { text-align: right; font-weight: 560; color: var(--tt-fg); }
+
+/* SOTA Cards inside Advanced Drawer */
+.sota-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.sota-card {
+  padding: 14px 15px; border-radius: 16px; cursor: pointer;
+  border: 1px solid var(--tt-line); background: var(--tt-surface-sunken);
+  transition: all 200ms var(--ease-out); display: flex; flex-direction: column; gap: 8px;
+}
+.sota-card:hover { border-color: var(--tt-line-strong); transform: translateY(-2px); }
+.sota-card.selected { border-color: var(--tt-lowtide); background: color-mix(in oklch, var(--tt-lowtide) 11%, var(--tt-surface)); }
+.sota-card.lagoon.selected { border-color: var(--tt-accent); background: color-mix(in oklch, var(--tt-accent) 11%, var(--tt-surface)); }
+.sota-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.sota-head strong { font-size: 0.88rem; font-weight: 650; line-height: 1.25; }
+.sota-meta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.74rem; color: var(--tt-fg-muted); }
+.sota-price { font-family: var(--font-mono); font-size: 0.84rem; font-weight: 700; color: var(--tt-accent); }
+
+/* ============================================================================
+   ACT 3: QUOTE SUMMARY + COLLAPSED ITEMIZED RECEIPT + LAUNCH CONSOLE
+   ============================================================================ */
+.summary-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.summary-tile {
+  padding: 15px 16px; border-radius: 16px;
+  background: var(--tt-surface-sunken); border: 1px solid var(--tt-line);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.summary-tile .st-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.summary-tile strong { font-size: 0.92rem; font-weight: 640; }
+.summary-tile span { font-size: 0.8rem; color: var(--tt-fg-muted); }
+.quote-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.quote-table th {
+  text-align: left; font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--tt-fg-subtle); padding: 10px 8px 12px;
+  border-bottom: 1px solid var(--tt-line);
+}
+.quote-table td { padding: 12px 8px; border-bottom: 1px solid color-mix(in oklch, var(--tt-line) 65%, transparent); vertical-align: middle; }
+.quote-table tr:last-child td { border-bottom: 0; }
+.quote-table .r { text-align: right; }
+.quote-model { display: block; font-size: 0.76rem; color: var(--tt-fg-muted); font-family: var(--font-mono); margin-top: 2px; }
+
+.launch-console {
+  position: sticky; top: 94px;
+  background: linear-gradient(168deg, color-mix(in oklch, var(--tt-lagoon-600) 16%, var(--tt-surface-raised)), var(--tt-surface-glass) 58%);
+  border-color: color-mix(in oklch, var(--tt-accent) 34%, var(--tt-line-glass));
+}
+.total-hero { font-size: clamp(2.4rem, 2rem + 1.5vw, 3.4rem); font-weight: 720; letter-spacing: -0.05em; line-height: 1; }
+.savings-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 11px 14px; border-radius: 14px; margin: 14px 0;
+  background: linear-gradient(120deg, var(--tt-lowtide-soft), var(--tt-success-soft));
+  border: 1px solid color-mix(in oklch, var(--tt-lowtide) 32%, transparent);
+  font-size: 0.86rem;
+}
+.budget-bar { height: 8px; border-radius: 999px; background: var(--tt-surface-sunken); overflow: hidden; margin: 8px 0; }
+.budget-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--tt-accent), var(--tt-success)); transition: width 420ms var(--ease-out); }
+.budget-fill.over { background: linear-gradient(90deg, var(--tt-warning), var(--tt-danger)); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 12px 20px; min-height: 44px; border-radius: 14px; border: 1px solid transparent; cursor: pointer;
+  font-family: var(--font-sans); font-size: 0.92rem; font-weight: 640; letter-spacing: -0.01em;
+  transition: all 220ms var(--ease-out); text-decoration: none; white-space: nowrap;
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(115deg, var(--tt-lagoon-300), var(--tt-lagoon-400) 45%, var(--tt-lagoon-500));
+  color: oklch(0.14 0.03 255);
+  box-shadow: 0 12px 32px -10px color-mix(in oklch, var(--tt-lagoon-400) 75%, transparent), inset 0 1px 0 oklch(1 0 0 / 0.45);
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+.btn-dusk {
+  background: linear-gradient(115deg, var(--tt-amber-300), var(--tt-coral-400) 58%, var(--tt-magenta-300));
+  color: oklch(0.14 0.03 265);
+  box-shadow: 0 12px 32px -10px color-mix(in oklch, var(--tt-coral-400) 70%, transparent), inset 0 1px 0 oklch(1 0 0 / 0.42);
+}
+.btn-dusk:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+.btn-ghost { background: var(--tt-surface-sunken); color: var(--tt-fg); border-color: var(--tt-line); }
+.btn-ghost:hover:not(:disabled) { border-color: var(--tt-line-strong); background: var(--tt-surface-raised); }
+.btn-lg { padding: 14px 24px; font-size: 1rem; border-radius: 16px; }
+.btn-sm { padding: 7px 13px; min-height: 36px; font-size: 0.82rem; border-radius: 10px; }
+.btn-block { width: 100%; }
+
+/* Sticky Footer Action Bar (matches --studio-max cleanly!) */
+.sticky-bar {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 35;
+  width: min(var(--studio-max), calc(100% - 2 * var(--gutter)));
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 12px 18px; border-radius: 20px;
+  background: var(--tt-surface-glass-hi);
+  backdrop-filter: blur(24px) saturate(1.7); -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  border: 1px solid var(--tt-line-glass);
+  box-shadow: 0 28px 64px -20px oklch(0 0 0 / 0.78), inset 0 1px 0 oklch(1 0 0 / 0.09);
+}
+
+/* ============================================================================
+   ACT 4: CALM LIVE PRODUCTION + EXPANDABLE TECHNICAL CONSOLE
+   ============================================================================ */
+.mission-hero {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px; align-items: center;
+  background: linear-gradient(135deg, color-mix(in oklch, var(--tt-lagoon-600) 18%, var(--tt-surface-raised)), var(--tt-surface-glass) 62%);
+  margin-bottom: 18px;
+}
+.ring-wrap { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+.ring-wrap svg { transform: rotate(-90deg); width: 96px; height: 96px; }
+.ring-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; }
+
+/* Simplified 5-Milestone Calm Strip */
+.milestone-strip {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px;
+}
+.milestone {
+  padding: 14px 15px; border-radius: 16px;
+  background: var(--tt-surface-glass); border: 1px solid var(--tt-line-glass);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.milestone.active { border-color: var(--tt-accent); background: color-mix(in oklch, var(--tt-accent) 12%, var(--tt-surface)); }
+.milestone.done { border-color: color-mix(in oklch, var(--tt-success) 38%, var(--tt-line)); }
+.milestone.needs_input { border-color: var(--tt-warning); background: color-mix(in oklch, var(--tt-warning) 13%, var(--tt-surface)); }
+
+.phase-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.phase-tile { padding: 12px 13px; border-radius: 14px; background: var(--tt-surface-sunken); border: 1px solid var(--tt-line); }
+.phase-tile.active { border-color: var(--tt-accent); background: color-mix(in oklch, var(--tt-accent) 12%, var(--tt-surface)); }
+.phase-tile.done { border-color: color-mix(in oklch, var(--tt-success) 36%, var(--tt-line)); }
+.phase-tile.needs_input { border-color: var(--tt-warning); background: color-mix(in oklch, var(--tt-warning) 13%, var(--tt-surface)); }
+.phase-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+.phase-title { font-size: 0.84rem; font-weight: 620; line-height: 1.25; }
+.phase-detail { font-size: 0.76rem; color: var(--tt-fg-subtle); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.checkpoint-drawer {
+  margin-bottom: 20px; border: 1.5px solid var(--tt-warning);
+  background: linear-gradient(155deg, color-mix(in oklch, var(--tt-warning) 14%, var(--tt-surface-raised)), var(--tt-surface-glass));
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--tt-warning) 28%, transparent), 0 24px 56px -22px color-mix(in oklch, var(--tt-warning) 45%, transparent);
+}
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 12px; margin: 14px 0; }
+.pick-card {
+  border-radius: 14px; overflow: hidden; cursor: pointer;
+  border: 2px solid var(--tt-line); background: var(--tt-surface-sunken); transition: all 180ms var(--ease-out);
+}
+.pick-card:hover { border-color: var(--tt-line-strong); transform: translateY(-2px); }
+.pick-card.picked { border-color: var(--tt-accent); box-shadow: var(--tt-shadow-glow); }
+.pick-card img, .pick-card video { width: 100%; height: 136px; object-fit: cover; display: block; }
+.pick-cap { padding: 8px 10px; font-size: 0.78rem; display: flex; justify-content: space-between; align-items: center; }
+
+.tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--tt-surface-sunken); border: 1px solid var(--tt-line); margin-bottom: 14px; flex-wrap: wrap; }
+.tab-btn {
+  padding: 7px 14px; border-radius: 10px; border: 0; cursor: pointer;
+  background: transparent; color: var(--tt-fg-muted); font-size: 0.84rem; font-weight: 580; transition: all 180ms ease;
+}
+.tab-btn.active { background: var(--tt-surface-raised); color: var(--tt-fg); box-shadow: 0 2px 8px oklch(0 0 0 / 0.25); }
+.shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.shot-card { border-radius: 18px; overflow: hidden; border: 1px solid var(--tt-line); background: var(--tt-surface-sunken); display: flex; flex-direction: column; }
+.shot-media { aspect-ratio: 16/9; background: oklch(0.10 0.02 264); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+.shot-media img, .shot-media video { width: 100%; height: 100%; object-fit: cover; }
+.shot-body { padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; }
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; }
+.eq-bar { width: 3px; height: 100%; border-radius: 3px; background: var(--tt-accent); transform-origin: bottom; animation: tt-bar 1.1s ease-in-out infinite; }
+.eq-bar:nth-child(2) { animation-delay: 0.18s; } .eq-bar:nth-child(3) { animation-delay: 0.36s; } .eq-bar:nth-child(4) { animation-delay: 0.54s; }
+.feed { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.feed-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--tt-surface-sunken); border: 1px solid color-mix(in oklch, var(--tt-line) 70%, transparent); font-size: 0.85rem; }
+.feed-ts { font-family: var(--font-mono); font-size: 0.74rem; color: var(--tt-fg-subtle); flex-shrink: 0; margin-top: 2px; }
+
+/* ============================================================================
+   ACT 5: CINEMA PREMIERE & CURATED DELIVERABLES VAULT
+   ============================================================================ */
+.premiere-stage { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.72fr); gap: clamp(18px, 2vw, 28px); align-items: start; margin-bottom: 24px; }
+.theater {
+  border-radius: 24px; overflow: hidden; padding: clamp(14px, 1.5vw, 22px);
+  background: radial-gradient(80% 70% at 50% 10%, oklch(0.20 0.04 225 / 0.6), oklch(0.08 0.015 264));
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 28%, var(--tt-line-glass));
+  box-shadow: 0 38px 90px -28px oklch(0 0 0 / 0.85), 0 0 0 1px oklch(1 0 0 / 0.06);
+}
+.theater-viewport {
+  display: flex; align-items: center; justify-content: center;
+  min-height: clamp(240px, 42vh, 520px); max-height: 64vh; border-radius: 16px; overflow: hidden;
+  background: oklch(0.06 0.01 264);
+}
+.theater-viewport video, .theater-viewport img { max-width: 100%; max-height: 62vh; border-radius: 12px; display: block; }
+.theater-viewport.vertical video { max-height: 62vh; width: auto; aspect-ratio: 9/16; }
+.theater-switcher { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.vault-hero-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: clamp(18px, 2vw, 26px); border-radius: 22px; margin-bottom: 22px;
+  background: linear-gradient(125deg, color-mix(in oklch, var(--tt-lagoon-500) 18%, var(--tt-surface-raised)), color-mix(in oklch, var(--tt-amber-400) 11%, var(--tt-surface)));
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 36%, var(--tt-line-glass)); box-shadow: var(--tt-shadow-card);
+}
+.vault-path {
+  font-family: var(--font-mono); font-size: 0.78rem; color: var(--tt-fg-muted);
+  background: var(--tt-surface-sunken); padding: 6px 11px; border-radius: 10px;
+  border: 1px solid var(--tt-line); word-break: break-all; margin-top: 6px; display: inline-block;
+}
+.asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.asset-card {
+  position: relative; overflow: hidden; border-radius: 18px;
+  background: var(--tt-surface-glass); border: 1px solid var(--tt-line-glass); box-shadow: var(--tt-shadow-card);
+  display: flex; flex-direction: column; transition: transform 220ms var(--ease-out), border-color 200ms ease;
+}
+.asset-card:hover { transform: translateY(-3px); border-color: color-mix(in oklch, var(--tt-accent) 44%, var(--tt-line)); }
+.asset-card.primary { border-color: color-mix(in oklch, var(--tt-accent) 42%, var(--tt-line-glass)); }
+.asset-preview { height: 140px; background: var(--tt-surface-sunken); position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+.asset-preview img, .asset-preview video { width: 100%; height: 100%; object-fit: cover; }
+.asset-preview .play-pill {
+  position: absolute; bottom: 10px; right: 10px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+  background: oklch(0.12 0.02 264 / 0.82); color: var(--tt-fg); border: 1px solid oklch(1 0 0 / 0.16); backdrop-filter: blur(8px);
+}
+.asset-body { padding: 15px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.asset-body h3 { margin: 0; font-size: 0.96rem; font-weight: 650; letter-spacing: -0.015em; }
+.asset-desc { margin: 0; font-size: 0.84rem; color: var(--tt-fg-muted); line-height: 1.48; flex: 1; }
+.asset-meta { font-family: var(--font-mono); font-size: 0.72rem; color: var(--tt-fg-subtle); word-break: break-all; }
+.asset-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid color-mix(in oklch, var(--tt-line) 65%, transparent); }
+
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.folder-card { padding: 14px 15px; border-radius: 16px; cursor: pointer; background: var(--tt-surface-sunken); border: 1px solid var(--tt-line); transition: all 200ms var(--ease-out); }
+.folder-card:hover { border-color: var(--tt-accent); transform: translateY(-2px); }
+.folder-card .f-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.folder-card .f-name { font-family: var(--font-mono); font-size: 0.86rem; font-weight: 700; color: var(--tt-accent); }
+.folder-card p { margin: 4px 0 0; font-size: 0.8rem; color: var(--tt-fg-muted); line-height: 1.42; }
+
+/* Lightbox Modal & Closed Curtain & Toast */
+.modal-backdrop { position: fixed; inset: 0; z-index: 80; background: oklch(0.08 0.02 264 / 0.82); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.modal { width: min(1020px, 100%); max-height: 90vh; overflow: hidden; border-radius: 24px; background: var(--tt-surface); border: 1px solid var(--tt-line-strong); box-shadow: 0 40px 100px -20px oklch(0 0 0 / 0.85); display: flex; flex-direction: column; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--tt-line); flex-wrap: wrap; }
+.modal-body { padding: 20px; overflow: auto; flex: 1; }
+.modal-body pre { margin: 0; padding: 16px; border-radius: 14px; background: var(--tt-surface-sunken); border: 1px solid var(--tt-line); font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--tt-fg); }
+.modal-body video, .modal-body img { max-width: 100%; max-height: 66vh; border-radius: 14px; display: block; margin: 0 auto; }
+
+.closed-curtain { position: fixed; inset: 0; z-index: 90; background: color-mix(in oklch, var(--tt-canvas) 92%, transparent); backdrop-filter: blur(22px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.closed-box { max-width: 540px; width: 100%; text-align: center; padding: 36px 32px; border-radius: 28px; background: var(--tt-surface-glass-hi); border: 1px solid color-mix(in oklch, var(--tt-accent) 40%, var(--tt-line-glass)); box-shadow: var(--tt-shadow-glow); }
+
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 95;
+  padding: 12px 16px; border-radius: 14px; background: var(--tt-surface-raised); color: var(--tt-fg);
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 44%, var(--tt-line)); box-shadow: var(--tt-shadow-card);
+  font-size: 0.88rem; font-weight: 560; transform: translateY(16px); opacity: 0; pointer-events: none; transition: all 240ms var(--ease-out);
+}
+.toast.show { transform: none; opacity: 1; }
+
+/* ============================================================================
+   RESPONSIVE BREAKPOINTS (Tablet, Portrait & Mobile)
+   ============================================================================ */
+@media (max-width: 1120px) {
+  .topbar-inner { flex-wrap: wrap; }
+  .stepper { order: 3; width: 100%; justify-content: center; }
+  .premiere-stage { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .grid-2, .grid-quote, .grid-3 { grid-template-columns: 1fr; }
+  .launch-console { position: static; }
+  .mission-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .milestone-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  :root { --radius-card: 20px; }
+  .topbar { padding: 8px 10px; }
+  .topbar-inner { padding: 8px 10px; border-radius: 16px; gap: 8px; }
+  .studio-chip, #conn-label, .tide-pill .save-tag { display: none; }
+  .conn-pill { padding: 6px; }
+  .stepper { justify-content: space-between; width: 100%; }
+  .step-btn { padding: 5px 8px; }
+  .step-btn:not(.active) .s-lbl { display: none; }
+  .canvas-grid, .preset-grid, .summary-tiles { grid-template-columns: 1fr; }
+  .lane-switch { grid-template-columns: 1fr; }
+  .milestone-strip { grid-template-columns: 1fr; }
+  .sticky-bar { bottom: 10px; padding: 10px 12px; border-radius: 16px; }
+  .sticky-bar .btn { width: 100%; }
+  .sticky-bar > div { width: 100%; justify-content: space-between; }
+  .asset-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body data-step="brief">
+<canvas id="tide-bg" aria-hidden="true"></canvas>
+<div class="aurora-veil" aria-hidden="true"></div>
+
+<!-- ==========================================================================
+     FLOATING GLASS COMMAND BAR
+     ========================================================================== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <div class="brand-lockup" aria-label="Tokentide Studio">
+        <svg viewBox="0 0 300.23 64" height="27" width="127" role="img" aria-label="Tokentide">
+          <defs>
+            <clipPath id="tt-disc"><circle cx="32" cy="32" r="30"/></clipPath>
+            <linearGradient id="tt-sky" x1="10" y1="2" x2="46" y2="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0" style="stop-color:var(--tt-mark-sky-from)"/>
+              <stop offset="1" style="stop-color:var(--tt-mark-sky-to)"/>
+            </linearGradient>
+            <linearGradient id="tt-tide" x1="6" y1="20" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0" style="stop-color:var(--tt-mark-tide-from)"/>
+              <stop offset="0.5" style="stop-color:var(--tt-mark-tide-via)"/>
+              <stop offset="1" style="stop-color:var(--tt-mark-tide-to)"/>
+            </linearGradient>
+            <linearGradient id="tt-deep" x1="12" y1="38" x2="46" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0" style="stop-color:var(--tt-mark-deep-from)"/>
+              <stop offset="1" style="stop-color:var(--tt-mark-deep-to)"/>
+            </linearGradient>
+          </defs>
+          <g clip-path="url(#tt-disc)">
+            <g id="logo-tide-shift" style="transition:transform 1.2s cubic-bezier(0.45,0.05,0.25,1)">
+              <g class="mark-swell">
+                <path fill="url(#tt-sky)" d="M-5.49 25.25C-4.51 24.57 -1.71 22.29 0.37 21.16C2.44 20.03 4.69 19.07 6.98 18.48C9.26 17.88 11.7 17.58 14.05 17.61C16.41 17.64 18.83 18.04 21.11 18.66C23.39 19.28 25.62 20.25 27.73 21.33C29.84 22.4 31.77 23.85 33.78 25.12C35.8 26.4 37.72 27.86 39.82 28.96C41.91 30.07 44.1 31.23 46.37 31.76C48.65 32.3 51.13 32.39 53.47 32.18C55.81 31.98 58.15 31.24 60.42 30.53C62.68 29.81 65.96 28.34 67.07 27.9V-24H-5.49Z"/>
+                <path fill="url(#tt-tide)" d="M-2.51 28.75C-1.54 28.1 1.22 25.85 3.29 24.81C5.37 23.77 7.65 22.92 9.92 22.53C12.19 22.14 14.63 22.14 16.92 22.46C19.21 22.78 21.5 23.54 23.64 24.46C25.78 25.37 27.75 26.7 29.74 27.93C31.74 29.15 33.59 30.62 35.6 31.81C37.62 33.01 39.66 34.24 41.83 35.08C43.99 35.91 46.31 36.58 48.61 36.82C50.91 37.06 53.32 36.87 55.62 36.52C57.92 36.16 60.19 35.44 62.4 34.71C64.62 33.97 67.85 32.54 68.93 32.1L67.46 43.57C66.36 43.84 63.05 44.76 60.82 45.2C58.58 45.64 56.32 46.06 54.05 46.21C51.78 46.36 49.46 46.39 47.22 46.11C44.97 45.83 42.73 45.23 40.57 44.53C38.41 43.82 36.35 42.79 34.26 41.87C32.17 40.95 30.18 39.8 28.04 39.01C25.91 38.22 23.7 37.55 21.47 37.13C19.24 36.7 16.94 36.48 14.67 36.47C12.4 36.46 10.09 36.69 7.86 37.09C5.63 37.5 3.4 38.13 1.27 38.91C-0.87 39.68 -3.92 41.27 -4.96 41.74Z"/>
+                <path fill="url(#tt-deep)" d="M-3.04 45.26C-2.01 44.8 1 43.23 3.12 42.49C5.24 41.76 7.46 41.17 9.67 40.84C11.89 40.51 14.18 40.4 16.41 40.52C18.65 40.65 20.91 41.03 23.08 41.6C25.24 42.17 27.34 43.08 29.41 43.95C31.48 44.82 33.44 45.98 35.52 46.84C37.6 47.7 39.71 48.55 41.88 49.12C44.05 49.69 46.31 50.08 48.54 50.25C50.78 50.41 53.06 50.31 55.29 50.11C57.53 49.91 59.76 49.49 61.97 49.05C64.18 48.6 67.44 47.7 68.54 47.43V90H-3.04Z"/>
+              </g>
+            </g>
+          </g>
+          <path transform="translate(82 9.37) scale(0.5007)" fill="currentColor" d="M44.65 71.9L33.25 71.9Q25.25 71.9 21.5 68.25Q17.75 64.6 17.75 56.6L17.75 6L30.55 6L30.55 55.4Q30.55 59.2 32.2 60.6Q33.85 62 37.15 62L44.65 62ZM4.6 19.7C4.87 19.39 5.62 18.44 6.19 17.88C6.77 17.32 7.38 16.78 8.03 16.31C8.68 15.85 9.38 15.43 10.11 15.09C10.84 14.76 11.61 14.49 12.39 14.31C13.17 14.13 13.99 14.03 14.79 14.01C15.58 14 16.4 14.07 17.19 14.21C17.98 14.35 18.76 14.57 19.52 14.84C20.27 15.11 21.01 15.46 21.72 15.83C22.43 16.21 23.12 16.64 23.78 17.09C24.45 17.54 25.09 18.03 25.71 18.54C26.33 19.05 26.91 19.61 27.52 20.14C28.13 20.67 28.72 21.22 29.36 21.71C30 22.2 30.65 22.69 31.35 23.08C32.05 23.47 32.79 23.84 33.56 24.02C34.33 24.2 35.16 24.22 35.96 24.18C36.76 24.14 37.56 23.95 38.34 23.77C39.12 23.59 40.28 23.22 40.66 23.11A4.6 4.6 0 0 1 43.44 31.89C43.1 31.98 42.11 32.3 41.43 32.47C40.76 32.65 40.09 32.82 39.4 32.96C38.72 33.09 38.03 33.21 37.34 33.28C36.65 33.36 35.96 33.41 35.26 33.41C34.57 33.41 33.87 33.37 33.18 33.29C32.49 33.2 31.81 33.07 31.13 32.9C30.46 32.72 29.8 32.5 29.16 32.24C28.51 31.98 27.88 31.67 27.27 31.34C26.66 31.01 26.07 30.65 25.49 30.26C24.91 29.88 24.35 29.46 23.8 29.04C23.25 28.61 22.72 28.16 22.19 27.71C21.66 27.26 21.17 26.77 20.64 26.32C20.11 25.86 19.59 25.4 19.03 24.99C18.46 24.59 17.89 24.18 17.26 23.88C16.64 23.59 15.95 23.24 15.3 23.23C14.64 23.22 13.92 23.47 13.35 23.82C12.78 24.16 12.14 25.06 11.9 25.3A4.6 4.6 0 0 1 4.6 19.7ZM73.35 73.1Q65.45 73.1 59.5 69.65Q53.55 66.2 50.3 59.95Q47.05 53.7 47.05 45.2Q47.05 36.7 50.3 30.45Q53.55 24.2 59.5 20.75Q65.45 17.3 73.35 17.3Q81.25 17.3 87.15 20.75Q93.05 24.2 96.3 30.45Q99.55 36.7 99.55 45.2Q99.55 53.7 96.3 59.95Q93.05 66.2 87.15 69.65Q81.25 73.1 73.35 73.1ZM73.35 62.7Q79.45 62.7 82.85 58.1Q86.25 53.5 86.25 45.2Q86.25 36.9 82.85 32.3Q79.45 27.7 73.35 27.7Q67.15 27.7 63.75 32.3Q60.35 36.9 60.35 45.2Q60.35 53.5 63.75 58.1Q67.15 62.7 73.35 62.7ZM119.25 71.9L106.45 71.9L106.45 0.9L119.25 0.9L119.25 42.6L141.15 18.5L156.95 18.5L136.05 40.7L157.65 71.9L143.25 71.9L127.65 48.3L119.25 57.2L119.25 71.9ZM182.95 73.1Q174.95 73.1 169.05 69.65Q163.15 66.2 159.95 59.9Q156.75 53.6 156.75 45.2Q156.75 36.8 159.95 30.5Q163.15 24.2 169 20.75Q174.85 17.3 182.65 17.3Q190.25 17.3 195.95 20.7Q201.65 24.1 204.8 30.5Q207.95 36.9 207.95 45.9L207.95 48.8L170.05 48.8Q170.35 55.8 173.85 59.35Q177.35 62.9 183.05 62.9Q191.75 62.9 194.15 55.5L207.25 56.3Q205.05 64.1 198.6 68.6Q192.15 73.1 182.95 73.1ZM170.05 40.2L194.75 40.2Q194.25 33.7 191 30.55Q187.75 27.4 182.65 27.4Q177.45 27.4 174.15 30.7Q170.85 34 170.05 40.2ZM227.75 71.9L214.95 71.9L214.95 18.5L226.55 18.5L226.85 27.6Q229.05 22.1 233.3 19.7Q237.55 17.3 242.85 17.3Q251.65 17.3 256.35 22.95Q261.05 28.6 261.05 37.6L261.05 71.9L248.25 71.9L248.25 41.7Q248.25 34.9 246.2 31.3Q244.15 27.7 238.95 27.7Q233.75 27.7 230.75 31.3Q227.75 34.9 227.75 41.7L227.75 71.9ZM301.15 71.9L289.75 71.9Q281.75 71.9 278 68.25Q274.25 64.6 274.25 56.6L274.25 28.4L265.85 28.4L265.85 18.5L274.25 18.5L274.25 6L287.05 6L287.05 18.5L301.15 18.5L301.15 28.4L287.05 28.4L287.05 55.4Q287.05 59.2 288.7 60.6Q290.35 62 293.65 62L301.15 62L301.15 71.9ZM319.55 71.9L306.75 71.9L306.75 18.5L319.55 18.5L319.55 71.9ZM319.85 11.4L306.55 11.4L306.55 0L319.85 0L319.85 11.4ZM348.65 73.1Q341.85 73.1 336.9 69.7Q331.95 66.3 329.25 60.05Q326.55 53.8 326.55 45.2Q326.55 36.7 329.3 30.4Q332.05 24.1 337 20.7Q341.95 17.3 348.65 17.3Q354.25 17.3 358.5 19.6Q362.75 21.9 364.95 26.1L364.95 0.9L377.75 0.9L377.75 71.9L365.55 71.9L365.25 64Q363.05 68.3 358.65 70.7Q354.25 73.1 348.65 73.1ZM352.55 62.7Q358.45 62.7 361.7 58.15Q364.95 53.6 364.95 45.2Q364.95 36.7 361.75 32.2Q358.55 27.7 352.55 27.7Q346.75 27.7 343.3 32.35Q339.85 37 339.85 45.2Q339.85 53.2 343.3 57.95Q346.75 62.7 352.55 62.7ZM410.85 73.1Q402.85 73.1 396.95 69.65Q391.05 66.2 387.85 59.9Q384.65 53.6 384.65 45.2Q384.65 36.8 387.85 30.5Q391.05 24.2 396.9 20.75Q402.75 17.3 410.55 17.3Q418.15 17.3 423.85 20.7Q429.55 24.1 432.7 30.5Q435.85 36.9 435.85 45.9L435.85 48.8L397.95 48.8Q398.25 55.8 401.75 59.35Q405.25 62.9 410.95 62.9Q419.65 62.9 422.05 55.5L435.15 56.3Q432.95 64.1 426.5 68.6Q420.05 73.1 410.85 73.1ZM397.95 40.2L422.65 40.2Q422.15 33.7 418.9 30.55Q415.65 27.4 410.55 27.4Q405.35 27.4 402.05 30.7Q398.75 34 397.95 40.2Z"/>
+        </svg>
+        <span class="studio-chip">STUDIO</span>
+      </div>
+      <div class="conn-pill" id="conn-pill" data-state="live" title="Live connection to your coding agent">
+        <span class="conn-dot"><span class="pulse-ring"></span></span>
+        <span id="conn-label">Agent Synced</span>
+      </div>
+    </div>
+
+    <nav class="stepper" id="stepper" aria-label="Production stages"></nav>
+
+    <div class="topbar-right">
+      <div class="tide-pill num" id="tide-pill" title="Live Tokentide Tide Multiplier">
+        <strong id="tide-mult">0.71×</strong>
+        <span class="save-tag" id="tide-save">−29%</span>
+      </div>
+      <button class="icon-btn" id="lang-btn" title="Switch language">EN</button>
+      <button class="icon-btn" id="theme-btn" title="Toggle Dark / Light theme"></button>
+    </div>
+  </div>
+</header>
+
+<main class="shell" id="app"></main>
+<div class="sticky-bar hidden" id="sticky-bar"></div>
+
+<!-- Cinema Lightbox Modal -->
+<div class="modal-backdrop hidden" id="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <strong id="modal-title" style="font-size:1rem">Preview</strong>
+        <div id="modal-sub" class="num" style="font-size:0.74rem;color:var(--tt-fg-subtle)"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-ghost btn-sm hidden" id="modal-copy">Copy</button>
+        <button class="btn btn-ghost btn-sm hidden" id="modal-reveal">Reveal in Folder</button>
+        <button class="icon-btn" id="modal-close" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- Closed Curtain -->
+<div class="closed-curtain hidden" id="closed-curtain">
+  <div class="closed-box">
+    <div style="margin-bottom:14px"><span class="badge badge-mint">HANDOFF COMPLETE</span></div>
+    <h2 style="margin:8px 0 10px;font-size:1.85rem;letter-spacing:-0.035em" class="text-tide">Returned to your coding agent</h2>
+    <p style="margin:0 0 22px;color:var(--tt-fg-muted);font-size:0.95rem">
+      Tokentide Studio has synced every deliverable and shut down cleanly. You can close this tab — your coding agent now has the full results.
+    </p>
+    <div id="closed-extra" class="num" style="font-size:0.78rem;color:var(--tt-fg-subtle);margin-bottom:18px"></div>
+    <button class="btn btn-ghost" onclick="window.close()">Close Tab</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+   TOKENTIDE CINEMA STUDIO — SERENE DEFAULT UX + PROGRESSIVE DISCLOSURE ENGINE
+   ============================================================================ */
+const BOOT = /*__TOKENTIDE_BOOT_JSON__*/null || { live: false, token: "", initialState: null };
+
+const CHEV_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+const SUN_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>`;
+const MOON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+const I18N = {
+  en: {
+    steps: [
+      { id: "brief", label: "Brief" },
+      { id: "tier", label: "Tier" },
+      { id: "quote", label: "Quote" },
+      { id: "production", label: "Production" },
+      { id: "premiere", label: "Premiere" },
+    ],
+    synced: "Agent Synced", offline: "Archive Mode", checkpoint: "Input Needed", closed: "Closed",
+    briefEyebrow: "STEP 1 OF 3 · QUICK SETUP",
+    briefTitle: "Let's shape your video",
+    briefSub: "Best studio defaults are already preconfigured — just confirm the shape and style, or expand Advanced Settings if you want full control.",
+    tierEyebrow: "STEP 2 OF 3 · QUALITY LEVEL",
+    tierTitle: "Pick your studio tier",
+    tierSub: "Pro is recommended for most videos — sharp 1080p master, natural voice, original score & SFX at great value.",
+    quoteEyebrow: "STEP 3 OF 3 · UP-FRONT QUOTE",
+    quoteTitle: "Review & start production",
+    quoteSub: "Clear whole-video price in USD before a single cent is spent. Failed jobs refund automatically.",
+    prodEyebrow: "LIVE STUDIO · IN PROGRESS",
+    prodTitle: "Creating your video",
+    premEyebrow: "PREMIERE READY · ALL ASSETS SAVED",
+    premTitle: "Your video is ready",
+    premSub: "Watch your mastered video, inspect your deliverables, open the output folder, and hand back cleanly to your coding agent.",
+    openFolder: "Open Project Folder",
+    folderOpened: "Folder Opened ✓",
+    closeReturn: "Close Studio & Return to Agent →",
+    approveLaunch: "Approve & Start Production →",
+    nextTier: "Next: Pick Tier →",
+    nextQuote: "Next: Review Quote →",
+    back: "← Back",
+    recommended: "RECOMMENDED",
+    flagship: "FLAGSHIP 1080P · 4K",
+    agile: "FAST & AGILE",
+    allAssets: "All Files",
+    deliverables: "Deliverables",
+    publishing: "Publishing & Subtitles",
+    audio: "Audio Stems",
+    visuals: "Keyframes & Clips",
+    grounding: "References",
+    qa: "QA & Billing",
+    planning: "Specs & Notes",
+  },
+  es: {
+    steps: [
+      { id: "brief", label: "Brief" },
+      { id: "tier", label: "Nivel" },
+      { id: "quote", label: "Precio" },
+      { id: "production", label: "Rodaje" },
+      { id: "premiere", label: "Estreno" },
+    ],
+    synced: "Sincronizado", offline: "Archivo Offline", checkpoint: "Tu Revisión", closed: "Cerrado",
+    briefEyebrow: "PASO 1 DE 3 · AJUSTE RÁPIDO",
+    briefTitle: "Diseña tu vídeo",
+    briefSub: "Los mejores ajustes vienen listos por defecto: elige formato y estilo, o abre Ajustes Avanzados si quieres ajustar cada detalle.",
+    tierEyebrow: "PASO 2 DE 3 · NIVEL DE CALIDAD",
+    tierTitle: "Elige tu nivel de estudio",
+    tierSub: "Pro es el recomendado: máster 1080p nítido, locución natural, música original y efectos al mejor equilibrio.",
+    quoteEyebrow: "PASO 3 DE 3 · PRESUPUESTO TRANSPARENTE",
+    quoteTitle: "Confirma y lanza el rodaje",
+    quoteSub: "Precio total en USD antes de gastar nada. Los trabajos fallidos se reembolsan automáticamente.",
+    prodEyebrow: "ESTUDIO EN VIVO · EN CURSO",
+    prodTitle: "Creando tu vídeo",
+    premEyebrow: "ESTRENO LISTO · ARCHIVOS GUARDADOS",
+    premTitle: "Tu vídeo está listo",
+    premSub: "Reproduce el máster final, revisa tus entregables, abre la carpeta de salida y vuelve a tu agente.",
+    openFolder: "Abrir Carpeta del Proyecto",
+    folderOpened: "Carpeta Abierta ✓",
+    closeReturn: "Cerrar Studio y Volver al Agente →",
+    approveLaunch: "Aprobar y Comenzar →",
+    nextTier: "Siguiente: Elegir Nivel →",
+    nextQuote: "Siguiente: Ver Precio →",
+    back: "← Atrás",
+    recommended: "RECOMENDADO",
+    flagship: "FLAGSHIP 1080P · 4K",
+    agile: "ÁGIL Y ECONÓMICO",
+    allAssets: "Todos",
+    deliverables: "Entregables",
+    publishing: "Publicación y Subtítulos",
+    audio: "Audio",
+    visuals: "Keyframes y Clips",
+    grounding: "Referencias",
+    qa: "QA y Costes",
+    planning: "Specs y Guion",
+  },
+};
+
+const GENRES = [
+  { id: "story", label: "Film / Story", es: "Cine / Historia" },
+  { id: "guide", label: "App Walkthrough", es: "Guía de App" },
+  { id: "campaign", label: "Product Campaign", es: "Campaña" },
+  { id: "commercial", label: "Commercial", es: "Anuncio" },
+  { id: "explainer", label: "Explainer", es: "Explicativo" },
+  { id: "personal", label: "Personal Film", es: "Personal" },
+  { id: "general", label: "General", es: "General" },
+];
+const PLATFORMS = [
+  { id: "youtube", label: "YouTube" },
+  { id: "youtube-shorts", label: "Shorts" },
+  { id: "tiktok", label: "TikTok" },
+  { id: "instagram", label: "Reels" },
+  { id: "x", label: "X" },
+  { id: "linkedin", label: "LinkedIn" },
+  { id: "general", label: "Direct / Web" },
+];
+const UPLOAD_CATS = [
+  { id: "product", label: "Product", es: "Producto" },
+  { id: "people", label: "People", es: "Personas" },
+  { id: "brand", label: "Logos", es: "Logos" },
+  { id: "captures", label: "Captures", es: "Capturas" },
+  { id: "references", label: "Style Refs", es: "Estilo" },
+  { id: "footage", label: "Footage", es: "Clips" },
+];
+
+const state = {
+  data: BOOT.initialState || {},
+  lang: (BOOT.initialState && BOOT.initialState.ui_lang === "es") ? "es" : "en",
+  theme: localStorage.getItem("tt_studio_theme") || "dark",
+  viewStep: (BOOT.initialState && BOOT.initialState.step) || "brief",
+  lastRenderedStep: null,
+  activePreset: "hybrid",
+  // Progressive disclosure flags — ALL advanced panels cleanly collapsed by default!
+  openAdvBrief: false,
+  openAdvModels: false,
+  openAdvReceipt: false,
+  openAdvProd: false,
+  openAllVault: false,
+  prodTab: "shots",
+  premiereMedia: "master",
+  vaultFilter: "all",
+  vaultQuery: "",
+  uploadCat: "product",
+  repricing: false,
+  submitting: false,
+  checkpointPicks: {},
+  checkpointNote: "",
+  draft: null,
+  liveQuote: null,
+  startTs: Date.now(),
+  sse: null,
+};
+
+function t(k) { return (I18N[state.lang] || I18N.en)[k] || I18N.en[k] || k; }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function money(v) {
+  if (v == null || Number.isNaN(Number(v))) return "—";
+  const n = Number(v);
+  if (n === 0) return "$0.00";
+  if (n >= 0.995) return "$" + n.toFixed(2);
+  if (n >= 0.01) return "$" + n.toFixed(3);
+  return "$" + n.toFixed(4);
+}
+function fileUrl(rel) {
+  if (!rel) return "";
+  return BOOT.live ? ("/studio/file?p=" + encodeURIComponent(rel) + "&t=" + encodeURIComponent(BOOT.token)) : rel;
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(() => el.classList.remove("show"), 3200);
+}
+async function apiPost(path, body) {
+  if (!BOOT.live) { toast("Archive mode — start studio.py to interact live."); return null; }
+  const r = await fetch(path + "?t=" + encodeURIComponent(BOOT.token), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Studio-Token": BOOT.token },
+    body: JSON.stringify(body || {}),
+  });
+  return await r.json();
+}
+
+function initDraftFromState(d) {
+  if (state.draft) return;
+  const p = d.project || {};
+  const pl = Object.assign({
+    videos: 1, shots: 3, takes: 2, clip_seconds: 5, resolution: p.video_resolution || "720p",
+    audio_shots: 1, keyframes: 3, scenes: 3, vo_chars: 260, music_seconds: 25, music_cues: 0, sfx: 2, sfx_seconds: 2, cutouts: 0,
+  }, d.plan || {});
+  const tier = (p.models_tier && ["essential", "pro", "max"].includes(p.models_tier)) ? p.models_tier : "pro";
+  const tierBlock = ((d.tiers && d.tiers.tiers) ? d.tiers.tiers[tier] : null) || (d.tiers && d.tiers.default) || {};
+  const models = Object.assign({}, tierBlock.models || {}, p.models || {});
+  state.draft = {
+    title: p.name || "My Video",
+    type: p.type || "general",
+    canvas: p.canvas || "16:9",
+    platforms: Array.isArray(p.platforms) && p.platforms.length ? [...p.platforms] : ["youtube"],
+    languages: Array.isArray(p.languages) && p.languages.length ? [...p.languages] : ["en"],
+    budget_usd: Number(p.budget_usd || 50),
+    lane: p.lane || "standard",
+    tier,
+    resolution: tierBlock.video_resolution || pl.resolution || (tier === "max" ? "1080p" : "720p"),
+    models,
+    plan: pl,
+    voiceover_enabled: pl.vo_chars > 0,
+    music_enabled: pl.music_seconds > 0,
+    captions_enabled: true,
+    creative_notes: (d.wizard && d.wizard.selections && d.wizard.selections.creative_notes) || "",
+  };
+  state.activePreset = pl.shots === 0 ? "capture" : pl.shots >= 5 ? "cinema" : "hybrid";
+  if (d.quote) state.liveQuote = d.quote;
+  else if (tierBlock && tierBlock.lines) {
+    state.liveQuote = Object.assign({ tier, lane: state.draft.lane, plan: pl, budget_usd: state.draft.budget_usd, spent_usd: (d.spend && d.spend.spent_usd) || 0 }, tierBlock);
+  }
+}
+
+/* ============================================================================
+   BIOLUMINESCENT OCEAN TIDE CANVAS
+   ============================================================================ */
+function startTideCanvas() {
+  const canvas = document.getElementById("tide-bg");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w = 0, h = 0;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  const ribbons = [
+    { amp: 24, freq: 0.0020, speed: 0.00042, yFrac: 0.25, dark: "rgba(67,213,217,0.06)", light: "rgba(0,132,139,0.055)" },
+    { amp: 32, freq: 0.0015, speed: -0.00032, yFrac: 0.58, dark: "rgba(0,165,207,0.05)", light: "rgba(0,115,175,0.045)" },
+    { amp: 20, freq: 0.0024, speed: 0.00048, yFrac: 0.84, dark: "rgba(244,173,90,0.04)", light: "rgba(217,119,6,0.035)" },
+  ];
+  const motes = Array.from({ length: 24 }, (_, i) => ({
+    x: (i * 0.043 + 0.02) % 1, y: (i * 0.171 + 0.04) % 1, r: 1.2 + (i % 4) * 0.6,
+    spd: 0.000016 + (i % 5) * 0.000006, hue: i % 3 === 0 ? "rgba(244,186,102,0.40)" : "rgba(114,222,228,0.40)",
+  }));
+  function draw(ts) {
+    ctx.clearRect(0, 0, w, h);
+    const isLight = state.theme === "light";
+    for (let i = 0; i < ribbons.length; i++) {
+      const rb = ribbons[i];
+      ctx.beginPath();
+      const baseY = h * rb.yFrac;
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 32) {
+        const y = baseY + Math.sin(x * rb.freq + ts * rb.speed + i * 1.6) * rb.amp
+                        + Math.cos(x * rb.freq * 0.6 - ts * rb.speed * 0.7) * (rb.amp * 0.45);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h); ctx.closePath();
+      ctx.fillStyle = isLight ? rb.light : rb.dark;
+      ctx.fill();
+    }
+    if (!isLight && (state.viewStep === "premiere" || state.viewStep === "production")) {
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        const my = ((m.y - ts * m.spd) % 1 + 1) % 1;
+        const mx = m.x + Math.sin(ts * 0.0004 + i) * 0.014;
+        ctx.beginPath(); ctx.arc(mx * w, my * h, m.r, 0, Math.PI * 2); ctx.fillStyle = m.hue; ctx.fill();
+      }
+    }
+    if (!reduced) requestAnimationFrame(draw);
+  }
+  draw(0);
+}
+
+/* ============================================================================
+   SSE LIVE SYNC
+   ============================================================================ */
+function connectSSE() {
+  if (!BOOT.live) { updateTopChrome(); return; }
+  if (state.sse) { try { state.sse.close(); } catch (_) {} }
+  const es = new EventSource("/studio/stream?t=" + encodeURIComponent(BOOT.token));
+  state.sse = es;
+  es.addEventListener("state", (ev) => {
+    try {
+      const next = JSON.parse(ev.data);
+      const prevStep = state.data.step;
+      state.data = next;
+      if (next.step === "premiere" && prevStep !== "premiere") {
+        state.viewStep = "premiere";
+        toast(state.lang === "es" ? "¡Tu vídeo está listo!" : "Premiere ready — your video is complete!");
+      } else if (next.step === "production" && prevStep !== "production" && !["production", "premiere"].includes(state.viewStep)) {
+        state.viewStep = "production";
+      }
+      if (next.status === "closed" || next.close_requested) showClosedCurtain(next.premiere_html);
+      render();
+    } catch (_) {}
+  });
+  es.addEventListener("closed", (ev) => {
+    let info = {}; try { info = JSON.parse(ev.data); } catch (_) {}
+    showClosedCurtain(info.premiere_html);
+  });
+  es.onerror = () => {
+    const pill = document.getElementById("conn-pill");
+    if (pill && !document.getElementById("closed-curtain").classList.contains("hidden")) return;
+    if (pill) { pill.dataset.state = "offline"; document.getElementById("conn-label").textContent = "Reconnecting…"; }
+  };
+  es.onopen = () => updateTopChrome();
+}
+window.addEventListener("pagehide", () => {
+  if (BOOT.live && navigator.sendBeacon) navigator.sendBeacon("/studio/beacon?t=" + encodeURIComponent(BOOT.token), "{}");
+});
+function reportFatalUiError(err) {
+  if (!BOOT.live || reportFatalUiError._sent) return;
+  reportFatalUiError._sent = true;
+  const msg = (err && (err.message || err.reason)) ? String(err.message || err.reason) : String(err || "Unexpected Studio UI error");
+  try {
+    const payload = JSON.stringify({ error: msg.slice(0, 400), step: state.viewStep });
+    if (navigator.sendBeacon) navigator.sendBeacon("/studio/client-error?t=" + encodeURIComponent(BOOT.token), new Blob([payload], { type: "application/json" }));
+    else fetch("/studio/client-error?t=" + encodeURIComponent(BOOT.token), { method: "POST", headers: { "Content-Type": "application/json", "X-Studio-Token": BOOT.token }, body: payload });
+  } catch (_) {}
+  try {
+    document.getElementById("closed-curtain").classList.remove("hidden");
+    const box = document.querySelector(".closed-box");
+    if (box) {
+      box.querySelector("h2").textContent = "Returning control to your coding agent";
+      box.querySelector("p").textContent = "Studio hit a display issue and handed your session right back to the coding agent so your video continues uninterrupted in chat.";
+    }
+  } catch (_) {}
+}
+window.addEventListener("error", (ev) => reportFatalUiError(ev.error || ev.message));
+window.addEventListener("unhandledrejection", (ev) => reportFatalUiError(ev.reason));
+
+/* ============================================================================
+   TOP CHROME & NAVIGATION
+   ============================================================================ */
+function updateTopChrome() {
+  document.documentElement.dataset.theme = state.theme;
+  document.body.dataset.step = state.viewStep;
+  document.getElementById("lang-btn").textContent = state.lang.toUpperCase();
+  document.getElementById("theme-btn").innerHTML = state.theme === "dark" ? SUN_SVG : MOON_SVG;
+
+  const d = state.data || {};
+  const pill = document.getElementById("conn-pill");
+  const lbl = document.getElementById("conn-label");
+  if (!BOOT.live) { pill.dataset.state = "offline"; lbl.textContent = t("offline"); }
+  else if (d.status === "checkpoint" || (d.checkpoint && !d.checkpoint.resolved)) { pill.dataset.state = "checkpoint"; lbl.textContent = t("checkpoint"); }
+  else if (d.status === "closed") { pill.dataset.state = "offline"; lbl.textContent = t("closed"); }
+  else { pill.dataset.state = "live"; lbl.textContent = t("synced"); }
+
+  const mk = d.market || {};
+  const sm = mk.standard_multiplier;
+  const tp = document.getElementById("tide-pill");
+  if (sm != null) {
+    document.getElementById("tide-mult").textContent = sm.toFixed(2) + "×";
+    document.getElementById("tide-save").textContent = mk.savings_pct ? "−" + mk.savings_pct + "%" : "";
+    const offset = Math.max(-5, Math.min(5, (0.62 - sm) * 22));
+    const shift = document.getElementById("logo-tide-shift");
+    if (shift) shift.style.transform = "translateY(" + offset.toFixed(2) + "px)";
+    tp.title = `Tokentide live tide (${mk.utc_time || ""}): Standard ${sm.toFixed(2)}× · Low Tide ${mk.lowtide_multiplier ? mk.lowtide_multiplier.toFixed(2) + "×" : "—"}`;
+  } else {
+    document.getElementById("tide-mult").textContent = mk.utc_time || "LIVE";
+    document.getElementById("tide-save").textContent = "Tide";
+  }
+
+  const nav = document.getElementById("stepper");
+  const steps = t("steps");
+  const serverIdx = steps.findIndex(s => s.id === (d.step || "brief"));
+  const activeIdx = steps.findIndex(s => s.id === state.viewStep);
+  const launched = Boolean(d.wizard && d.wizard.selection_submitted) || ["production", "premiere"].includes(d.step);
+  const hasPremiere = d.step === "premiere" || Boolean(d.premiere && d.premiere.master);
+
+  nav.innerHTML = steps.map((s, idx) => {
+    const isAct = s.id === state.viewStep;
+    const isDone = (idx < activeIdx) || (launched && idx < 3) || (hasPremiere && idx < 4);
+    const disabled = (s.id === "production" && !launched && serverIdx < 3)
+                  || (s.id === "premiere" && !hasPremiere && serverIdx < 4);
+    return `<button class="step-btn ${isAct ? "active" : ""} ${isDone && !isAct ? "done" : ""}" data-go="${s.id}" ${disabled ? "disabled" : ""}>
+      <span class="s-num">${isDone && !isAct ? "✓" : idx + 1}</span>
+      <span class="s-lbl">${esc(s.label)}</span>
+    </button>`;
+  }).join("");
+  nav.querySelectorAll("[data-go]").forEach(btn => btn.onclick = () => goStep(btn.dataset.go));
+}
+
+async function goStep(step) {
+  state.viewStep = step;
+  if (step === "quote") await refreshQuote(true);
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ============================================================================
+   REPRICING ENGINE
+   ============================================================================ */
+async function refreshQuote(silent = false, forceLive = false) {
+  if (!state.draft) return;
+  const dr = state.draft;
+  const plan = Object.assign({}, dr.plan, {
+    resolution: dr.resolution,
+    vo_chars: dr.voiceover_enabled ? Math.max(80, Number(dr.plan.vo_chars || 260)) : 0,
+    music_seconds: dr.music_enabled ? Math.max(10, Number(dr.plan.music_seconds || 25)) : 0,
+  });
+  if (!BOOT.live) {
+    const tb = ((state.data.tiers && state.data.tiers.tiers) ? state.data.tiers.tiers[dr.tier] : null) || {};
+    state.liveQuote = Object.assign({ tier: dr.tier, lane: dr.lane, plan, budget_usd: dr.budget_usd }, tb);
+    return;
+  }
+  state.repricing = true;
+  if (!silent) renderStickyBar();
+  const res = await apiPost("/studio/reprice", {
+    tier: dr.tier, resolution: dr.resolution, lane: dr.lane, models: dr.models,
+    budget_usd: dr.budget_usd, plan, force_live: forceLive,
+  });
+  state.repricing = false;
+  if (res && res.ok && res.quote) {
+    state.liveQuote = res.quote;
+    if (res.quote.models) dr.models = Object.assign({}, dr.models, res.quote.models);
+  }
+  render();
+}
+
+function selectTier(tierId) {
+  const dr = state.draft;
+  const tiers = (state.data.tiers && state.data.tiers.tiers) || {};
+  const tb = tiers[tierId] || {};
+  dr.tier = tierId;
+  dr.resolution = tb.video_resolution || (tierId === "max" ? "1080p" : "720p");
+  dr.plan.resolution = dr.resolution;
+  if (tb.models) dr.models = Object.assign({}, tb.models);
+  if (tb.lines) {
+    state.liveQuote = Object.assign({ tier: tierId, lane: dr.lane, plan: dr.plan, budget_usd: dr.budget_usd, spent_usd: (state.data.spend && state.data.spend.spent_usd) || 0 }, tb);
+  }
+  render();
+  refreshQuote(true);
+}
+
+/* ============================================================================
+   ACT 1: SERENE, ZERO-INTIMIDATION BRIEF + COLLAPSED ADVANCED DRAWER
+   ============================================================================ */
+function renderBrief() {
+  const dr = state.draft;
+  const d = state.data;
+  const existingAssets = (d.assets || []).filter(a => a.folder === "assets");
+  const mk = d.market || {};
+  const pl = dr.plan;
+
+  const advSummary = `${pl.videos} video${pl.videos === 1 ? "" : "s"} · ${pl.shots} AI shot${pl.shots === 1 ? "" : "s"} · `
+    + `${dr.voiceover_enabled ? "Voice + " : ""}${dr.music_enabled ? "Music" : "No Music"} · $${dr.budget_usd} cap · `
+    + `${dr.lane === "lowtide" ? "Low Tide" : "Standard Tide"}`;
+
+  return `
+  <section class="stage">
+    <div class="stage-header">
+      <div>
+        <div class="eyebrow">${esc(t("briefEyebrow"))}</div>
+        <h1><span class="text-tide">${esc(t("briefTitle"))}</span></h1>
+        <p>${esc(t("briefSub"))}</p>
+      </div>
+    </div>
+
+    <div class="brief-layout">
+      <!-- Primary Serene Setup Card -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="field">
+            <label for="f-title"><span>Video title</span></label>
+            <input class="input" id="f-title" value="${esc(dr.title)}" placeholder="e.g. Product Launch Film">
+          </div>
+
+          <div class="field">
+            <label><span>Shape &amp; screen orientation</span><span class="num" style="color:var(--tt-accent)">${dr.canvas === "16:9" ? "1920×1080" : dr.canvas === "9:16" ? "1080×1920" : "1080×1080"}</span></label>
+            <div class="canvas-grid">
+              ${[
+                { id: "16:9", cls: "r169", name: "16:9 Widescreen", sub: "YouTube · Web · Guides" },
+                { id: "9:16", cls: "r916", name: "9:16 Vertical", sub: "Shorts · Reels · TikTok" },
+                { id: "1:1", cls: "r11", name: "1:1 Square", sub: "LinkedIn · Feeds" },
+              ].map(c => `
+                <button type="button" class="canvas-opt ${dr.canvas === c.id ? "selected" : ""}" data-canvas="${c.id}">
+                  <div class="canvas-frame-wrap"><div class="canvas-frame ${c.cls}"></div></div>
+                  <strong>${c.name}</strong>
+                  <span>${c.sub}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="field">
+            <label><span>Production style</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto-configures pacing &amp; shots</span></label>
+            <div class="preset-grid">
+              ${[
+                { id: "capture", icon: "⚡", title: "App / Screen Guide", desc: "Sharp real screenshots + voice & music ($0 AI clips)" },
+                { id: "hybrid", icon: "✦", title: "Studio Film", desc: "Recommended · AI cinema + voice, score & captions" },
+                { id: "cinema", icon: "🎬", title: "Cinematic Hero", desc: "Richer 6-shot story arc + custom score & SFX" },
+              ].map(pr => `
+                <button type="button" class="preset-opt ${state.activePreset === pr.id ? "selected" : ""}" data-preset="${pr.id}">
+                  <div style="display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between">
+                    <strong>${pr.icon} ${pr.title}</strong>
+                    ${pr.id === "hybrid" ? `<span class="badge badge-lagoon">Default</span>` : ""}
+                  </div>
+                  <span>${pr.desc}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="field">
+            <label><span>Where will you share it?</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto safe-zones &amp; copy</span></label>
+            <div class="chips">
+              ${PLATFORMS.map(p => `<button type="button" class="chip ${dr.platforms.includes(p.id) ? "selected" : ""}" data-plat="${p.id}">${esc(p.label)}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsed-by-default Advanced Studio Settings -->
+        <div class="adv-box ${state.openAdvBrief ? "open" : ""}">
+          <button type="button" class="adv-trigger" id="toggle-adv-brief" aria-expanded="${state.openAdvBrief}">
+            <div class="adv-trigger-left">
+              <span class="adv-icon">⚙</span>
+              <div style="min-width:0">
+                <strong style="font-size:0.94rem">Advanced Studio Settings</strong>
+                <div class="adv-summary num">${esc(advSummary)}</div>
+              </div>
+            </div>
+            <span class="adv-chev">${state.openAdvBrief ? "Hide" : "Customize"} ${CHEV_SVG}</span>
+          </button>
+          ${state.openAdvBrief ? `
+            <div class="adv-body">
+              <div style="margin-top:14px;display:flex;flex-direction:column;gap:18px">
+                <div>
+                  <div class="eyebrow" style="margin-bottom:10px">SHOT &amp; AUDIO BLUEPRINT</div>
+                  <div class="matrix">
+                    ${[
+                      { k: "videos", lbl: "Videos in batch", min: 1, max: 10, step: 1, unit: "" },
+                      { k: "shots", lbl: "Generative AI shots", min: 0, max: 14, step: 1, unit: "" },
+                      { k: "takes", lbl: "Video takes / shot", min: 1, max: 4, step: 1, unit: "×" },
+                      { k: "clip_seconds", lbl: "Seconds / clip", min: 4, max: 15, step: 1, unit: "s" },
+                      { k: "keyframes", lbl: "Keyframe variants", min: 0, max: 4, step: 1, unit: "" },
+                      { k: "scenes", lbl: "Scene plates", min: 0, max: 8, step: 1, unit: "" },
+                      { k: "music_seconds", lbl: "Score duration", min: 0, max: 300, step: 10, unit: "s" },
+                      { k: "sfx", lbl: "Sound effects", min: 0, max: 12, step: 1, unit: "" },
+                    ].map(m => `
+                      <div class="metric-ctrl">
+                        <div class="m-head"><span>${m.lbl}</span><span class="m-val" id="mv-${m.k}">${pl[m.k] ?? 0}${m.unit}</span></div>
+                        <input type="range" min="${m.min}" max="${m.max}" step="${m.step}" value="${pl[m.k] ?? 0}" data-plan="${m.k}" data-unit="${m.unit}">
+                      </div>
+                    `).join("")}
+                  </div>
+                  <div class="chips" style="margin-top:12px">
+                    <button type="button" class="chip ${dr.voiceover_enabled ? "selected" : ""}" data-toggle="voiceover_enabled">${dr.voiceover_enabled ? "✓" : "+"} Voice-Over</button>
+                    <button type="button" class="chip ${dr.music_enabled ? "selected" : ""}" data-toggle="music_enabled">${dr.music_enabled ? "✓" : "+"} Original Music</button>
+                    <button type="button" class="chip ${dr.captions_enabled ? "selected" : ""}" data-toggle="captions_enabled">${dr.captions_enabled ? "✓" : "+"} Burn-in Captions</button>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="field" style="margin:0">
+                    <label for="f-budget"><span>Hard spending cap (USD)</span><span class="num" style="color:var(--tt-success)">Auto-enforced</span></label>
+                    <input class="input num" id="f-budget" type="number" min="1" max="2000" step="5" value="${esc(dr.budget_usd)}">
+                  </div>
+                  <div class="field" style="margin:0">
+                    <label><span>Tokentide inference lane</span><span class="num" style="color:var(--tt-fg-subtle)">${esc(mk.utc_time || "UTC")}</span></label>
+                    <div class="lane-switch">
+                      <button type="button" class="lane-btn standard ${dr.lane === "standard" ? "active" : ""}" data-lane="standard">
+                        <strong>Standard ${mk.standard_multiplier ? `<span class="num" style="color:var(--tt-accent)">${mk.standard_multiplier.toFixed(2)}×</span>` : ""}</strong>
+                        <span>Immediate</span>
+                      </button>
+                      <button type="button" class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-lane="lowtide">
+                        <strong>Low Tide ${mk.lowtide_multiplier ? `<span class="num" style="color:var(--tt-lowtide)">${mk.lowtide_multiplier.toFixed(2)}×</span>` : ""}</strong>
+                        <span>Cheapest queue</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0">
+                  <label><span>Genre / workflow depth</span></label>
+                  <div class="chips">
+                    ${GENRES.map(g => `<button type="button" class="chip ${dr.type === g.id ? "selected" : ""}" data-genre="${g.id}">${esc(state.lang === "es" ? g.es : g.label)}</button>`).join("")}
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0">
+                  <label for="f-notes"><span>Director notes — style, voice, music mood</span></label>
+                  <textarea class="textarea" id="f-notes" placeholder="e.g. Crisp editorial tone, warm narrator, minimal electronic score…">${esc(dr.creative_notes)}</textarea>
+                </div>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      </div>
+
+      <!-- Optional Visual References Card (Serene compact sidebar on Wide/Ultra-Wide, clean below on Standard/Mobile) -->
+      <div class="card">
+        <div class="card-title">
+          <span>Your Photos &amp; Logos <span style="font-weight:450;color:var(--tt-fg-subtle)">(optional)</span></span>
+          ${existingAssets.length ? `<span class="badge badge-mint">${existingAssets.length} ready</span>` : `<span class="badge badge-muted">Optional</span>`}
+        </div>
+        <p class="card-sub">Have real photos of your product, people, or brand logo? Drop them here so every frame matches reality.</p>
+
+        <div class="dropzone" id="ref-dropzone">
+          <input type="file" id="ref-input" multiple accept="image/*,video/*,audio/*,.ttf,.otf" class="hidden">
+          <div style="font-size:20px;margin-bottom:4px;color:var(--tt-accent)">✦</div>
+          <strong style="font-size:0.9rem">Drop files here or click to browse</strong>
+          <div style="font-size:0.76rem;color:var(--tt-fg-subtle);margin-top:3px">Saves straight to <code class="num">assets/${esc(state.uploadCat)}/</code></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="font-size:0.74rem;color:var(--tt-fg-subtle);margin-bottom:6px">Save uploads as:</div>
+          <div class="chips">
+            ${UPLOAD_CATS.map(c => `<button type="button" class="chip" style="padding:5px 10px;font-size:0.76rem;${state.uploadCat === c.id ? "border-color:var(--tt-accent);color:var(--tt-accent);background:var(--tt-accent-soft)" : ""}" data-ucat="${c.id}">${esc(state.lang === "es" ? c.es : c.label)}</button>`).join("")}
+          </div>
+        </div>
+
+        ${existingAssets.length ? `
+          <div class="upload-thumbs">
+            ${existingAssets.slice(0, 8).map(a => `
+              <div class="upload-thumb" title="${esc(a.rel_path)}">
+                ${a.media_type === "image" ? `<img src="${esc(fileUrl(a.rel_path))}" alt="">` : `<span>📎</span>`}
+                <div style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:560">${esc(a.name)}</div>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ============================================================================
+   ACT 2: CALM 3-TIER SHOWCASE + COLLAPSED INDIVIDUAL MODELS / SOTA WORKBENCH
+   ============================================================================ */
+function renderTier() {
+  const dr = state.draft;
+  const d = state.data;
+  const tiersDoc = d.tiers || {};
+  const tiers = tiersDoc.tiers || {};
+  const sotaVid = tiersDoc.max_sota_video || [];
+  const sotaMus = tiersDoc.max_sota_music || [];
+  const sotaSfx = tiersDoc.max_sota_sfx || [];
+  const jobs = tiersDoc.jobs || {};
+
+  const cards = [
+    {
+      id: "essential",
+      title: state.lang === "es" ? "Esencial" : "Essential",
+      ribbon: `<span class="badge badge-muted">${esc(t("agile"))}</span>`,
+      tagline: "Fast, lightweight studio quality for rapid drafts, testing hooks, and posting often.",
+      perks: ["Lowest cost per video", "Arena-rated budget visual models", "Voice-over, score & crisp captions included"],
+      cls: "tier-essential",
+    },
+    {
+      id: "pro",
+      title: "Pro",
+      ribbon: `<span class="badge badge-lagoon">★ ${esc(t("recommended"))}</span>`,
+      tagline: "The sweet spot for flagship everyday videos — sharp, expressive, and wonderfully priced.",
+      perks: ["1080p crisp master (Seedance 2.5 Flash)", "Studio voice (ElevenLabs v4 Turbo) + Lyria 3 Pro score", "Tactile sound design (ElevenLabs SFX v2)"],
+      cls: "tier-pro",
+    },
+    {
+      id: "max",
+      title: "Max",
+      ribbon: `<span class="badge badge-dusk">✦ ${esc(t("flagship"))}</span>`,
+      tagline: "Our highest-resolution hero cinema tier with native 1080p / 4K models & concierge sign-offs.",
+      perks: ["Native 1080p / 4K video (Seedance 2.5 or SOTA pick)", "Top Arena-rated flagship keyframe models", "Interactive creative & keyframe checkpoints"],
+      cls: "tier-max",
+    },
+  ];
+
+  const activeTb = tiers[dr.tier] || {};
+  const activeNames = activeTb.names || {};
+  const modelSummary = [activeNames.i2v || dr.models.i2v, activeNames.tts || dr.models.tts, activeNames.music || dr.models.music].filter(Boolean).join(" · ");
+
+  const renderSelect = (jobKey, label) => {
+    const list = (jobs[jobKey] && jobs[jobKey].rated) || [];
+    const cur = dr.models[jobKey] || "";
+    if (!list.length) return "";
+    return `<div class="field" style="margin:0">
+      <label><span>${label}</span><span class="num" style="font-size:0.72rem;color:var(--tt-fg-subtle)">@${jobKey}</span></label>
+      <select class="select" data-model-job="${jobKey}">
+        ${list.map(m => `<option value="${esc(m.id)}" ${m.id === cur ? "selected" : ""}>${esc(m.name || m.id)}${m.lb_rank ? ` (#${m.lb_rank} Arena)` : ""}${m.privacy === "private" ? " [Private]" : ""}</option>`).join("")}
+      </select>
+    </div>`;
+  };
+
+  return `
+  <section class="stage">
+    <div class="stage-header">
+      <div>
+        <div class="eyebrow">${esc(t("tierEyebrow"))}</div>
+        <h1><span class="text-tide">${esc(t("tierTitle"))}</span></h1>
+        <p>${esc(t("tierSub"))}</p>
+      </div>
+    </div>
+
+    ${d.private_only ? `
+      <div class="card" style="margin-bottom:18px;border-color:var(--tt-warning);background:var(--tt-warning-soft)">
+        <strong>Private-only API key:</strong> Your Tokentide key is in <code>private</code> mode, hiding anonymized video &amp; music models. Switch to <code>all</code> in your Tokentide dashboard for the full catalog.
+      </div>
+    ` : ""}
+
+    <div class="grid-3">
+      ${cards.map((c, idx) => {
+        const tb = tiers[c.id] || {};
+        const selected = dr.tier === c.id;
+        const liveMatches = selected && state.liveQuote && state.liveQuote.tier === c.id;
+        const total = liveMatches ? state.liveQuote.total_usd : tb.total_usd;
+        const perVid = liveMatches ? state.liveQuote.per_video_usd : tb.per_video_usd;
+        const resShow = liveMatches ? dr.resolution : (tb.video_resolution || "720p");
+        const ltShow = liveMatches ? state.liveQuote.lowtide_usd : tb.lowtide_usd;
+        return `
+        <article class="tier-card ${c.cls} ${selected ? "selected" : ""}" data-tier="${c.id}" tabindex="0">
+          <div class="tier-ribbon">${c.ribbon}</div>
+          <div class="eyebrow" style="color:${c.id === "max" ? "var(--tt-lowtide)" : c.id === "pro" ? "var(--tt-accent)" : "var(--tt-fg-subtle)"}">TIER 0${idx + 1}</div>
+          <div class="tier-name ${c.id === "max" ? "text-dusk" : c.id === "pro" ? "text-tide" : ""}">${esc(c.title)}</div>
+          <p class="tier-tagline">${esc(c.tagline)}</p>
+          <div class="tier-price-row">
+            <span class="tier-price num">${money(total)}</span>
+            <span class="badge ${tb.label === "quote" ? "badge-mint" : "badge-muted"}">${esc((tb.label || "plan").toUpperCase())}</span>
+          </div>
+          <div class="tier-subprice num">
+            ${perVid != null ? `≈ ${money(perVid)} / video · ${esc(resShow)}` : "Live catalog pricing"}
+            ${ltShow ? ` · <span style="color:var(--tt-lowtide)">Low Tide ${money(ltShow)}</span>` : ""}
+          </div>
+          <ul class="tier-perks">
+            ${c.perks.map(pk => `<li>${esc(pk)}</li>`).join("")}
+          </ul>
+          <div class="tier-select-bar">
+            <span style="color:${selected ? (c.id === "max" ? "var(--tt-lowtide)" : "var(--tt-accent)") : "var(--tt-fg-muted)"}">${selected ? "Selected" : "Choose " + c.title}</span>
+            <span class="radio-ring"></span>
+          </div>
+        </article>`;
+      }).join("")}
+    </div>
+
+    <!-- Collapsed-by-default Advanced Model Workbench -->
+    <div class="adv-box ${state.openAdvModels ? "open" : ""}" style="margin-top:20px">
+      <button type="button" class="adv-trigger" id="toggle-adv-models" aria-expanded="${state.openAdvModels}">
+        <div class="adv-trigger-left">
+          <span class="adv-icon">✦</span>
+          <div style="min-width:0">
+            <strong style="font-size:0.94rem">Advanced: View &amp; Customize Individual Models ${dr.tier === "max" ? `<span class="badge badge-dusk" style="margin-left:6px">SOTA 1080p / 4K Available</span>` : ""}</strong>
+            <div class="adv-summary num">${esc(modelSummary || "Auto-selected from Tokentide live catalog")} · ${esc(dr.resolution)}</div>
+          </div>
+        </div>
+        <span class="adv-chev">${state.openAdvModels ? "Hide" : "Customize Models"} ${CHEV_SVG}</span>
+      </button>
+      ${state.openAdvModels ? `
+        <div class="adv-body">
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+              <div class="eyebrow">CLIP RESOLUTION</div>
+              <div class="chips">
+                ${["720p", "1080p", "4k"].map(res => `
+                  <button type="button" class="chip dusk ${dr.resolution.toLowerCase() === res ? "selected" : ""}" data-res="${res}">${res.toUpperCase()}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            ${sotaVid.length ? `
+              <div>
+                <div class="eyebrow" style="margin-bottom:10px;color:var(--tt-lowtide)">SOTA HIGH-RESOLUTION VIDEO ENGINES (@i2v)</div>
+                <div class="sota-grid">
+                  ${sotaVid.map(opt => `
+                    <div class="sota-card ${dr.models.i2v === opt.id ? "selected" : ""}" data-pick-job="i2v" data-pick-id="${esc(opt.id)}">
+                      <div class="sota-head">
+                        <strong>${esc(opt.name)}</strong>
+                        ${opt.arena_rank ? `<span class="badge badge-dusk">#${opt.arena_rank} Arena</span>` : `<span class="badge badge-muted">Latest</span>`}
+                      </div>
+                      <div class="sota-meta">
+                        <span>${esc((opt.resolutions || ["1080p"]).join(" / "))}</span>
+                        ${opt.audio ? "<span>· Audio</span>" : ""}
+                        ${opt.end_frame ? "<span>· End Frame</span>" : ""}
+                      </div>
+                      <div class="sota-price">${opt.clip_usd != null ? money(opt.clip_usd) + " / 5s clip" : "Live quote"}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            ${sotaMus.length ? `
+              <div>
+                <div class="eyebrow" style="margin-bottom:10px">ORIGINAL MUSIC ENGINES (@music)</div>
+                <div class="sota-grid">
+                  ${sotaMus.map(opt => `
+                    <div class="sota-card lagoon ${dr.models.music === opt.id ? "selected" : ""}" data-pick-job="music" data-pick-id="${esc(opt.id)}">
+                      <div class="sota-head">
+                        <strong>${esc(opt.name)}</strong>
+                        ${opt.default ? `<span class="badge badge-lagoon">Default</span>` : ""}
+                      </div>
+                      <div style="font-size:0.78rem;color:var(--tt-fg-muted)">${esc(opt.best_for || "")}</div>
+                      <div class="sota-price">${opt.price_usd != null ? money(opt.price_usd) + " / " + esc(opt.quoted_unit || "cue") : "Live quote"}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            ${sotaSfx.length ? `
+              <div>
+                <div class="eyebrow" style="margin-bottom:10px">CINEMATIC SOUND EFFECTS (@sfx)</div>
+                <div class="sota-grid">
+                  ${sotaSfx.map(opt => `
+                    <div class="sota-card lagoon ${dr.models.sfx === opt.id ? "selected" : ""}" data-pick-job="sfx" data-pick-id="${esc(opt.id)}">
+                      <div class="sota-head">
+                        <strong>${esc(opt.name)}</strong>
+                        ${opt.supports_loop ? `<span class="badge badge-mint">Loop</span>` : ""}
+                      </div>
+                      <div style="font-size:0.78rem;color:var(--tt-fg-muted)">${esc(opt.best_for || "")}</div>
+                      <div class="sota-price">${opt.price_usd != null ? money(opt.price_usd) + " / " + esc(opt.quoted_unit || "fx") : "Live quote"}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            <div class="grid-3">
+              ${renderSelect("keyframe", "Keyframe Edit Model")}
+              ${renderSelect("scene", "Scene Background Model")}
+              ${renderSelect("tts", "Voice-Over Model")}
+            </div>
+          </div>
+        </div>
+      ` : ""}
+    </div>
+
+    <p style="margin:16px 4px 0;font-size:0.76rem;color:var(--tt-fg-subtle)">
+      ${esc((tiersDoc.source && tiersDoc.source.credit) || "Quality ratings for video and images: Arena leaderboard (arena.ai), CC BY 4.0, combined with live Tokentide prices.")}
+    </p>
+  </section>`;
+}
+
+/* ============================================================================
+   ACT 3: CLEAR SUMMARY QUOTE + COLLAPSIBLE LINE-BY-LINE RECEIPT
+   ============================================================================ */
+function renderQuote() {
+  const dr = state.draft;
+  const q = state.liveQuote || {};
+  const lines = q.lines || [];
+  const total = Number(q.total_usd || 0);
+  const listTotal = Number(q.list_total_usd || 0);
+  const savedUsd = Number(q.saved_usd || (listTotal > total ? listTotal - total : 0));
+  const savedPct = q.saved_pct || (listTotal > 0 ? Math.round((savedUsd / listTotal) * 100) : 0);
+  const cap = Number(dr.budget_usd || 50);
+  const pctCap = cap > 0 ? Math.min(100, Math.round((total / cap) * 100)) : 0;
+  const overCap = total > cap + 0.001;
+
+  const sumBy = (jobsArr) => lines.filter(l => jobsArr.includes(l.job)).reduce((acc, l) => acc + Number(l.usd || 0), 0);
+  const vidUsd = sumBy(["i2v", "i2v_audio"]);
+  const imgUsd = sumBy(["keyframe", "scene", "bg_remove"]);
+  const audUsd = sumBy(["tts", "music", "sfx"]);
+
+  return `
+  <section class="stage">
+    <div class="stage-header">
+      <div>
+        <div class="eyebrow">${esc(t("quoteEyebrow"))}</div>
+        <h1><span class="text-tide">${esc(t("quoteTitle"))}</span></h1>
+        <p>${esc(t("quoteSub"))}</p>
+      </div>
+      <span class="badge ${q.label === "quote" ? "badge-mint" : "badge-dusk"}">${q.label === "quote" ? "● LIVE TOKENTIDE QUOTE" : "ESTIMATE"}</span>
+    </div>
+
+    <div class="grid-quote">
+      <!-- Left: Calm Visual Summary + Collapsible Detailed Receipt -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="card-title">
+            <span>What's Included</span>
+            <span class="badge badge-lagoon num">${esc(dr.tier.toUpperCase())} · ${esc(dr.canvas)} · ${esc(dr.resolution)}</span>
+          </div>
+          <div class="summary-tiles">
+            <div class="summary-tile">
+              <div class="st-top"><strong>🎬 Video Motion</strong><span class="num" style="font-weight:700;color:var(--tt-accent)">${money(vidUsd)}</span></div>
+              <span>${dr.plan.shots === 0 ? "Real captures with focal Ken Burns ($0)" : `${dr.plan.videos} video(s) · ${dr.plan.shots} AI shots × ${dr.plan.takes} takes`}</span>
+            </div>
+            <div class="summary-tile">
+              <div class="st-top"><strong>🖼 Keyframes &amp; Visuals</strong><span class="num" style="font-weight:700;color:var(--tt-accent)">${money(imgUsd)}</span></div>
+              <span>Reference-locked frames &amp; backgrounds</span>
+            </div>
+            <div class="summary-tile">
+              <div class="st-top"><strong>🎵 Voice, Score &amp; SFX</strong><span class="num" style="font-weight:700;color:var(--tt-accent)">${money(audUsd)}</span></div>
+              <span>${dr.voiceover_enabled ? "Studio narration" : "Music-led"}${dr.music_enabled ? " + original score & SFX" : ""}</span>
+            </div>
+            <div class="summary-tile">
+              <div class="st-top"><strong>📦 Master &amp; Upload Kits</strong><span class="badge badge-mint">INCLUDED</span></div>
+              <span>−14 LUFS MP4, cover, .srt captions &amp; ${esc(dr.platforms.join(", "))} copy</span>
+            </div>
+          </div>
+          <div style="font-size:0.8rem;color:var(--tt-fg-subtle)">
+            Prices drop through the UTC day and lock when each job is queued. Failed jobs refund automatically.
+          </div>
+        </div>
+
+        <!-- Collapsed-by-default Technical Itemized Breakdown -->
+        <div class="adv-box ${state.openAdvReceipt ? "open" : ""}">
+          <button type="button" class="adv-trigger" id="toggle-adv-receipt" aria-expanded="${state.openAdvReceipt}">
+            <div class="adv-trigger-left">
+              <span class="adv-icon">≡</span>
+              <div>
+                <strong style="font-size:0.92rem">Full Itemized Receipt (${lines.length} line items)</strong>
+                <div class="adv-summary">Inspect exact per-model unit prices, quantities, and quote sources</div>
+              </div>
+            </div>
+            <span class="adv-chev">${state.openAdvReceipt ? "Hide" : "View Breakdown"} ${CHEV_SVG}</span>
+          </button>
+          ${state.openAdvReceipt ? `
+            <div class="adv-body">
+              <div style="overflow-x:auto;margin-top:8px">
+                <table class="quote-table">
+                  <thead>
+                    <tr><th>Component</th><th>Quantity</th><th class="r">Unit</th><th class="r">Subtotal</th><th class="r">Source</th></tr>
+                  </thead>
+                  <tbody>
+                    ${lines.map(ln => `
+                      <tr>
+                        <td><strong>${esc(ln.what)}</strong><span class="quote-model">${esc(ln.model_name || ln.model || "—")}</span></td>
+                        <td class="num">${esc(ln.count)} × ${esc(ln.unit)}</td>
+                        <td class="num r">${money(ln.unit_usd)}</td>
+                        <td class="num r" style="font-weight:700">${money(ln.usd)}</td>
+                        <td class="r"><span class="badge ${ln.basis === "quote" ? "badge-mint" : ln.basis === "price" ? "badge-lagoon" : "badge-muted"}">${esc(ln.basis || "est")}</span></td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+              <div style="margin-top:12px;display:flex;justify-content:flex-end">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-reprice">↻ Refresh Live Quote</button>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      </div>
+
+      <!-- Right: Clean Launch Console -->
+      <div class="card launch-console">
+        <div class="eyebrow" style="margin-bottom:8px">${esc(dr.tier.toUpperCase())} TOTAL ESTIMATE</div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+          <div class="total-hero num ${dr.tier === "max" ? "text-dusk" : "text-tide"}">${money(total)}</div>
+          <div class="num" style="font-size:0.84rem;color:var(--tt-fg-muted)">${money(q.per_video_usd ?? total)} / video</div>
+        </div>
+
+        ${savedUsd > 0.005 ? `
+          <div class="savings-strip">
+            <div>
+              <span style="color:var(--tt-fg-muted);text-decoration:line-through" class="num">${money(listTotal)} list</span>
+              <strong style="margin-left:8px;color:var(--tt-lowtide)">Save ${money(savedUsd)} (${savedPct}%)</strong>
+            </div>
+            <span class="badge badge-dusk">TIDE SAVINGS</span>
+          </div>
+        ` : `<div style="height:12px"></div>`}
+
+        <div class="lane-switch" style="margin-bottom:16px">
+          <button type="button" class="lane-btn standard ${dr.lane === "standard" ? "active" : ""}" data-quote-lane="standard">
+            <strong>Standard</strong>
+            <span>Immediate start</span>
+          </button>
+          <button type="button" class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-quote-lane="lowtide">
+            <strong>Low Tide ${q.lowtide_usd ? `<span class="num" style="color:var(--tt-lowtide)">${money(q.lowtide_usd)}</span>` : ""}</strong>
+            <span>Slower · deeper discount</span>
+          </button>
+        </div>
+
+        ${overCap ? `
+          <div style="margin-bottom:16px;padding:12px 14px;border-radius:14px;background:var(--tt-danger-soft);border:1px solid color-mix(in oklch, var(--tt-danger) 36%, transparent)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.84rem;color:var(--tt-danger)">
+              <span>Above your $${cap} budget cap</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-raise-cap">Raise cap to $${Math.ceil(total + 5)}</button>
+            </div>
+          </div>
+        ` : `
+          <div style="margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem">
+              <span style="color:var(--tt-fg-muted)">Within your budget cap</span>
+              <span class="num" style="color:var(--tt-success)">${money(total)} / ${money(cap)}</span>
+            </div>
+            <div class="budget-bar"><div class="budget-fill" style="width:${pctCap}%"></div></div>
+          </div>
+        `}
+
+        <button type="button" class="btn ${dr.tier === "max" ? "btn-dusk" : "btn-primary"} btn-lg btn-block" id="btn-launch" ${state.submitting ? "disabled" : ""}>
+          ${state.submitting ? "Starting production…" : esc(t("approveLaunch"))}
+        </button>
+        <div style="display:flex;justify-content:space-between;margin-top:12px">
+          <button type="button" class="btn btn-ghost btn-sm" data-go-local="tier">${esc(t("back"))}</button>
+          <span style="font-size:0.76rem;color:var(--tt-fg-subtle);align-self:center">Agent starts immediately</span>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ============================================================================
+   ACT 4: SERENE LIVE PRODUCTION + COLLAPSED TECHNICAL MISSION CONTROL
+   ============================================================================ */
+function renderProduction() {
+  const d = state.data;
+  const phases = d.phases || [];
+  const doneCount = phases.filter(p => p.status === "done" || p.status === "skipped").length;
+  const activePhase = phases.find(p => p.status === "needs_input" || p.status === "active");
+  const pct = Math.min(100, Math.round(((doneCount + (activePhase ? (activePhase.progress || 25) / 100 : 0)) / Math.max(1, phases.length)) * 100));
+  const circ = 2 * Math.PI * 40;
+  const dashOff = circ * (1 - pct / 100);
+  const spend = d.spend || {};
+  const spec = d.latest_spec || {};
+  const shots = spec.shots || [];
+  const jobs = d.jobs || [];
+  const mediaAssets = (d.assets || []).filter(a => ["keyframes", "clips", "assets", "qa"].includes(a.folder) && ["image", "video"].includes(a.media_type));
+  const audioAssets = (d.assets || []).filter(a => a.folder === "audio" && a.media_type === "audio");
+  const cp = d.checkpoint && !d.checkpoint.resolved ? d.checkpoint : null;
+
+  // Group 10 technical phases into 5 calm human milestones
+  const groupStatus = (ids) => {
+    const sub = phases.filter(p => ids.includes(p.id));
+    if (sub.some(p => p.status === "needs_input")) return "needs_input";
+    if (sub.some(p => p.status === "active")) return "active";
+    if (sub.length && sub.every(p => p.status === "done" || p.status === "skipped")) return "done";
+    return "pending";
+  };
+  const milestones = [
+    { label: "Plan & References", status: groupStatus([0, 1, 2, 5]) },
+    { label: "Visual Frames", status: groupStatus([6]) },
+    { label: "Video Motion", status: groupStatus([7]) },
+    { label: "Voice, Music & Edit", status: groupStatus([8, 9]) },
+    { label: "Quality & Delivery", status: groupStatus([10, 11]) },
+  ];
+
+  return `
+  <section class="stage">
+    <div class="stage-header">
+      <div>
+        <div class="eyebrow">${esc(t("prodEyebrow"))}</div>
+        <h1><span class="text-tide">${esc(d.headline || t("prodTitle"))}</span></h1>
+        <p>${esc(d.detail || "Your coding agent is directing the production live. Sit back — we'll alert you only if a creative pick is needed.")}</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="badge badge-muted num" id="elapsed-clock">00:00</span>
+        ${(d.premiere && d.premiere.master) ? `<button type="button" class="btn btn-primary btn-sm" data-go-local="premiere">Watch Premiere →</button>` : ""}
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-open-folder-prod">📂 Folder</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-prod">Close Studio</button>
+      </div>
+    </div>
+
+    ${cp ? renderCheckpointDrawer(cp, shots) : ""}
+
+    <div class="card mission-hero">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 96 96">
+          <circle cx="48" cy="48" r="40" fill="none" stroke="var(--tt-line)" stroke-width="6"/>
+          <circle cx="48" cy="48" r="40" fill="none" stroke="url(#prog-grad)" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOff.toFixed(1)}" style="transition:stroke-dashoffset 600ms var(--ease-out)"/>
+          <defs><linearGradient id="prog-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--tt-lagoon-300)"/><stop offset="100%" stop-color="var(--tt-success)"/></linearGradient></defs>
+        </svg>
+        <div class="ring-pct">${pct}%</div>
+      </div>
+
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="badge ${cp ? "badge-dusk" : "badge-lagoon"}">${cp ? "⏸ YOUR REVIEW" : "● CREATING LIVE"}</span>
+          ${activePhase ? `<span class="num" style="font-size:0.8rem;color:var(--tt-fg-muted)">${esc(state.lang === "es" ? activePhase.es : activePhase.title)}</span>` : ""}
+        </div>
+        <div style="font-size:1.2rem;font-weight:660;letter-spacing:-0.02em">${esc((d.project && d.project.name) || "Studio Project")}</div>
+        <div style="font-size:0.85rem;color:var(--tt-fg-muted);margin-top:3px">
+          ${esc((d.project && d.project.models_tier || "pro").toUpperCase())} tier · ${esc((d.project && d.project.canvas) || "16:9")} · ${mediaAssets.length} visuals · ${audioAssets.length} audio stems
+        </div>
+      </div>
+
+      <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end">
+        <div style="text-align:right">
+          <div class="eyebrow" style="color:var(--tt-fg-subtle)">SPENT</div>
+          <div class="num" style="font-size:1.55rem;font-weight:700">${money(spend.spent_usd || 0)}</div>
+          <div class="num" style="font-size:0.76rem;color:var(--tt-fg-subtle)">Cap ${money(spend.budget_usd || 50)}</div>
+        </div>
+        ${spend.saved_usd > 0 ? `
+          <div style="text-align:right;padding-left:16px;border-left:1px solid var(--tt-line)">
+            <div class="eyebrow" style="color:var(--tt-lowtide)">TIDE SAVED</div>
+            <div class="num text-dusk" style="font-size:1.55rem;font-weight:700">${money(spend.saved_usd)}</div>
+            <div class="num" style="font-size:0.76rem;color:var(--tt-lowtide)">−${spend.saved_pct}%</div>
+          </div>
+        ` : ""}
+      </div>
+    </div>
+
+    <!-- Calm 5-Milestone Strip -->
+    <div class="milestone-strip">
+      ${milestones.map((m, i) => `
+        <div class="milestone ${m.status}">
+          <div>
+            <div class="num" style="font-size:0.7rem;color:var(--tt-fg-subtle)">0${i + 1}</div>
+            <strong style="font-size:0.88rem">${m.label}</strong>
+          </div>
+          <span class="badge ${m.status === "done" ? "badge-mint" : m.status === "active" ? "badge-lagoon" : m.status === "needs_input" ? "badge-dusk" : "badge-muted"}">
+            ${m.status === "done" ? "✓" : m.status === "active" ? "LIVE" : m.status === "needs_input" ? "PICK" : "WAIT"}
+          </span>
+        </div>
+      `).join("")}
+    </div>
+
+    <!-- Collapsed-by-default Detailed Technical Production Console -->
+    <div class="adv-box ${state.openAdvProd ? "open" : ""}">
+      <button type="button" class="adv-trigger" id="toggle-adv-prod" aria-expanded="${state.openAdvProd}">
+        <div class="adv-trigger-left">
+          <span class="adv-icon">🎬</span>
+          <div>
+            <strong style="font-size:0.94rem">Inspect Live Shots, Media Gallery, Audio &amp; Director Feed</strong>
+            <div class="adv-summary">${shots.length} shots · ${mediaAssets.length} visuals · ${jobs.length} queue jobs · ${(d.activity || []).length} events</div>
+          </div>
+        </div>
+        <span class="adv-chev">${state.openAdvProd ? "Hide" : "Open Console"} ${CHEV_SVG}</span>
+      </button>
+      ${state.openAdvProd ? `
+        <div class="adv-body">
+          <div style="margin-top:14px">
+            <div class="phase-rail">
+              ${phases.map(p => `
+                <div class="phase-tile ${esc(p.status)}">
+                  <div class="phase-head">
+                    <span class="num" style="font-size:0.72rem;color:var(--tt-fg-subtle)">P${p.id}</span>
+                    <span class="badge ${p.status === "done" ? "badge-mint" : p.status === "active" ? "badge-lagoon" : p.status === "needs_input" ? "badge-dusk" : "badge-muted"}">
+                      ${p.status === "done" ? "✓" : p.status === "active" ? "LIVE" : p.status === "needs_input" ? "REVIEW" : p.status.toUpperCase()}
+                    </span>
+                  </div>
+                  <div class="phase-title">${esc(state.lang === "es" ? p.es : p.title)}</div>
+                  ${p.detail ? `<div class="phase-detail">${esc(p.detail)}</div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+              <div class="tabs">
+                <button class="tab-btn ${state.prodTab === "shots" ? "active" : ""}" data-ptab="shots">Shots (${shots.length})</button>
+                <button class="tab-btn ${state.prodTab === "media" ? "active" : ""}" data-ptab="media">Visuals (${mediaAssets.length})</button>
+                <button class="tab-btn ${state.prodTab === "audio" ? "active" : ""}" data-ptab="audio">Audio &amp; Queue (${jobs.length + audioAssets.length})</button>
+                <button class="tab-btn ${state.prodTab === "feed" ? "active" : ""}" data-ptab="feed">Feed (${(d.activity || []).length})</button>
+              </div>
+              <div class="eq-bars"><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span></div>
+            </div>
+
+            ${state.prodTab === "shots" ? renderProdShots(shots) : ""}
+            ${state.prodTab === "media" ? renderProdMedia(mediaAssets) : ""}
+            ${state.prodTab === "audio" ? renderProdAudioQueue(jobs, audioAssets) : ""}
+            ${state.prodTab === "feed" ? renderProdFeed(d.activity || []) : ""}
+          </div>
+        </div>
+      ` : ""}
+    </div>
+  </section>`;
+}
+
+function renderCheckpointDrawer(cp, shots) {
+  const isVisualPick = cp.type === "keyframe_select" || cp.type === "take_select";
+  const targetIds = Array.isArray(cp.shots) && cp.shots.length ? cp.shots : shots.map(s => s.id);
+  const pickShots = shots.filter(s => targetIds.includes(s.id));
+  return `
+  <div class="card checkpoint-drawer">
+    <div class="card-title">
+      <span>⏸ ${esc(cp.title || "Your Quick Approval Needed")}</span>
+      <span class="badge badge-dusk">${esc((cp.type || "review").toUpperCase())}</span>
+    </div>
+    <p style="margin:0 0 14px;color:var(--tt-fg-muted);font-size:0.92rem">${esc(cp.prompt || "Pick your favorite option below and click Confirm to continue.")}</p>
+    ${isVisualPick && pickShots.length ? pickShots.map(s => {
+      const cands = cp.type === "take_select" ? (s.video_candidates || []) : (s.keyframe_candidates || []);
+      if (!cands.length) return "";
+      return `<div style="margin-bottom:14px">
+        <div class="eyebrow" style="margin-bottom:6px">SHOT ${esc(s.id)} · ${esc(s.purpose || "")}</div>
+        <div class="pick-grid">
+          ${cands.map((rel, idx) => {
+            const picked = state.checkpointPicks[s.id] === (idx + 1);
+            return `<div class="pick-card ${picked ? "picked" : ""}" data-cp-shot="${esc(s.id)}" data-cp-idx="${idx + 1}">
+              ${cp.type === "take_select" ? `<video src="${esc(fileUrl(rel))}" muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()"></video>` : `<img src="${esc(fileUrl(rel))}" alt="">`}
+              <div class="pick-cap"><strong class="num">Option #${idx + 1}</strong><span class="badge ${picked ? "badge-lagoon" : "badge-muted"}">${picked ? "SELECTED" : "PICK"}</span></div>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("") : ""}
+    <div class="field"><input class="input" id="cp-note" value="${esc(state.checkpointNote)}" placeholder="Optional note for your director agent…"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="btn btn-dusk" id="btn-cp-approve">✓ Confirm &amp; Continue →</button>
+      <button type="button" class="btn btn-ghost" id="btn-cp-revise">Request Changes</button>
+    </div>
+  </div>`;
+}
+
+function renderProdShots(shots) {
+  if (!shots.length) return `<div style="padding:28px;text-align:center;color:var(--tt-fg-muted)">Shots will appear here as soon as the storyboard is generated.</div>`;
+  return `<div class="shot-grid">${shots.map(s => {
+    const vid = s.video_selected || s.clip || (s.video_candidates && s.video_candidates[0]);
+    const img = s.keyframe_selected || s.image || (s.keyframe_candidates && s.keyframe_candidates[0]);
+    return `<div class="shot-card">
+      <div class="shot-media" ${vid || img ? `data-preview-path="${esc(vid || img)}" data-preview-type="${vid ? "video" : "image"}" data-preview-title="Shot ${esc(s.id)}"` : ""}>
+        ${vid ? `<video src="${esc(fileUrl(vid))}" muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()"></video>` : img ? `<img src="${esc(fileUrl(img))}" alt="">` : `<span style="font-size:0.82rem;color:var(--tt-fg-subtle)">Rendering…</span>`}
+      </div>
+      <div class="shot-body">
+        <div style="display:flex;justify-content:space-between;align-items:center"><strong class="num">${esc(s.id)} · ${esc(s.purpose || "shot")}</strong><span class="badge ${s.modality === "generative" ? "badge-lagoon" : "badge-mint"}">${s.modality === "generative" ? "AI CINEMA" : "$0 REAL"}</span></div>
+        <div style="font-size:0.8rem;color:var(--tt-fg-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(s.video_prompt || s.keyframe_prompt || "Animated capture")}</div>
+      </div>
+    </div>`;
+  }).join("")}</div>`;
+}
+function renderProdMedia(items) {
+  if (!items.length) return `<div style="padding:28px;text-align:center;color:var(--tt-fg-muted)">Keyframes &amp; clips will stream in here as they render.</div>`;
+  return `<div class="pick-grid">${items.map(a => `
+    <div class="pick-card" data-preview-path="${esc(a.rel_path)}" data-preview-type="${esc(a.media_type)}" data-preview-title="${esc(a.title)}">
+      ${a.media_type === "video" ? `<video src="${esc(fileUrl(a.rel_path))}" muted playsinline onmouseover="this.play()" onmouseout="this.pause()"></video>` : `<img src="${esc(fileUrl(a.rel_path))}" alt="" loading="lazy">`}
+      <div class="pick-cap"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</span><span class="badge badge-muted">${esc(a.badge)}</span></div>
+    </div>`).join("")}</div>`;
+}
+function renderProdAudioQueue(jobs, audioAssets) {
+  return `<div style="display:flex;flex-direction:column;gap:14px">
+    ${audioAssets.length ? `<div class="grid-2">${audioAssets.map(a => `<div style="padding:12px 14px;border-radius:14px;background:var(--tt-surface-sunken);border:1px solid var(--tt-line)"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><strong style="font-size:0.86rem">${esc(a.title)}</strong><span class="badge badge-lagoon">${esc(a.badge)}</span></div><audio controls src="${esc(fileUrl(a.rel_path))}" style="width:100%;height:34px"></audio></div>`).join("")}</div>` : ""}
+    ${jobs.length ? `<table class="quote-table"><thead><tr><th>Job</th><th>Model</th><th>Status</th><th class="r">Quote</th></tr></thead><tbody>${jobs.map(j => `<tr><td class="num">${esc(j.shot || j.id || j.kind)}</td><td class="num" style="font-size:0.78rem;color:var(--tt-fg-muted)">${esc(j.model)}</td><td><span class="badge ${j.status === "completed" ? "badge-mint" : "badge-lagoon"}">${esc(j.status)}</span></td><td class="num r">${j.quote_usd != null ? money(j.quote_usd) : "—"}</td></tr>`).join("")}</tbody></table>` : (!audioAssets.length ? `<div style="padding:24px;text-align:center;color:var(--tt-fg-muted)">Queued jobs &amp; audio stems will appear here.</div>` : "")}
+  </div>`;
+}
+function renderProdFeed(activity) {
+  const list = [...activity].reverse();
+  if (!list.length) return `<div style="padding:24px;text-align:center;color:var(--tt-fg-muted)">Waiting for studio events…</div>`;
+  return `<div class="feed">${list.map(ev => `<div class="feed-item"><span class="feed-ts">${esc((ev.ts || "").slice(11, 19))}</span><div><strong>${esc(ev.title)}</strong>${ev.detail ? `<div style="font-size:0.8rem;color:var(--tt-fg-muted)">${esc(ev.detail)}</div>` : ""}</div></div>`).join("")}</div>`;
+}
+
+/* ============================================================================
+   ACT 5: GRAND CINEMA PREMIERE & CURATED DELIVERABLES VAULT
+   ============================================================================ */
+function renderAssetCard(a) {
+  return `
+  <article class="asset-card ${a.is_primary ? "primary" : ""}">
+    <div class="asset-preview" data-preview-path="${esc(a.rel_path)}" data-preview-type="${esc(a.media_type)}" data-preview-title="${esc(a.title)}">
+      ${a.media_type === "image"
+        ? `<img src="${esc(fileUrl(a.rel_path))}" alt="${esc(a.title)}" loading="lazy">`
+        : a.media_type === "video"
+          ? `<video src="${esc(fileUrl(a.rel_path))}" muted playsinline onmouseover="this.play()" onmouseout="this.pause()"></video><span class="play-pill">▶ Video</span>`
+          : `<div style="text-align:center"><div style="font-size:30px;margin-bottom:4px">${a.media_type === "audio" ? "🎵" : a.media_type === "markdown" ? "📝" : a.media_type === "json" ? "🧬" : "📄"}</div><span class="badge badge-muted">${esc(a.media_type.toUpperCase())}</span></div>`}
+    </div>
+    <div class="asset-body">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <h3>${esc(a.title)}</h3>
+        <span class="badge ${a.is_primary ? "badge-lagoon" : a.category === "qa" ? "badge-mint" : "badge-muted"}">${esc(a.badge)}</span>
+      </div>
+      <p class="asset-desc">${esc(a.description)}</p>
+      <div class="asset-meta">${esc(a.rel_path)} · ${esc(a.size_human)}</div>
+      <div class="asset-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-preview-path="${esc(a.rel_path)}" data-preview-type="${esc(a.media_type)}" data-preview-title="${esc(a.title)}">Preview</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-reveal-path="${esc(a.rel_path)}">Reveal ↗</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderPremiere() {
+  const d = state.data;
+  const prem = d.premiere || {};
+  const spend = d.spend || {};
+  const assets = d.assets || [];
+  const folders = d.folders || [];
+  const renderMeta = prem.render || {};
+  const canvas = (d.latest_spec && d.latest_spec.canvas) || (d.project && d.project.canvas) || "16:9";
+  const isVertical = String(canvas).startsWith("9:");
+
+  const mediaSlots = [
+    prem.master && { id: "master", label: "Master Video", item: prem.master },
+    prem.nomusic && { id: "nomusic", label: "No-Music Cut", item: prem.nomusic },
+    prem.cover && { id: "cover", label: "Cover", item: prem.cover },
+    prem.grid_cover && { id: "grid", label: "3:4 Grid", item: prem.grid_cover },
+    ...(prem.qa_sheets || []).slice(0, 2).map((q, i) => {
+      const stem = q.name.replace(/\.[^.]+$/, "");
+      return { id: "qa" + i, label: q.name.includes("safe") ? `Safe-Zone (${stem.split("_")[0]})` : `QA (${stem.replace(/_frames.*/, "")})`, item: q };
+    }),
+  ].filter(Boolean);
+  const activeSlot = mediaSlots.find(s => s.id === state.premiereMedia) || mediaSlots[0] || null;
+
+  // Curated hero deliverables shown cleanly first (Master, Cover, Subtitles, Publishing Kits)
+  const primaryAssets = assets.filter(a => a.is_primary).slice(0, 6);
+  const heroAssets = primaryAssets.length ? primaryAssets : assets.slice(0, 6);
+
+  const filtered = assets.filter(a => {
+    if (state.vaultFilter !== "all" && a.category !== state.vaultFilter) return false;
+    if (state.vaultQuery) {
+      const q = state.vaultQuery.toLowerCase();
+      return (a.title + " " + a.description + " " + a.rel_path + " " + a.badge).toLowerCase().includes(q);
+    }
+    return true;
+  });
+  const catCounts = {};
+  assets.forEach(a => { catCounts[a.category] = (catCounts[a.category] || 0) + 1; });
+
+  return `
+  <section class="stage">
+    <div class="stage-header">
+      <div>
+        <div class="eyebrow" style="color:var(--tt-success)">✦ ${esc(t("premEyebrow"))}</div>
+        <h1><span class="text-tide">${esc((d.project && d.project.name) || t("premTitle"))}</span></h1>
+        <p>${esc(d.summary || t("premSub"))}</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" id="btn-open-folder-top">📂 ${d.folder_opened ? esc(t("folderOpened")) : esc(t("openFolder"))}</button>
+        <button type="button" class="btn btn-dusk" id="btn-close-studio-top">✓ ${esc(t("closeReturn"))}</button>
+      </div>
+    </div>
+
+    <!-- 1. Cinema Screening Room + Production Receipt -->
+    <div class="premiere-stage">
+      <div class="theater">
+        <div class="theater-viewport ${isVertical && activeSlot && activeSlot.item.media_type === "video" ? "vertical" : ""}">
+          ${activeSlot
+            ? (activeSlot.item.media_type === "video"
+                ? `<video controls playsinline preload="metadata" src="${esc(fileUrl(activeSlot.item.rel_path))}"></video>`
+                : `<img src="${esc(fileUrl(activeSlot.item.rel_path))}" alt="${esc(activeSlot.item.title)}">`)
+            : `<div style="padding:48px;text-align:center;color:var(--tt-fg-muted)">No master video rendered yet.</div>`}
+        </div>
+        <div class="theater-switcher">
+          <div class="chips">
+            ${mediaSlots.map(s => `<button type="button" class="chip ${activeSlot && activeSlot.id === s.id ? "selected" : ""}" data-pmedia="${esc(s.id)}">${esc(s.label)}</button>`).join("")}
+          </div>
+          ${activeSlot ? `<button type="button" class="btn btn-ghost btn-sm" data-reveal-path="${esc(activeSlot.item.rel_path)}">Reveal File ↗</button>` : ""}
+        </div>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;gap:14px">
+        <div class="card-title" style="margin:0">
+          <span>Production Receipt</span>
+          <span class="badge badge-mint">✓ READY</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="metric-ctrl">
+            <div class="m-head"><span>Total Spent</span></div>
+            <div class="num" style="font-size:1.55rem;font-weight:700">${money(spend.spent_usd || 0)}</div>
+          </div>
+          <div class="metric-ctrl" style="background:var(--tt-lowtide-soft);border-color:color-mix(in oklch, var(--tt-lowtide) 30%, transparent)">
+            <div class="m-head"><span style="color:var(--tt-lowtide)">Tide Saved</span></div>
+            <div class="num text-dusk" style="font-size:1.55rem;font-weight:700">${spend.saved_usd > 0 ? money(spend.saved_usd) : "—"}</div>
+          </div>
+        </div>
+        <ul class="tier-models">
+          <li><span class="tm-k">Canvas</span><span class="tm-v num">${esc(canvas)} · ${renderMeta.width ? `${renderMeta.width}×${renderMeta.height}` : "1080p"}</span></li>
+          <li><span class="tm-k">Loudness</span><span class="tm-v num">${renderMeta.loudness && renderMeta.loudness.integrated ? renderMeta.loudness.integrated + " LUFS" : "−14 LUFS Master"}</span></li>
+          <li><span class="tm-k">Tier</span><span class="tm-v">${esc((d.project && d.project.models_tier || "pro").toUpperCase())}</span></li>
+          <li><span class="tm-k">Deliverables</span><span class="tm-v num">${assets.length} files saved locally</span></li>
+        </ul>
+        <div style="padding-top:10px;border-top:1px solid var(--tt-line);display:flex;flex-direction:column;gap:9px">
+          <button type="button" class="btn btn-primary btn-block" id="btn-open-folder-side">📂 ${d.folder_opened ? esc(t("folderOpened")) : esc(t("openFolder"))}</button>
+          <button type="button" class="btn btn-dusk btn-block" id="btn-close-studio-side">✓ ${esc(t("closeReturn"))}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Output Folder Hero Bar -->
+    <div class="vault-hero-bar">
+      <div style="min-width:0">
+        <div class="eyebrow">YOUR OUTPUT FOLDER</div>
+        <div style="font-size:1.1rem;font-weight:660;margin-top:3px">All produced videos, thumbnails, subtitles, and upload copy live right here</div>
+        <span class="vault-path">${esc(d.project_dir || "")}</span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-dir">Copy Path</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-open-folder-mid">📂 Open Folder</button>
+      </div>
+    </div>
+
+    <!-- 3. Curated Key Deliverables (Clean, Human Explanations) -->
+    <div style="margin-bottom:22px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:12px;flex-wrap:wrap">
+        <div>
+          <div class="eyebrow">KEY DELIVERABLES</div>
+          <h2 style="margin:4px 0 0;font-size:1.35rem;letter-spacing:-0.025em">What you need to publish or share</h2>
+        </div>
+      </div>
+      <div class="asset-grid">${heroAssets.map(renderAssetCard).join("")}</div>
+    </div>
+
+    <!-- 4. Collapsed-by-default Full Studio Vault & Folder Map -->
+    <div class="adv-box ${state.openAllVault ? "open" : ""}">
+      <button type="button" class="adv-trigger" id="toggle-all-vault" aria-expanded="${state.openAllVault}">
+        <div class="adv-trigger-left">
+          <span class="adv-icon">📂</span>
+          <div>
+            <strong style="font-size:0.95rem">Explore All Studio Files &amp; Folder Map (${assets.length} files across ${folders.filter(f => f.count > 0).length} folders)</strong>
+            <div class="adv-summary">Inspect every raw keyframe, clip take, audio stem, QA check, spec, and cost ledger</div>
+          </div>
+        </div>
+        <span class="adv-chev">${state.openAllVault ? "Hide" : "Browse All Files"} ${CHEV_SVG}</span>
+      </button>
+      ${state.openAllVault ? `
+        <div class="adv-body">
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+              <div class="chips">
+                ${[
+                  ["all", t("allAssets"), assets.length],
+                  ["deliverables", t("deliverables"), catCounts.deliverables || 0],
+                  ["publishing", t("publishing"), catCounts.publishing || 0],
+                  ["audio", t("audio"), catCounts.audio || 0],
+                  ["visuals", t("visuals"), catCounts.visuals || 0],
+                  ["grounding", t("grounding"), catCounts.grounding || 0],
+                  ["qa", t("qa"), catCounts.qa || 0],
+                  ["planning", t("planning"), catCounts.planning || 0],
+                ].filter(([, , n], i) => i === 0 || n > 0).map(([k, lbl, n]) => `
+                  <button type="button" class="chip ${state.vaultFilter === k ? "selected" : ""}" data-vfilter="${k}">${esc(lbl)} <span class="num" style="opacity:0.75">${n}</span></button>
+                `).join("")}
+              </div>
+              <input class="input" id="vault-search" style="max-width:260px;min-height:38px;padding:7px 13px;font-size:0.84rem" placeholder="Filter files…" value="${esc(state.vaultQuery)}">
+            </div>
+
+            <div class="asset-grid" style="margin-bottom:24px">${filtered.map(renderAssetCard).join("")}</div>
+
+            <div class="eyebrow" style="margin-bottom:10px">FOLDER MAP — CLICK ANY FOLDER TO OPEN</div>
+            <div class="folder-grid">
+              ${folders.filter(f => f.exists).map(f => `
+                <div class="folder-card" data-open-sub="${esc(f.name)}">
+                  <div class="f-top">
+                    <span class="f-name">${esc(f.name)}/</span>
+                    <span class="badge ${f.count > 0 ? "badge-lagoon" : "badge-muted"} num">${f.count} file${f.count === 1 ? "" : "s"}</span>
+                  </div>
+                  <strong style="font-size:0.86rem">${esc(state.lang === "es" ? f.title_es : f.title)}</strong>
+                  <p>${esc(f.description)}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      ` : ""}
+    </div>
+  </section>`;
+}
+
+/* ============================================================================
+   STICKY FOOTER ACTION BAR (ACTS 1 & 2)
+   ============================================================================ */
+function renderStickyBar() {
+  const bar = document.getElementById("sticky-bar");
+  if (!["brief", "tier"].includes(state.viewStep)) { bar.classList.add("hidden"); return; }
+  bar.classList.remove("hidden");
+  const dr = state.draft;
+  const q = state.liveQuote || {};
+  const est = q.total_usd != null ? money(q.total_usd) : "Live Quote";
+  bar.innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div>
+        <div class="eyebrow" style="color:var(--tt-fg-subtle)">YOUR SETUP</div>
+        <div style="font-size:0.88rem;font-weight:600">
+          <span style="color:var(--tt-accent)">${esc(dr.tier.toUpperCase())}</span> · ${esc(dr.canvas)} · ${esc(dr.lane === "lowtide" ? "Low Tide" : "Standard")}
+        </div>
+      </div>
+      <div class="num" style="padding:6px 12px;border-radius:12px;background:var(--tt-surface-sunken);border:1px solid var(--tt-line);font-size:0.96rem;font-weight:700">
+        ${state.repricing ? "Pricing…" : est}
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      ${state.viewStep === "tier" ? `<button type="button" class="btn btn-ghost" id="sb-back">${esc(t("back"))}</button>` : ""}
+      <button type="button" class="btn ${dr.tier === "max" && state.viewStep === "tier" ? "btn-dusk" : "btn-primary"}" id="sb-next">
+        ${state.viewStep === "brief" ? esc(t("nextTier")) : esc(t("nextQuote"))}
+      </button>
+    </div>
+  `;
+  const back = document.getElementById("sb-back");
+  if (back) back.onclick = () => goStep("brief");
+  document.getElementById("sb-next").onclick = () => goStep(state.viewStep === "brief" ? "tier" : "quote");
+}
+
+/* ============================================================================
+   LIGHTBOX, FOLDER OPENER & CLOSE HANDOFF
+   ============================================================================ */
+async function openPreview(rel, mediaType, title) {
+  const bd = document.getElementById("modal-backdrop");
+  const body = document.getElementById("modal-body");
+  const copyBtn = document.getElementById("modal-copy");
+  const revBtn = document.getElementById("modal-reveal");
+  document.getElementById("modal-title").textContent = title || rel;
+  document.getElementById("modal-sub").textContent = rel;
+  copyBtn.classList.add("hidden");
+  revBtn.classList.toggle("hidden", !BOOT.live);
+  revBtn.onclick = () => revealPath(rel, true);
+  bd.classList.remove("hidden");
+  const url = fileUrl(rel);
+  if (mediaType === "video") body.innerHTML = `<video controls autoplay playsinline src="${esc(url)}"></video>`;
+  else if (mediaType === "image") body.innerHTML = `<img src="${esc(url)}" alt="${esc(title)}">`;
+  else if (mediaType === "audio") body.innerHTML = `<div style="padding:36px 16px;text-align:center"><div style="font-size:44px;margin-bottom:14px">🎵</div><audio controls autoplay src="${esc(url)}" style="width:min(540px,100%)"></audio></div>`;
+  else {
+    body.innerHTML = `<div style="padding:20px;color:var(--tt-fg-muted)">Loading…</div>`;
+    try {
+      const resp = await fetch(url);
+      const txt = await resp.text();
+      body.innerHTML = `<pre>${esc(txt.slice(0, 60000))}</pre>`;
+      copyBtn.classList.remove("hidden");
+      copyBtn.onclick = () => { navigator.clipboard.writeText(txt); toast("Copied to clipboard ✓"); };
+    } catch (e) {
+      body.innerHTML = `<div style="color:var(--tt-fg-muted)">Preview unavailable (${esc(String(e))}).</div>`;
+    }
+  }
+}
+function closeModal() { document.getElementById("modal-backdrop").classList.add("hidden"); document.getElementById("modal-body").innerHTML = ""; }
+async function revealPath(rel, reveal = true) {
+  const res = await apiPost("/studio/open-folder", { path: rel || "", reveal });
+  if (res && res.ok) toast(res.message + " ✓");
+  else if (res) toast("Folder path: " + (res.path || state.data.project_dir));
+}
+async function closeStudioAndReturn() {
+  const res = await apiPost("/studio/close", { source: "button" });
+  showClosedCurtain(res && res.premiere_html);
+  setTimeout(() => { try { window.close(); } catch (_) {} }, 900);
+}
+function showClosedCurtain(premiereHtml) {
+  document.getElementById("closed-curtain").classList.remove("hidden");
+  if (premiereHtml) document.getElementById("closed-extra").textContent = "Offline Premiere Archive saved: " + premiereHtml;
+  if (state.sse) { try { state.sse.close(); } catch (_) {} }
+}
+
+/* ============================================================================
+   MAIN RENDER & EVENT BINDING
+   ============================================================================ */
+function render() {
+  initDraftFromState(state.data);
+  updateTopChrome();
+  const app = document.getElementById("app");
+  const stepChanged = state.lastRenderedStep !== state.viewStep;
+  state.lastRenderedStep = state.viewStep;
+  if (state.viewStep === "brief") app.innerHTML = renderBrief();
+  else if (state.viewStep === "tier") app.innerHTML = renderTier();
+  else if (state.viewStep === "quote") app.innerHTML = renderQuote();
+  else if (state.viewStep === "production") app.innerHTML = renderProduction();
+  else app.innerHTML = renderPremiere();
+  if (stepChanged) { const sec = app.querySelector(".stage"); if (sec) sec.classList.add("stage-enter"); }
+  renderStickyBar();
+  bindEvents();
+}
+
+function bindEvents() {
+  const dr = state.draft;
+  const app = document.getElementById("app");
+  app.querySelectorAll(".card, .tier-card, .asset-card").forEach(el => {
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      el.style.setProperty("--my", (e.clientY - r.top) + "px");
+    });
+  });
+
+  // Progressive disclosure toggles
+  const tBrief = document.getElementById("toggle-adv-brief");
+  if (tBrief) tBrief.onclick = () => { state.openAdvBrief = !state.openAdvBrief; render(); };
+  const tModels = document.getElementById("toggle-adv-models");
+  if (tModels) tModels.onclick = () => { state.openAdvModels = !state.openAdvModels; render(); };
+  const tReceipt = document.getElementById("toggle-adv-receipt");
+  if (tReceipt) tReceipt.onclick = () => { state.openAdvReceipt = !state.openAdvReceipt; render(); };
+  const tProd = document.getElementById("toggle-adv-prod");
+  if (tProd) tProd.onclick = () => { state.openAdvProd = !state.openAdvProd; render(); };
+  const tVault = document.getElementById("toggle-all-vault");
+  if (tVault) tVault.onclick = () => { state.openAllVault = !state.openAllVault; render(); };
+
+  // Brief inputs
+  const ft = document.getElementById("f-title"); if (ft) ft.oninput = () => { dr.title = ft.value; };
+  const fn = document.getElementById("f-notes"); if (fn) fn.oninput = () => { dr.creative_notes = fn.value; };
+  const fb = document.getElementById("f-budget"); if (fb) fb.onchange = () => { dr.budget_usd = Math.max(1, Number(fb.value || 50)); refreshQuote(true); };
+
+  app.querySelectorAll("[data-canvas]").forEach(b => b.onclick = () => { dr.canvas = b.dataset.canvas; render(); });
+  app.querySelectorAll("[data-genre]").forEach(b => b.onclick = () => { dr.type = b.dataset.genre; render(); });
+  app.querySelectorAll("[data-plat]").forEach(b => b.onclick = () => {
+    const id = b.dataset.plat;
+    if (dr.platforms.includes(id)) { if (dr.platforms.length > 1) dr.platforms = dr.platforms.filter(x => x !== id); }
+    else dr.platforms.push(id);
+    render();
+  });
+  app.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
+    const pr = b.dataset.preset;
+    state.activePreset = pr;
+    if (pr === "capture") {
+      Object.assign(dr.plan, { shots: 0, takes: 1, keyframes: 0, scenes: 0, vo_chars: 900, music_seconds: 60, sfx: 3 });
+      dr.type = "guide"; dr.voiceover_enabled = true; dr.music_enabled = true;
+    } else if (pr === "hybrid") {
+      Object.assign(dr.plan, { shots: 3, takes: 2, clip_seconds: 5, keyframes: 3, scenes: 3, vo_chars: 260, music_seconds: 25, sfx: 2 });
+      dr.voiceover_enabled = true; dr.music_enabled = true;
+    } else if (pr === "cinema") {
+      Object.assign(dr.plan, { shots: 6, takes: 2, clip_seconds: 6, keyframes: 3, scenes: 4, vo_chars: 420, music_seconds: 45, sfx: 5 });
+      dr.type = "story"; dr.voiceover_enabled = true; dr.music_enabled = true;
+    }
+    render(); refreshQuote(true);
+  });
+  app.querySelectorAll("[data-plan]").forEach(inp => {
+    inp.oninput = () => {
+      const k = inp.dataset.plan; dr.plan[k] = Number(inp.value);
+      if (k === "music_seconds") dr.music_enabled = dr.plan[k] > 0;
+      const out = document.getElementById("mv-" + k);
+      if (out) out.textContent = inp.value + (inp.dataset.unit || "");
+    };
+    inp.onchange = () => refreshQuote(true);
+  });
+  app.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
+    const k = b.dataset.toggle; dr[k] = !dr[k];
+    if (k === "music_enabled" && dr.music_enabled && dr.plan.music_seconds === 0) dr.plan.music_seconds = 25;
+    if (k === "music_enabled" && !dr.music_enabled) dr.plan.music_seconds = 0;
+    render(); refreshQuote(true);
+  });
+  app.querySelectorAll("[data-lane]").forEach(b => b.onclick = () => { dr.lane = b.dataset.lane; render(); refreshQuote(true); });
+  app.querySelectorAll("[data-ucat]").forEach(b => b.onclick = () => { state.uploadCat = b.dataset.ucat; render(); });
+
+  const dz = document.getElementById("ref-dropzone"), ri = document.getElementById("ref-input");
+  if (dz && ri) {
+    dz.onclick = () => ri.click();
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
+    dz.ondragleave = () => dz.classList.remove("dragover");
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("dragover"); handleUploadFiles(e.dataTransfer.files); };
+    ri.onchange = () => handleUploadFiles(ri.files);
+  }
+
+  // Tier & Advanced Models
+  app.querySelectorAll("[data-tier]").forEach(el => {
+    el.onclick = () => selectTier(el.dataset.tier);
+    el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectTier(el.dataset.tier); } };
+  });
+  app.querySelectorAll("[data-res]").forEach(b => b.onclick = () => { dr.resolution = b.dataset.res; dr.plan.resolution = b.dataset.res; render(); refreshQuote(true); });
+  app.querySelectorAll("[data-pick-job]").forEach(el => el.onclick = () => { dr.models[el.dataset.pickJob] = el.dataset.pickId; render(); refreshQuote(true); });
+  app.querySelectorAll("[data-model-job]").forEach(sel => sel.onchange = () => { dr.models[sel.dataset.modelJob] = sel.value; refreshQuote(true); });
+
+  // Quote actions
+  app.querySelectorAll("[data-quote-lane]").forEach(b => b.onclick = () => { dr.lane = b.dataset.quoteLane; refreshQuote(false); });
+  const brp = document.getElementById("btn-reprice"); if (brp) brp.onclick = () => refreshQuote(false, true);
+  const brc = document.getElementById("btn-raise-cap");
+  if (brc) brc.onclick = () => { dr.budget_usd = Math.ceil(Number((state.liveQuote && state.liveQuote.total_usd) || dr.budget_usd) + 5); refreshQuote(false); };
+  app.querySelectorAll("[data-go-local]").forEach(b => b.onclick = () => goStep(b.dataset.goLocal));
+
+  const launch = document.getElementById("btn-launch");
+  if (launch) launch.onclick = async () => {
+    state.submitting = true; render();
+    const res = await apiPost("/studio/select", {
+      title: dr.title, type: dr.type, canvas: dr.canvas, platforms: dr.platforms, languages: dr.languages,
+      budget_usd: dr.budget_usd, lane: dr.lane, tier: dr.tier, resolution: dr.resolution, models: dr.models,
+      plan: Object.assign({}, dr.plan, {
+        resolution: dr.resolution,
+        vo_chars: dr.voiceover_enabled ? Math.max(80, Number(dr.plan.vo_chars || 260)) : 0,
+        music_seconds: dr.music_enabled ? Math.max(10, Number(dr.plan.music_seconds || 25)) : 0,
+      }),
+      voiceover_enabled: dr.voiceover_enabled, music_enabled: dr.music_enabled, captions_enabled: dr.captions_enabled,
+      creative_notes: dr.creative_notes,
+    });
+    state.submitting = false;
+    if (res && res.ok) { state.viewStep = "production"; toast("Approved! Starting production…"); }
+    else toast("Could not submit selection — check Studio server.");
+    render();
+  };
+
+  // Production & Checkpoints
+  app.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => { state.prodTab = b.dataset.ptab; render(); });
+  app.querySelectorAll("[data-cp-shot]").forEach(el => el.onclick = () => { state.checkpointPicks[el.dataset.cpShot] = Number(el.dataset.cpIdx); render(); });
+  const cpNote = document.getElementById("cp-note"); if (cpNote) cpNote.oninput = () => { state.checkpointNote = cpNote.value; };
+  const cpOk = document.getElementById("btn-cp-approve");
+  if (cpOk) cpOk.onclick = async () => { await apiPost("/studio/checkpoint", { approved: true, picks: state.checkpointPicks, note: state.checkpointNote }); state.checkpointNote = ""; toast("Confirmed — resuming agent ✓"); };
+  const cpRev = document.getElementById("btn-cp-revise");
+  if (cpRev) cpRev.onclick = async () => { await apiPost("/studio/checkpoint", { approved: false, picks: state.checkpointPicks, note: state.checkpointNote || "Please revise." }); state.checkpointNote = ""; toast("Feedback sent ✓"); };
+
+  // Premiere & Vault
+  app.querySelectorAll("[data-pmedia]").forEach(b => b.onclick = () => { state.premiereMedia = b.dataset.pmedia; render(); });
+  app.querySelectorAll("[data-vfilter]").forEach(b => b.onclick = () => { state.vaultFilter = b.dataset.vfilter; render(); });
+  const vs = document.getElementById("vault-search");
+  if (vs) vs.oninput = () => { state.vaultQuery = vs.value; const pos = vs.selectionStart; render(); const nvs = document.getElementById("vault-search"); if (nvs) { nvs.focus(); nvs.setSelectionRange(pos, pos); } };
+  app.querySelectorAll("[data-preview-path]").forEach(el => el.onclick = () => openPreview(el.dataset.previewPath, el.dataset.previewType, el.dataset.previewTitle));
+  app.querySelectorAll("[data-reveal-path]").forEach(el => el.onclick = (e) => { e.stopPropagation(); revealPath(el.dataset.revealPath, true); });
+  app.querySelectorAll("[data-open-sub]").forEach(el => el.onclick = () => revealPath(el.dataset.openSub, false));
+
+  ["btn-open-folder-top", "btn-open-folder-side", "btn-open-folder-mid", "btn-open-folder-prod"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = () => revealPath("", false); });
+  ["btn-close-studio-top", "btn-close-studio-side", "btn-close-prod"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = closeStudioAndReturn; });
+  const cdir = document.getElementById("btn-copy-dir"); if (cdir) cdir.onclick = () => { navigator.clipboard.writeText(state.data.project_dir || ""); toast("Project path copied ✓"); };
+}
+
+async function handleUploadFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  for (const file of Array.from(fileList)) {
+    const b64 = await new Promise((resolve, reject) => {
+      const fr = new FileReader(); fr.onload = () => resolve(String(fr.result || "")); fr.onerror = reject; fr.readAsDataURL(file);
+    });
+    const res = await apiPost("/studio/upload", { category: state.uploadCat, filename: file.name, data_base64: b64 });
+    if (res && res.ok) toast("Uploaded " + file.name + " ✓");
+    else toast("Upload failed for " + file.name);
+  }
+}
+
+document.getElementById("lang-btn").onclick = () => { state.lang = state.lang === "en" ? "es" : "en"; render(); };
+document.getElementById("theme-btn").onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; localStorage.setItem("tt_studio_theme", state.theme); updateTopChrome(); };
+document.getElementById("modal-close").onclick = closeModal;
+document.getElementById("modal-backdrop").onclick = (e) => { if (e.target.id === "modal-backdrop") closeModal(); };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal();
+  if (state.viewStep === "tier" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+    if (e.key === "1") selectTier("essential");
+    if (e.key === "2") selectTier("pro");
+    if (e.key === "3") selectTier("max");
+  }
+});
+setInterval(() => {
+  const el = document.getElementById("elapsed-clock");
+  if (!el) return;
+  const sec = Math.max(0, Math.floor((Date.now() - state.startTs) / 1000));
+  el.textContent = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}, 1000);
+
+startTideCanvas();
+render();
+connectSSE();
+</script>
+</body>
+</html>

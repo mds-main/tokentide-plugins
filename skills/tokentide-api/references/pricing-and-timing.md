@@ -361,8 +361,9 @@ requires, retries `500`/`502`/`503` failures with the same key, and stops on `in
 - **Enforce it** with an account monthly cap (the budget), a daily cap (stops runaways early), per-key caps,
   cap warnings (80% default) and auto top-up with a monthly maximum (setup.md). Paid credit never expires.
 - **Track it.** Log `X-Tokentide-Charge-USD` and `X-Tokentide-List-Cost-USD` (streams: the usage chunk) with
-  `X-Request-Id` and the serving provider. `GET /v1/account` → `spend_today` (`charged_usd`, `list_usd`,
-  `savings_usd`); `GET /v1/account/usage` → per-request `charge_micros`, `list_cost_micros` (strings), `lane`.
+  `X-Request-Id` and the serving provider. `GET /v1/account` → `spend_today` (whole account) and
+  `spend_today_key` (calling key), each with `charged_usd`, `list_usd`, `savings_usd`; `GET /v1/account/usage` →
+  per-request `charge_usd`, `list_cost_usd` (and `charge_micros`, `list_cost_micros`), `lane`.
   https://tokentide.app/app projects the month; https://tokentide.app/app/usage breaks spend down.
 
 ## Further reading
