@@ -1269,13 +1269,19 @@ def main():
           c_up_bad == 400 and c_up_ok == 200 and (root / "assets/references/style_ref.jpg").is_file())
     c_sel, b_sel, _ = _st_req("POST", "/studio/select",
                               {"tier": "pro", "canvas": "16:9", "resolution": "720p", "lane": "standard",
-                               "platforms": ["youtube"], "budget_usd": 60, "creative_notes": "Clean crisp pace"},
+                               "platforms": ["youtube"], "budget_usd": 60, "creative_notes": "Clean crisp pace",
+                               "auto_capture": {"enabled": True, "target": "https://tokentide.app",
+                                                "instructions": "Landing hero and pricing tide chart"}},
                               headers={"X-Studio-Token": st_tok})
-    check("studio /studio/select updates project.json & transitions to production",
-          c_sel == 200 and json.loads(b_sel)["ok"] and common.project_meta(root).get("canvas") == "16:9")
-    run("studio wait --for selection returns approved choices immediately", "studio.py", "wait",
+    meta_after = common.project_meta(root)
+    check("studio /studio/select updates project.json & auto_capture & transitions to production",
+          c_sel == 200 and json.loads(b_sel)["ok"] and meta_after.get("canvas") == "16:9"
+          and (meta_after.get("auto_capture") or {}).get("enabled") is True
+          and (meta_after.get("auto_capture") or {}).get("target") == "https://tokentide.app")
+    run("studio wait --for selection returns approved choices & auto_capture immediately", "studio.py", "wait",
         "--project", root, "--for", "selection", "--timeout", "10",
-        expect=('"event": "selection_submitted"', '"tier": "pro"', "Clean crisp pace"))
+        expect=('"event": "selection_submitted"', '"tier": "pro"', "Clean crisp pace",
+                '"auto_capture":', "https://tokentide.app"))
     run("studio update pushes interactive keyframe checkpoint", "studio.py", "update",
         "--project", root, "--phase", "6", "--phase-status", "needs_input",
         "--headline", "Review hero keyframes",

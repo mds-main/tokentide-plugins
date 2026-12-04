@@ -59,7 +59,7 @@ Then ask your agent, e.g. "Create a 90-second 16:9 walkthrough video for my app 
 On local machines with a browser, `scripts/studio.py` serves a Tokentide-branded interactive HTML Studio
 (`templates/studio.html`, zero external dependencies, strictly bound to `127.0.0.1` with a per-session token)
 that stays continuously synced with the agent over Server-Sent Events:
-1. **Act 01 · Brief & Canvas** — aspect ratio cards (`16:9`, `9:16`, `1:1`), destinations, blueprint presets, budget cap, Standard vs Low Tide toggle, and drag-and-drop visual reference vault.
+1. **Act 01 · Brief & Canvas** — clean default setup (aspect ratio cards `16:9`/`9:16`/`1:1`, style presets, destinations), one-click **Let my agent capture screenshots automatically** option (with optional app/URL & flow notes, combinable with drag-and-drop reference uploads), plus a collapsed **Advanced Studio Settings** drawer for full shot/audio/budget/lane control.
 2. **Act 02 · Tier & Models** — side-by-side **Essential**, **Pro (Recommended)**, and **Max (Flagship 1080p/4K)** showcase plus live SOTA video, music, SFX, image, and voice pickers.
 3. **Act 03 · Live Quote & Launch** — itemized whole-video price breakdown with real-time Tide savings before spending anything.
 4. **Act 04 · Live Production** — real-time 10-phase filmstrip, live spend & Tide savings telemetry, auto-populating shot/keyframe/take/audio gallery, and interactive director checkpoints.

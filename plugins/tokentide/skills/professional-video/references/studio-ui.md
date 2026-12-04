@@ -61,6 +61,10 @@ python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1
 - While waiting, the user can:
   - Adjust canvas (`16:9` / `9:16` / `1:1`), genre, target platforms, shot blueprint presets, voice/music/caption
     toggles, budget cap, and Standard vs Low Tide lane.
+  - Enable **Let my agent capture screenshots automatically** (`auto_capture: {enabled, target, instructions}`)
+    to delegate all live app/website screenshot collection to the coding agent on the local device — with optional
+    URL/app target and screen flow notes (auto-enabled when picking the **App / Screen Guide** preset, and freely
+    combinable with uploaded logos/photos).
   - Drag-and-drop visual grounding references straight into `P/assets/{people,product,brand,captures,references,footage}/`.
   - Compare **Essential**, **Pro (Recommended)**, and **Max (Flagship 1080p/4K)** side by side, and customize
     live SOTA `1080p`/`4K` video, music, SFX, image, and voice engines with instant real-time re-quoting.
@@ -69,8 +73,14 @@ python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1
   canvas, platforms, budget cap, and `cost_quote.json` into `P/`, switches the browser UI to **Act 04 · Live
   Production**, and unblocks `studio.py wait` with the structured JSON selections!
 - Check the returned `"event"`:
-  - `"selection_submitted"`: proceed directly into Phase 1 using the returned `"selections"` (respecting any
-    `"creative_notes"` and `"uploaded_references"`!).
+  - `"selection_submitted"`: proceed directly into Phase 1 using the returned `"selections"` (respecting
+    `"creative_notes"`, `"uploaded_references"`, and `"auto_capture"`!).
+    - **When `"auto_capture.enabled": true`**: immediately run autonomous screenshot collection in Phase 1
+      (`references/visual-grounding.md`) on the user's local device using your browser subagent, Playwright,
+      Chrome DevTools MCP, or Computer Use against `auto_capture.target` (or the app described in the brief)
+      covering `auto_capture.instructions`, pausing cleanly at login/2FA screens if gated, saving sequential
+      retina PNGs + `INDEX.md` into `P/assets/captures/`, and visually inspecting every capture before Phase 5.
+      Do **not** ask the user to manually upload screenshots they just asked you to capture!
   - `"fallback_to_agent"` (or `"fallback_to_agent": true`, e.g., user closed the browser tab, a UI error occurred,
     no browser connected within `--connect-timeout`, or the local server exited): **immediately take back session
     control in the coding agent UI**, tell the user briefly you're continuing right in chat, and complete the

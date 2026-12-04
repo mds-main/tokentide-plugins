@@ -166,12 +166,16 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
      1. Run `models.py tiers --project P --videos <n>` so the live Essential / Pro / Max catalog + SOTA menus are cached.
      2. Launch Studio: `python3 SKILL_DIR/scripts/studio.py start --project P --step brief` (opens the Tokentide-branded
         HTML Studio in the user's browser; share the printed `http://127.0.0.1:...` link in chat too).
-     3. Wait cleanly for the user's visual configuration, tier/model selection, optional reference uploads, and
-        mandatory whole-video quote approval:
+     3. Wait cleanly for the user's visual configuration, tier/model selection, optional reference uploads (or
+        **Agent Auto-Capture** toggle), and mandatory whole-video quote approval:
         `python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1800`
-        The moment the user clicks **Approve Quote & Start Production**, `studio.py` writes their chosen models,
-        canvas, platforms, budget cap, and `cost_quote.json` to `P/`, transitions the browser UI into **Live
-        Production**, and returns structured JSON selections to you!
+        The moment the user clicks **Approve & Start Production**, `studio.py` writes their chosen models,
+        canvas, platforms, budget cap, `auto_capture`, and `cost_quote.json` to `P/`, transitions the browser
+        UI into **Live Production**, and returns structured JSON selections to you! If `"auto_capture": {"enabled": true, ...}`
+        is set, immediately take full responsibility in Phase 1 for autonomously capturing every needed retina
+        screenshot from the user's local device/browser/app (using `"target"` and `"instructions"` when given,
+        and pausing cleanly at login/SSO/2FA screens if gated — never asking the user to upload those screenshots
+        manually).
      4. Throughout Phases 1–10, push crisp milestone updates (`studio.py update --project P --phase <N> --phase-status active|done --headline "..." --detail "..."`) and use
         `--checkpoint-json` + `studio.py wait --for checkpoint` for any visual keyframe/take selection or concierge review.
      5. **Automatic fallback to coding agent UI (never block or abort):** if `studio.py start`, `wait`, or `update`

@@ -1448,6 +1448,15 @@ def apply_user_selection(root: Path, body: dict) -> dict:
     meta["video_resolution"] = (quote.get("plan") or {}).get("resolution") or "720p"
     meta["lane"] = quote.get("lane") or "standard"
     meta["models_chosen_at"] = common.now_iso()
+    raw_ac = body.get("auto_capture") if isinstance(body.get("auto_capture"), dict) else {}
+    auto_capture = {
+        "enabled": bool(raw_ac.get("enabled")),
+        "target": str(raw_ac.get("target") or "").strip(),
+        "instructions": str(raw_ac.get("instructions") or "").strip(),
+    }
+    meta["auto_capture"] = auto_capture
+    if auto_capture["target"].startswith(("http://", "https://")) and not meta.get("product_url"):
+        meta["product_url"] = auto_capture["target"]
     common.save_json(root / "project.json", meta)
     common.save_json(root / "cost_quote.json", quote)
 
@@ -1471,6 +1480,7 @@ def apply_user_selection(root: Path, body: dict) -> dict:
         "voiceover_enabled": bool(body.get("voiceover_enabled", True)),
         "music_enabled": bool(body.get("music_enabled", True)),
         "captions_enabled": bool(body.get("captions_enabled", True)),
+        "auto_capture": auto_capture,
         "uploaded_references": (st.get("wizard") or {}).get("uploaded_references") or [],
     }
     st["plan"] = quote.get("plan")
@@ -1491,10 +1501,16 @@ def apply_user_selection(root: Path, body: dict) -> dict:
             p["detail"] = f"{str(selections['tier']).upper()} · ${quote.get('total_usd', 0):.2f}"
         elif p["id"] == 1 and p["status"] == "pending":
             p["status"] = "active"
-            p["detail"] = "Preparing visual grounding & references…"
+            p["detail"] = (f"Auto-capturing screenshots from {auto_capture['target'] or 'local app'}…"
+                           if auto_capture["enabled"] else "Preparing visual grounding & references…")
     push_activity(st, "Quote & studio plan approved",
                   f"{str(selections['tier']).upper()} tier ({selections['resolution']}, {selections['lane']} lane) · ${quote.get('total_usd', 0):.2f}",
                   "success")
+    if auto_capture["enabled"]:
+        push_activity(st, "Agent auto-capture requested",
+                      f"Target: {auto_capture['target'] or 'local app / browser'}"
+                      + (f" · {auto_capture['instructions']}" if auto_capture["instructions"] else ""),
+                      "info")
     save_state(root, st)
     append_event(root, "selection_submitted", selections)
     return {"selections": selections, "quote": quote}
