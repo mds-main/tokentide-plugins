@@ -488,8 +488,122 @@ input[type="range"] { width: 100%; accent-color: var(--tt-accent); cursor: point
   background: transparent; color: var(--tt-fg-muted); text-align: left;
   transition: all 220ms var(--ease-out);
 }
-.lane-btn strong { display: block; font-size: 0.88rem; color: var(--tt-fg); margin-bottom: 2px; }
-.lane-btn span { font-size: 0.76rem; color: var(--tt-fg-subtle); }
+.lane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.lane-btn strong { display: inline-flex; align-items: center; gap: 5px; font-size: 0.88rem; color: var(--tt-fg); margin: 0; }
+.lane-btn > span { display: block; font-size: 0.76rem; color: var(--tt-fg-subtle); }
+.lane-btn:focus-visible { outline: 2px solid var(--tt-accent); outline-offset: 2px; }
+
+/* Inline Hover Help Icons & Floating Glass Popover */
+.lbl-help { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.help-btn {
+  width: 18px; height: 18px; border-radius: 50%; padding: 0; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  border: 1px solid var(--tt-line-strong);
+  background: color-mix(in oklch, var(--tt-fg) 6%, transparent);
+  color: var(--tt-fg-subtle);
+  font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; line-height: 1;
+  cursor: help; user-select: none;
+  transition: all 160ms var(--ease-out);
+}
+.help-btn:hover, .help-btn:focus-visible, .help-btn.active {
+  color: var(--tt-accent); border-color: var(--tt-accent);
+  background: var(--tt-accent-soft);
+  box-shadow: 0 0 0 3px var(--tt-accent-soft); outline: none;
+}
+.help-btn.warn {
+  color: var(--tt-lowtide);
+  border-color: color-mix(in oklch, var(--tt-lowtide) 54%, transparent);
+  background: var(--tt-lowtide-soft);
+}
+.help-btn.warn:hover, .help-btn.warn:focus-visible, .help-btn.warn.active {
+  color: var(--tt-fg); border-color: var(--tt-lowtide);
+  background: color-mix(in oklch, var(--tt-lowtide) 30%, var(--tt-surface-raised));
+  box-shadow: 0 0 0 3px var(--tt-lowtide-soft);
+}
+.help-popover {
+  position: fixed; top: -9999px; left: -9999px; z-index: 120;
+  width: max-content; max-width: min(352px, calc(100vw - 24px));
+  padding: 13px 15px; border-radius: 16px;
+  background: color-mix(in oklch, var(--tt-surface-raised) 96%, var(--tt-canvas));
+  backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 36%, var(--tt-line-strong));
+  box-shadow: 0 24px 56px -14px oklch(0 0 0 / 0.72), 0 0 0 1px oklch(1 0 0 / 0.05);
+  color: var(--tt-fg); font-family: var(--font-sans); font-size: 0.81rem; line-height: 1.48;
+  opacity: 0; pointer-events: none; transform: translateY(4px) scale(0.985);
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.help-popover.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+.help-popover.is-warn {
+  border-color: color-mix(in oklch, var(--tt-lowtide) 55%, var(--tt-line-strong));
+  box-shadow: 0 24px 56px -14px oklch(0 0 0 / 0.76), 0 0 24px -10px color-mix(in oklch, var(--tt-lowtide) 42%, transparent);
+}
+.help-popover::before {
+  content: ""; position: absolute; left: var(--ax, 50%); width: 10px; height: 10px;
+  background: color-mix(in oklch, var(--tt-surface-raised) 96%, var(--tt-canvas));
+  transform: translateX(-50%) rotate(45deg);
+}
+.help-popover[data-pos="top"]::before {
+  bottom: -6px;
+  border-right: 1px solid color-mix(in oklch, var(--tt-accent) 36%, var(--tt-line-strong));
+  border-bottom: 1px solid color-mix(in oklch, var(--tt-accent) 36%, var(--tt-line-strong));
+}
+.help-popover[data-pos="bottom"]::before {
+  top: -6px;
+  border-left: 1px solid color-mix(in oklch, var(--tt-accent) 36%, var(--tt-line-strong));
+  border-top: 1px solid color-mix(in oklch, var(--tt-accent) 36%, var(--tt-line-strong));
+}
+.help-popover.is-warn[data-pos="top"]::before {
+  border-right-color: color-mix(in oklch, var(--tt-lowtide) 55%, var(--tt-line-strong));
+  border-bottom-color: color-mix(in oklch, var(--tt-lowtide) 55%, var(--tt-line-strong));
+}
+.help-popover.is-warn[data-pos="bottom"]::before {
+  border-left-color: color-mix(in oklch, var(--tt-lowtide) 55%, var(--tt-line-strong));
+  border-top-color: color-mix(in oklch, var(--tt-lowtide) 55%, var(--tt-line-strong));
+}
+.hp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.hp-title { font-size: 0.86rem; font-weight: 680; letter-spacing: -0.015em; color: var(--tt-fg); }
+.hp-body { margin: 0; color: var(--tt-fg-muted); }
+.hp-list { margin: 7px 0 0; padding-left: 16px; color: var(--tt-fg-muted); display: flex; flex-direction: column; gap: 4px; }
+.hp-list strong { color: var(--tt-fg); font-weight: 620; }
+.hp-live {
+  margin-top: 8px; padding: 7px 9px; border-radius: 10px; font-size: 0.76rem; line-height: 1.4;
+  background: var(--tt-lowtide-soft); border: 1px solid color-mix(in oklch, var(--tt-lowtide) 34%, transparent);
+  color: var(--tt-fg);
+}
+.hp-tip {
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in oklch, var(--tt-line) 75%, transparent);
+  font-size: 0.77rem; color: var(--tt-accent); font-weight: 560;
+}
+.help-popover.is-warn .hp-tip { color: var(--tt-lowtide); }
+
+/* Live Final Video Duration Summary Card */
+.dur-summary {
+  margin-top: 14px; padding: 14px 16px; border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in oklch, var(--tt-accent) 9%, var(--tt-surface-sunken)), color-mix(in oklch, var(--tt-surface-raised) 85%, var(--tt-surface-sunken)));
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 28%, var(--tt-line));
+  display: flex; flex-direction: column; gap: 10px;
+}
+.dur-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.dur-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dur-big {
+  font-family: var(--font-mono); font-size: clamp(1.35rem, 1.15rem + 0.5vw, 1.7rem);
+  font-weight: 740; letter-spacing: -0.03em; color: var(--tt-accent); line-height: 1;
+}
+.dur-meta-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.dur-desc { font-size: 0.81rem; color: var(--tt-fg-muted); line-height: 1.48; margin: 0; }
+.dur-desc strong { color: var(--tt-fg); font-weight: 620; }
+.dur-alert {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; border-radius: 12px; font-size: 0.79rem;
+  background: var(--tt-lowtide-soft); border: 1px solid color-mix(in oklch, var(--tt-lowtide) 36%, transparent);
+  color: var(--tt-fg);
+}
+.dur-alert.info {
+  background: var(--tt-accent-soft); border-color: color-mix(in oklch, var(--tt-accent) 32%, transparent);
+}
+.chip-help-wrap { display: inline-flex; align-items: center; gap: 5px; }
 .lane-btn.active.standard {
   background: color-mix(in oklch, var(--tt-accent) 14%, var(--tt-surface-raised));
   border-color: color-mix(in oklch, var(--tt-accent) 46%, transparent);
@@ -916,7 +1030,7 @@ input[type="range"] { width: 100%; accent-color: var(--tt-accent); cursor: point
     <nav class="stepper" id="stepper" aria-label="Production stages"></nav>
 
     <div class="topbar-right">
-      <div class="tide-pill num" id="tide-pill" title="Live Tokentide Tide Multiplier">
+      <div class="tide-pill num" id="tide-pill" data-help="tide_pill" tabindex="0" style="cursor:help">
         <strong id="tide-mult">0.71×</strong>
         <span class="save-tag" id="tide-save">−29%</span>
       </div>
@@ -961,6 +1075,7 @@ input[type="range"] { width: 100%; accent-color: var(--tt-accent); cursor: point
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="help-popover" id="help-popover" role="tooltip" aria-hidden="true"></div>
 
 <script>
 /* ============================================================================
@@ -1105,6 +1220,596 @@ const UPLOAD_CATS = [
   { id: "references", label: "Style Refs", es: "Estilo" },
   { id: "footage", label: "Footage", es: "Clips" },
 ];
+
+const HELP_TIPS = {
+  lowtide: {
+    warn: true,
+    en: {
+      title: "Low Tide Lane — Trade-offs",
+      badge: "BEST-EFFORT",
+      body: "Low Tide sells only spare daily capacity forecast to go unused (~30% below Standard). Know the drawbacks before picking it:",
+      bullets: [
+        "<strong>Slower &amp; lowest priority:</strong> No latency target; under congestion Low Tide jobs are throttled first (<code>429</code>) and can wait noticeably longer.",
+        "<strong>Can close mid-production:</strong> Closes automatically once 90% of daily supply sells out, during busy periods, or 2 min before 00:00 UTC.",
+        "<strong>Account caps &amp; exclusions:</strong> Subject to hourly &amp; daily Low Tide quotas (strictest on new accounts); some models aren't eligible.",
+        "<strong>Auto-fallback bills at Standard:</strong> Studio falls back to Standard if Low Tide closes, caps out, or excludes a model so your video finishes — those jobs charge the higher <strong>Standard</strong> price.",
+      ],
+      tip: "Best for non-urgent or batch runs. Keep Standard for fast, predictable interactive sessions.",
+    },
+    es: {
+      title: "Carril Low Tide — Implicaciones",
+      badge: "BEST-EFFORT",
+      body: "Low Tide vende solo la capacidad diaria sobrante (~30% menos que Standard). Ten en cuenta sus inconvenientes antes de elegirlo:",
+      bullets: [
+        "<strong>Más lento y menor prioridad:</strong> Sin objetivo de latencia; si hay tráfico, Low Tide se limita primero (<code>429</code>) y tarda más.",
+        "<strong>Puede cerrarse a mitad del rodaje:</strong> Se cierra al venderse el 90% del cupo diario, por congestión o 2 min antes de las 00:00 UTC.",
+        "<strong>Límites por cuenta y exclusiones:</strong> Tiene cupo horario y diario (más bajo en cuentas nuevas) y no todos los modelos participan.",
+        "<strong>Respaldo automático a precio Standard:</strong> Si se cierra o alcanza tu límite, Studio cambia a Standard para no detener el vídeo y cobra el precio <strong>Standard</strong>.",
+      ],
+      tip: "Ideal para lotes sin prisa. Usa Standard si quieres velocidad y precio predecible ahora.",
+    },
+  },
+  standard_lane: {
+    en: {
+      title: "Standard Lane",
+      badge: "RECOMMENDED",
+      body: "Highest priority execution with immediate admission, full model eligibility, and predictable turnaround.",
+      tip: "Still priced well below list via Tokentide's live UTC tide multiplier (typically 25–47% off).",
+    },
+    es: {
+      title: "Carril Standard",
+      badge: "RECOMENDADO",
+      body: "Máxima prioridad, admisión inmediata, todos los modelos disponibles y tiempos de espera predecibles.",
+      tip: "Sigue siendo más barato que el precio de lista gracias a la marea UTC en vivo de Tokentide.",
+    },
+  },
+  tide_pill: {
+    en: {
+      title: "Tokentide Live Tide Multiplier",
+      badge: "LIVE PRICING",
+      body: "Tokentide prices requests as Venice list price × a live multiplier that falls through the UTC day (resetting at 00:00 UTC). Prices lock when each job is queued.",
+      tip: "Later UTC hours are usually cheaper, though busy days can sell out before midnight.",
+    },
+    es: {
+      title: "Multiplicador de Marea en Vivo",
+      badge: "PRECIO EN VIVO",
+      body: "Tokentide cobra el precio de lista × un multiplicador que baja a lo largo del día UTC (se reinicia a las 00:00 UTC). El precio queda fijado al encolar cada trabajo.",
+      tip: "Las últimas horas UTC suelen ser más económicas, aunque en días con mucha demanda puede agotarse.",
+    },
+  },
+  production_style: {
+    en: {
+      title: "Production Style Presets",
+      badge: "AUTO-SETUP",
+      body: "Quickly configures your shot count, AI takes, keyframes, music duration, and Auto-Capture defaults in one click.",
+      bullets: [
+        "<strong>App / Screen Guide:</strong> Uses real screenshots with focal Ken Burns motion ($0 AI video clips) and auto-enables Agent Auto-Capture.",
+        "<strong>Studio Film:</strong> Balanced 3-shot AI cinema + voice-over, original score, and captions.",
+        "<strong>Cinematic Hero:</strong> Richer 6-shot narrative arc with longer score and extra SFX.",
+      ],
+    },
+    es: {
+      title: "Estilos de Producción",
+      badge: "AUTOAJUSTE",
+      body: "Preconfigura en un clic los planos, tomas IA, keyframes, duración musical y Auto-Captura.",
+      bullets: [
+        "<strong>App / Screen Guide:</strong> Usa capturas reales con movimiento Ken Burns ($0 en clips IA) y activa Auto-Captura.",
+        "<strong>Studio Film:</strong> Equilibrio ideal: 3 planos de cine IA + locución, música y subtítulos.",
+        "<strong>Cinematic Hero:</strong> Arco narrativo de 6 planos con banda sonora más larga y más efectos.",
+      ],
+    },
+  },
+  platforms: {
+    en: {
+      title: "Target Platforms & Safe-Zones",
+      badge: "PUBLISHING",
+      body: "Picking where you will publish automatically calibrates visual safe-zone checks (so TikTok, Reels, and Shorts UI buttons never cover captions or logos) and writes tailored titles, chapters, descriptions, and hashtags for each platform.",
+    },
+    es: {
+      title: "Plataformas y Zonas Seguras",
+      badge: "PUBLICACIÓN",
+      body: "Elegir dónde publicarás calibra las zonas seguras visuales (para que los botones de TikTok, Reels o Shorts nunca tapen subtítulos ni logos) y genera títulos, capítulos y descripciones a medida.",
+    },
+  },
+  upload_cats: {
+    en: {
+      title: "Reference Upload Buckets",
+      badge: "GROUNDING",
+      body: "Tell Studio how to use each file you drop so AI frames stay faithful to reality:",
+      bullets: [
+        "<strong>Product / People:</strong> Locks real appearance into AI keyframes.",
+        "<strong>Logos:</strong> Exact brand marks for intros, watermarks &amp; end cards.",
+        "<strong>Captures:</strong> Real app/web screenshots animated cleanly at $0 clip cost.",
+        "<strong>Style Refs:</strong> Guides lighting, palette &amp; mood without copying subjects.",
+        "<strong>Footage:</strong> Existing video clips to trim and weave into the edit.",
+      ],
+    },
+    es: {
+      title: "Carpetas de Referencias",
+      badge: "FIDELIDAD",
+      body: "Indica a Studio cómo usar cada archivo para evitar alucinaciones:",
+      bullets: [
+        "<strong>Producto / Personas:</strong> Fija la apariencia real en los keyframes IA.",
+        "<strong>Logos:</strong> Marcas exactas para intros y cierres.",
+        "<strong>Capturas:</strong> Pantallas reales animadas sin coste de vídeo IA.",
+        "<strong>Estilo:</strong> Guía paleta, luz y tono sin copiar objetos.",
+        "<strong>Clips:</strong> Vídeos propios para montar directamente.",
+      ],
+    },
+  },
+  plan_videos: {
+    en: {
+      title: "Videos in Batch",
+      badge: "COST DRIVER",
+      body: "Number of finished video cuts or creative variants to produce in this run. Multiplies total generation cost proportionally.",
+    },
+    es: {
+      title: "Vídeos en el Lote",
+      badge: "COSTE",
+      body: "Número de vídeos terminados o variantes a producir en esta sesión. Multiplica el coste total proporcionalmente.",
+    },
+  },
+  plan_shots: {
+    en: {
+      title: "Generative AI Shots",
+      badge: "COST DRIVER",
+      body: "How many scenes are animated by an AI video model. This is the single largest cost driver. Set to 0 for a $0-clip screenshot or still-image video.",
+    },
+    es: {
+      title: "Planos de Vídeo IA",
+      badge: "COSTE PRINCIPAL",
+      body: "Cuántas escenas genera un modelo de vídeo IA. Es el mayor factor de coste. Ponlo en 0 para un vídeo basado en capturas reales ($0 en clips).",
+    },
+  },
+  plan_takes: {
+    en: {
+      title: "Video Takes per Shot",
+      badge: "QUALITY vs COST",
+      body: "Candidate AI video renders generated for each shot so QA (or you) can select the cleanest motion without physics glitches.",
+      tip: "2× gives a strong safety net against AI artifacts; 1× cuts video generation cost in half.",
+    },
+    es: {
+      title: "Tomas de Vídeo por Plano",
+      badge: "CALIDAD vs COSTE",
+      body: "Intentos generados por cada plano IA para elegir el movimiento más limpio sin fallos visuales.",
+      tip: "2× ofrece gran margen de seguridad; 1× reduce a la mitad el coste de vídeo.",
+    },
+  },
+  plan_clip_seconds: {
+    en: {
+      title: "Seconds per AI Clip",
+      badge: "PACING",
+      body: "Duration of each generated video clip (4–15s). Longer clips cost more and are harder for video models to keep physically stable.",
+      tip: "5–6s is the sweet spot for punchy pacing and crisp visual consistency.",
+    },
+    es: {
+      title: "Segundos por Clip IA",
+      badge: "RITMO",
+      body: "Duración de cada clip generado (4–15 s). Los clips más largos cuestan más y son más propensos a pequeñas derivas visuales.",
+      tip: "5–6 s suele ser el punto óptimo para un ritmo ágil y máxima consistencia.",
+    },
+  },
+  plan_keyframes: {
+    en: {
+      title: "Keyframe Variants",
+      badge: "GROUNDING",
+      body: "Starting still images generated per shot before animating it into video. Locking a crisp, accurate keyframe first avoids spending video budget on flawed framing.",
+    },
+    es: {
+      title: "Variantes de Keyframe",
+      badge: "FIDELIDAD",
+      body: "Fotogramas iniciales generados por plano antes de animarlo. Elegir un buen keyframe primero evita gastar en clips mal encuadrados.",
+    },
+  },
+  plan_scenes: {
+    en: {
+      title: "Scene Plates",
+      badge: "BACKGROUNDS",
+      body: "Clean environment backgrounds generated without your subject, used to composite real products or people with consistent lighting across shots.",
+    },
+    es: {
+      title: "Fondos de Escena",
+      badge: "ENTORNOS",
+      body: "Entornos limpios generados sin el protagonista para integrar productos o personas reales con iluminación coherente.",
+    },
+  },
+  plan_music_seconds: {
+    en: {
+      title: "Score Duration",
+      badge: "AUDIO",
+      body: "Target duration of the original, rights-safe instrumental soundtrack. Longer durations automatically chain seamless cues with Vocal-Pocket EQ. Set to 0s to skip music.",
+    },
+    es: {
+      title: "Duración de la Banda Sonora",
+      badge: "AUDIO",
+      body: "Duración de la música instrumental original y libre de derechos. Si supera un bloque, encadena pistas con ecualización para voz. Pon 0 s para omitir música.",
+    },
+  },
+  plan_sfx: {
+    en: {
+      title: "Sound Effects",
+      badge: "AUDIO",
+      body: "Number of bespoke cinematic SFX accents (whooshes, UI clicks, ambient textures, transitions) calibrated automatically to your voice-over volume.",
+    },
+    es: {
+      title: "Efectos de Sonido (SFX)",
+      badge: "AUDIO",
+      body: "Cantidad de efectos a medida (transiciones, clics, atmósferas) calibrados automáticamente al volumen de la voz.",
+    },
+  },
+  burn_captions: {
+    en: {
+      title: "Burn-in Captions",
+      badge: "SUBTITLES",
+      body: "When enabled, styled subtitles are rendered directly into the master video pixels inside your platform's safe-zone (ideal for muted autoplay feeds). An editable .srt subtitle file is always exported too.",
+    },
+    es: {
+      title: "Subtítulos Incrustados",
+      badge: "SUBTÍTULOS",
+      body: "Si está activo, los subtítulos se graban directamente sobre el vídeo dentro de la zona segura (ideal para reproducción sin sonido). También se exporta siempre un archivo .srt editable.",
+    },
+  },
+  voiceover_toggle: {
+    en: {
+      title: "Voice-Over Narration",
+      badge: "AUDIO",
+      body: "Generates a studio-grade spoken narration track paced automatically to natural silences and balanced against your music with Vocal-Pocket EQ. Turn off for a purely music-driven visual piece.",
+    },
+    es: {
+      title: "Locución (Voice-Over)",
+      badge: "AUDIO",
+      body: "Genera una narración de estudio ajustada automáticamente a pausas naturales y equilibrada con la música. Desactívala si prefieres un vídeo solo visual con música.",
+    },
+  },
+  music_toggle: {
+    en: {
+      title: "Original Background Music",
+      badge: "AUDIO",
+      body: "Composes a bespoke, rights-safe instrumental soundtrack matched to your brief and video length. Studio also exports a separate No-Music Cut if you ever want to swap in trending platform audio.",
+    },
+    es: {
+      title: "Música Original",
+      badge: "AUDIO",
+      body: "Compone una banda sonora instrumental original y libre de derechos adaptada a tu vídeo. Además siempre se exporta una versión sin música para usar audio de redes.",
+    },
+  },
+  director_notes: {
+    en: {
+      title: "Director Notes",
+      badge: "CREATIVE BRIEF",
+      body: "Optional guidance read directly by your director agent when scripting shots, voices, and music.",
+      tip: "Best notes mention voice tone/accent, visual mood, camera energy, music instruments, or anything to strictly avoid.",
+    },
+    es: {
+      title: "Notas de Dirección",
+      badge: "BRIEF CREATIVO",
+      body: "Indicaciones opcionales que sigue tu agente al redactar planos, voz y música.",
+      tip: "Funciona genial indicar tono de voz, estética visual, ritmo de cámara, estilo musical o elementos a evitar.",
+    },
+  },
+  final_duration: {
+    en: {
+      title: "How Final Duration Is Calculated",
+      badge: "RUNTIME",
+      body: "Your final video length equals <strong>Generative AI shots × Seconds / clip</strong> (or your narration &amp; score pacing when AI shots = 0). Extra <strong>Video takes</strong> and <strong>Keyframe variants</strong> are selection drafts only — Studio keeps the single best take per scene, so they never inflate final duration.",
+    },
+    es: {
+      title: "Cómo se Calcula la Duración Final",
+      badge: "DURACIÓN",
+      body: "La duración final equivale a <strong>Planos IA × Segundos / clip</strong> (o el ritmo de voz y música si Planos IA = 0). Las <strong>Tomas extra</strong> y <strong>Keyframes</strong> son borradores de selección: Studio se queda solo con la mejor toma de cada escena.",
+    },
+  },
+  budget_cap: {
+    en: {
+      title: "Hard Spending Cap",
+      badge: "SAFETY GUARD",
+      body: "Enforced locally by the Studio scripts before every billable API call. If remaining headroom won't cover the next job, production pauses and asks for approval — it will never silently overspend.",
+    },
+    es: {
+      title: "Límite Estricto de Gasto",
+      badge: "PROTECCIÓN",
+      body: "Aplicado localmente antes de cada llamada de pago. Si el saldo restante del tope no cubre el siguiente paso, se detiene y pregunta antes de gastar un céntimo extra.",
+    },
+  },
+  genre: {
+    en: {
+      title: "Genre & Workflow Depth",
+      badge: "DIRECTION",
+      body: "Guides story structure, shot rhythm, copywriting tone, and visual QA checks (for example, App Walkthrough checks UI text crispness; Commercial sharpens the hook and CTA; Personal Film prioritizes face fidelity).",
+    },
+    es: {
+      title: "Género y Estilo Narrativo",
+      badge: "DIRECCIÓN",
+      body: "Orienta el guion, el ritmo de montaje y las pruebas de QA (p. ej., Guía de App revisa nitidez de interfaz; Anuncio prioriza gancho y CTA; Personal cuida fidelidad facial).",
+    },
+  },
+  clip_resolution: {
+    en: {
+      title: "Native Clip Resolution",
+      badge: "QUALITY vs COST",
+      body: "Resolution rendered directly by the AI video engine before final mastering.",
+      bullets: [
+        "<strong>720p:</strong> Fastest &amp; most affordable; upscales cleanly for social feeds.",
+        "<strong>1080p:</strong> Sharper textures and edges for YouTube &amp; web heroes (higher clip price).",
+        "<strong>4K:</strong> Maximum fidelity on supported SOTA engines; highest cost &amp; render time.",
+      ],
+    },
+    es: {
+      title: "Resolución Nativa del Clip",
+      badge: "CALIDAD vs COSTE",
+      body: "Resolución generada directamente por el modelo de vídeo antes del máster final.",
+      bullets: [
+        "<strong>720p:</strong> Más rápido y económico; escala muy bien en redes sociales.",
+        "<strong>1080p:</strong> Mayor nitidez para YouTube y web (precio por clip superior).",
+        "<strong>4K:</strong> Máximo detalle en modelos compatibles; mayor coste y tiempo.",
+      ],
+    },
+  },
+  model_i2v: {
+    en: {
+      title: "Image-to-Video Engine (@i2v)",
+      badge: "VIDEO MOTION",
+      body: "Animates each approved keyframe into moving footage.",
+      bullets: [
+        "<strong># Arena:</strong> Blind human preference rank from arena.ai.",
+        "<strong>Audio:</strong> Generates synchronized native foley &amp; ambient sound.",
+        "<strong>End Frame:</strong> Lets you lock both the start and end frame for exact transitions.",
+      ],
+    },
+    es: {
+      title: "Motor de Imagen a Vídeo (@i2v)",
+      badge: "MOVIMIENTO",
+      body: "Anima cada keyframe aprobado convirtiéndolo en plano en movimiento.",
+      bullets: [
+        "<strong># Arena:</strong> Posición en ranking ciego humano de arena.ai.",
+        "<strong>Audio:</strong> Genera sonido ambiente y foley sincronizado.",
+        "<strong>End Frame:</strong> Permite fijar fotograma inicial y final para transiciones precisas.",
+      ],
+    },
+  },
+  model_music: {
+    en: {
+      title: "Original Music Engine (@music)",
+      badge: "SOUNDTRACK",
+      body: "Composes custom instrumental tracks matched to your brief and duration — 100% rights-safe for YouTube, ads, and social platforms.",
+    },
+    es: {
+      title: "Motor de Música Original (@music)",
+      badge: "BANDA SONORA",
+      body: "Compone música instrumental original adaptada a tu tono y duración, segura para publicar sin problemas de derechos.",
+    },
+  },
+  model_sfx: {
+    en: {
+      title: "Sound Effects Engine (@sfx)",
+      badge: "SOUND DESIGN",
+      body: "Generates crisp foley, transitions, and ambient textures. Models tagged <strong>Loop</strong> can produce seamless continuous room-tone or ambience beds.",
+    },
+    es: {
+      title: "Motor de Efectos de Sonido (@sfx)",
+      badge: "DISEÑO SONORO",
+      body: "Crea transiciones, clics y ambientes. Los modelos con etiqueta <strong>Loop</strong> generan fondos continuos sin cortes.",
+    },
+  },
+  model_keyframe: {
+    en: {
+      title: "Keyframe Edit Model (@keyframe)",
+      badge: "IDENTITY LOCK",
+      body: "Composites your real product, person, or brand assets into each scene's starting still frame using multi-image editing so subjects stay faithful before animation.",
+    },
+    es: {
+      title: "Modelo de Keyframes (@keyframe)",
+      badge: "FIDELIDAD",
+      body: "Integra tu producto, persona o marca real en el fotograma inicial de cada escena mediante edición multimagen para evitar distorsiones.",
+    },
+  },
+  model_scene: {
+    en: {
+      title: "Scene Background Model (@scene)",
+      badge: "ENVIRONMENTS",
+      body: "Generates clean background plates and locations when no real setting photo is supplied.",
+    },
+    es: {
+      title: "Modelo de Fondos (@scene)",
+      badge: "ENTORNOS",
+      body: "Genera escenarios y fondos limpios cuando no aportas una fotografía real del entorno.",
+    },
+  },
+  model_tts: {
+    en: {
+      title: "Voice-Over Model (@tts)",
+      badge: "NARRATION",
+      body: "Synthesizes the narration track before automatic silence-aligned pacing and broadcast loudness mastering.",
+    },
+    es: {
+      title: "Modelo de Locución (@tts)",
+      badge: "VOZ",
+      body: "Genera la narración antes del ajuste automático de pausas y masterización de volumen.",
+    },
+  },
+  quote_badge: {
+    en: {
+      title: "Live Quote vs Estimate",
+      badge: "TRANSPARENCY",
+      body: "<strong>LIVE TOKENTIDE QUOTE</strong> reflects real-time pricing from Tokentide's live API at the current UTC tide. <strong>ESTIMATE</strong> uses cached catalog rates when live quotes aren't available. Exact charges lock per job at queue time, and failed jobs refund automatically.",
+    },
+    es: {
+      title: "Presupuesto en Vivo vs Estimación",
+      badge: "TRANSPARENCIA",
+      body: "<strong>LIVE TOKENTIDE QUOTE</strong> refleja precios en tiempo real de la API de Tokentide con la marea UTC actual. <strong>ESTIMATE</strong> usa tarifas de catálogo en caché. El cargo se fija al encolar cada trabajo y los fallos se reembolsan automáticamente.",
+    },
+  },
+  receipt_source: {
+    en: {
+      title: "Line-Item Price Sources",
+      badge: "RECEIPT",
+      body: "Shows how each component's unit price was computed:",
+      bullets: [
+        "<strong>QUOTE:</strong> Binding live Tokentide video/music job quote.",
+        "<strong>PRICE:</strong> Live catalog unit price × current tide multiplier.",
+        "<strong>EST:</strong> Fallback catalog estimate when offline.",
+      ],
+    },
+    es: {
+      title: "Origen del Precio por Línea",
+      badge: "DETALLE",
+      body: "Indica de dónde procede el precio unitario de cada componente:",
+      bullets: [
+        "<strong>QUOTE:</strong> Cotización vinculante en vivo de vídeo o música.",
+        "<strong>PRICE:</strong> Tarifa de catálogo en vivo × multiplicador de marea.",
+        "<strong>EST:</strong> Estimación de respaldo sin conexión en vivo.",
+      ],
+    },
+  },
+  loudness: {
+    en: {
+      title: "−14 LUFS Broadcast Loudness",
+      badge: "AUDIO MASTER",
+      body: "Mastered to −14 LUFS integrated loudness with true peak ≤ −1.0 dBTP — the sweet spot for YouTube, TikTok, Reels, and web players so your video sounds punchy without distortion or platform volume reduction.",
+    },
+    es: {
+      title: "Sonoridad Máster −14 LUFS",
+      badge: "MÁSTER DE AUDIO",
+      body: "Masterizado a −14 LUFS con pico real ≤ −1.0 dBTP: el estándar de YouTube, TikTok y Reels para sonar con fuerza, sin distorsión ni recortes automáticos.",
+    },
+  },
+  tide_saved: {
+    en: {
+      title: "Tide Savings vs List Price",
+      badge: "SAVINGS",
+      body: "Total USD saved compared to Venice list prices across every billable call in this project thanks to Tokentide's UTC tide pricing.",
+    },
+    es: {
+      title: "Ahorro de Marea frente a Lista",
+      badge: "AHORRO",
+      body: "Total en USD ahorrado respecto al precio de lista gracias a las tarifas de marea UTC de Tokentide.",
+    },
+  },
+  close_studio: {
+    en: {
+      title: "Safe Handoff to Your Agent",
+      badge: "NON-DESTRUCTIVE",
+      body: "Closing Studio never cancels your video. Control returns smoothly to your coding agent in chat, which finishes any remaining steps and reports all saved files.",
+    },
+    es: {
+      title: "Vuelta Segura a tu Agente",
+      badge: "SIN INTERRUPCIONES",
+      body: "Cerrar Studio no cancela tu vídeo. El control vuelve a tu agente en el chat para terminar cualquier paso pendiente y entregarte los archivos.",
+    },
+  },
+  premiere_cuts: {
+    en: {
+      title: "Premiere Views & Alternate Cuts",
+      badge: "DELIVERABLES",
+      body: "Switch between your finished deliverables right inside the screening room:",
+      bullets: [
+        "<strong>Master Video:</strong> Final audio-mastered MP4 ready to upload.",
+        "<strong>No-Music Cut:</strong> Clean voice + SFX mix so you can add trending platform audio.",
+        "<strong>Cover / 3:4 Grid:</strong> Ready-to-upload thumbnails &amp; profile feed crop.",
+        "<strong>Safe-Zone / QA:</strong> Visual overlay verifying no platform UI blocks text or logos.",
+      ],
+    },
+    es: {
+      title: "Vistas y Versiones del Estreno",
+      badge: "ENTREGABLES",
+      body: "Cambia entre los entregables terminados desde la sala de proyección:",
+      bullets: [
+        "<strong>Master Video:</strong> MP4 final masterizado listo para subir.",
+        "<strong>No-Music Cut:</strong> Mezcla limpia de voz + SFX para añadir música de la plataforma.",
+        "<strong>Cover / 3:4 Grid:</strong> Miniaturas y recorte para cuadrícula de perfil.",
+        "<strong>Safe-Zone / QA:</strong> Verificación visual de zonas seguras y fotogramas.",
+      ],
+    },
+  },
+};
+
+function helpIcon(key, variant = "") {
+  const entry = HELP_TIPS[key];
+  const lang = state.lang === "es" ? "es" : "en";
+  const lbl = (entry && entry[lang] && entry[lang].title) ? entry[lang].title : key;
+  const cls = variant ? `help-btn ${variant}` : "help-btn";
+  return `<span class="${cls}" data-help="${esc(key)}" tabindex="0" role="button" aria-label="Help: ${esc(lbl)}">?</span>`;
+}
+
+function fmtDur(sec) {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60), r = s % 60;
+  return `${s}s (${m}m ${String(r).padStart(2, "0")}s)`;
+}
+
+function computeDurationInfo(dr) {
+  const pl = dr.plan || {};
+  const videos = Math.max(1, Number(pl.videos || 1));
+  const shots = Math.max(0, Number(pl.shots || 0));
+  const takes = Math.max(1, Number(pl.takes || 1));
+  const clipSec = Math.max(1, Number(pl.clip_seconds || 5));
+  const keyframes = Math.max(0, Number(pl.keyframes || 0));
+  const musicSec = dr.music_enabled ? Math.max(0, Number(pl.music_seconds || 0)) : 0;
+  const voChars = dr.voiceover_enabled ? Math.max(0, Number(pl.vo_chars || 260)) : 0;
+  const voEst = voChars > 0 ? Math.max(10, Math.round(voChars / 14)) : 0;
+  const perVideoSec = shots > 0 ? (shots * clipSec) : Math.max(musicSec, voEst, 30);
+  const totalRenderedClips = videos * shots * takes;
+  const batchTotalSec = perVideoSec * videos;
+  const idealMusic = Math.min(300, Math.max(10, Math.ceil(perVideoSec / 10) * 10));
+  return {
+    videos, shots, takes, clipSec, keyframes, musicSec, perVideoSec,
+    totalRenderedClips, batchTotalSec, idealMusic,
+    musicTooShort: dr.music_enabled && shots > 0 && musicSec > 0 && musicSec < perVideoSec - 5,
+    musicTooLong: dr.music_enabled && shots > 0 && musicSec > perVideoSec + 15,
+  };
+}
+
+function renderDurationPanel(dr) {
+  const info = computeDurationInfo(dr);
+  const isEs = state.lang === "es";
+  const durLabel = fmtDur(info.perVideoSec);
+  const explainHtml = info.shots > 0
+    ? (isEs
+        ? `Duración aproximada por vídeo hecha de <strong>${info.shots} plano${info.shots === 1 ? "" : "s"} IA × ${info.clipSec}s</strong> (el montaje final puede recortar 1–2s en transiciones). Tus <strong>${info.takes}× tomas</strong> generan <strong>${info.totalRenderedClips} clips candidatos</strong> para elegir solo el mejor de cada plano — mejoran la calidad sin alargar el vídeo.`
+        : `Estimated runtime per finished video from <strong>${info.shots} AI shot${info.shots === 1 ? "" : "s"} × ${info.clipSec}s</strong> each (final edit may trim 1–2s for crisp transitions). Your <strong>${info.takes}× takes</strong> render <strong>${info.totalRenderedClips} draft clip${info.totalRenderedClips === 1 ? "" : "s"}</strong> so only the cleanest take per scene makes the cut — takes boost quality without lengthening the video.`)
+    : (isEs
+        ? `Duración guiada por tus <strong>capturas reales</strong>, la locución y una banda sonora de <strong>${info.musicSec || info.perVideoSec}s</strong> (<strong>$0 en clips de vídeo IA</strong>).`
+        : `Driven by your <strong>real app captures</strong>, voice-over pacing, and <strong>${info.musicSec || info.perVideoSec}s</strong> soundtrack (<strong>$0 in AI video clips</strong>).`);
+
+  let alertHtml = "";
+  if (info.musicTooShort) {
+    alertHtml = `<div class="dur-alert">
+      <span>${isEs
+        ? `<strong>Música más corta que el vídeo:</strong> Tu banda sonora dura <strong>${info.musicSec}s</strong> para un vídeo de <strong>${info.perVideoSec}s</strong>.`
+        : `<strong>Score is shorter than your video:</strong> Your soundtrack is set to <strong>${info.musicSec}s</strong> for an <strong>${info.perVideoSec}s</strong> video.`}</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-match-score" data-match-sec="${info.idealMusic}">${isEs ? `Ajustar música a ${info.idealMusic}s` : `Match score to ${info.idealMusic}s`}</button>
+    </div>`;
+  } else if (info.musicTooLong) {
+    alertHtml = `<div class="dur-alert info">
+      <span>${isEs
+        ? `<strong>Música más larga que el vídeo:</strong> Studio recortará los <strong>${info.musicSec}s</strong> suavemente a <strong>${info.perVideoSec}s</strong>, o puedes reducirla para ahorrar.`
+        : `<strong>Score is longer than your video:</strong> Studio will cleanly fade your <strong>${info.musicSec}s</strong> track at <strong>${info.perVideoSec}s</strong>, or lower it to save cost.`}</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-match-score" data-match-sec="${info.idealMusic}">${isEs ? `Ajustar a ${info.idealMusic}s` : `Fit score to ${info.idealMusic}s`}</button>
+    </div>`;
+  }
+
+  return `
+    <div class="dur-summary" id="blueprint-duration-panel">
+      <div class="dur-top">
+        <div class="dur-main">
+          <span class="lbl-help">
+            <span class="eyebrow" style="color:var(--tt-fg-muted)">${isEs ? "DURACIÓN FINAL ESTIMADA" : "ESTIMATED FINAL VIDEO DURATION"}</span>
+            ${helpIcon("final_duration")}
+          </span>
+          <span class="dur-big">~${durLabel}</span>
+          ${info.videos > 1 ? `<span class="badge badge-lagoon num">${info.videos} videos · ~${fmtDur(info.batchTotalSec)} total</span>` : `<span class="badge badge-muted num">${isEs ? "por vídeo" : "per video"}</span>`}
+        </div>
+        <div class="dur-meta-pills">
+          ${info.shots > 0 ? `<span class="badge badge-muted num">${info.shots} × ${info.clipSec}s = ${info.perVideoSec}s</span>` : `<span class="badge badge-mint num">$0 AI CLIPS</span>`}
+          ${info.shots > 0 && info.takes > 1 ? `<span class="badge badge-muted num">${info.totalRenderedClips} ${isEs ? "tomas borrador" : "draft takes"}</span>` : ""}
+          ${dr.music_enabled ? `<span class="badge ${info.musicTooShort ? "badge-dusk" : "badge-muted"} num">🎵 ${info.musicSec}s</span>` : ""}
+        </div>
+      </div>
+      <p class="dur-desc">${explainHtml}</p>
+      ${alertHtml}
+    </div>`;
+}
 
 const state = {
   data: BOOT.initialState || {},
@@ -1344,7 +2049,7 @@ function updateTopChrome() {
     const offset = Math.max(-5, Math.min(5, (0.62 - sm) * 22));
     const shift = document.getElementById("logo-tide-shift");
     if (shift) shift.style.transform = "translateY(" + offset.toFixed(2) + "px)";
-    tp.title = `Tokentide live tide (${mk.utc_time || ""}): Standard ${sm.toFixed(2)}× · Low Tide ${mk.lowtide_multiplier ? mk.lowtide_multiplier.toFixed(2) + "×" : "—"}`;
+    tp.removeAttribute("title");
   } else {
     document.getElementById("tide-mult").textContent = mk.utc_time || "LIVE";
     document.getElementById("tide-save").textContent = "Tide";
@@ -1432,7 +2137,8 @@ function renderBrief() {
   const mk = d.market || {};
   const pl = dr.plan;
 
-  const advSummary = `${pl.videos} video${pl.videos === 1 ? "" : "s"} · ${pl.shots} AI shot${pl.shots === 1 ? "" : "s"} · `
+  const durInfo = computeDurationInfo(dr);
+  const advSummary = `${pl.videos} video${pl.videos === 1 ? "" : "s"} · ~${fmtDur(durInfo.perVideoSec)} · ${pl.shots} AI shot${pl.shots === 1 ? "" : "s"} · `
     + `${dr.voiceover_enabled ? "Voice + " : ""}${dr.music_enabled ? "Music" : "No Music"} · $${dr.budget_usd} cap · `
     + `${dr.lane === "lowtide" ? "Low Tide" : "Standard Tide"}`;
 
@@ -1473,7 +2179,7 @@ function renderBrief() {
           </div>
 
           <div class="field">
-            <label><span>Production style</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto-configures pacing &amp; shots</span></label>
+            <label><span class="lbl-help"><span>Production style</span>${helpIcon("production_style")}</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto-configures pacing &amp; shots</span></label>
             <div class="preset-grid">
               ${[
                 { id: "capture", icon: "⚡", title: "App / Screen Guide", desc: "Sharp real screenshots + voice & music ($0 AI clips)" },
@@ -1492,7 +2198,7 @@ function renderBrief() {
           </div>
 
           <div class="field">
-            <label><span>Where will you share it?</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto safe-zones &amp; copy</span></label>
+            <label><span class="lbl-help"><span>Where will you share it?</span>${helpIcon("platforms")}</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto safe-zones &amp; copy</span></label>
             <div class="chips">
               ${PLATFORMS.map(p => `<button type="button" class="chip ${dr.platforms.includes(p.id) ? "selected" : ""}" data-plat="${p.id}">${esc(p.label)}</button>`).join("")}
             </div>
@@ -1506,7 +2212,7 @@ function renderBrief() {
               <span class="adv-icon">⚙</span>
               <div style="min-width:0">
                 <strong style="font-size:0.94rem">Advanced Studio Settings</strong>
-                <div class="adv-summary num">${esc(advSummary)}</div>
+                <div class="adv-summary num" id="adv-brief-summary">${esc(advSummary)}</div>
               </div>
             </div>
             <span class="adv-chev">${state.openAdvBrief ? "Hide" : "Customize"} ${CHEV_SVG}</span>
@@ -1518,57 +2224,64 @@ function renderBrief() {
                   <div class="eyebrow" style="margin-bottom:10px">SHOT &amp; AUDIO BLUEPRINT</div>
                   <div class="matrix">
                     ${[
-                      { k: "videos", lbl: "Videos in batch", min: 1, max: 10, step: 1, unit: "" },
-                      { k: "shots", lbl: "Generative AI shots", min: 0, max: 14, step: 1, unit: "" },
-                      { k: "takes", lbl: "Video takes / shot", min: 1, max: 4, step: 1, unit: "×" },
-                      { k: "clip_seconds", lbl: "Seconds / clip", min: 4, max: 15, step: 1, unit: "s" },
-                      { k: "keyframes", lbl: "Keyframe variants", min: 0, max: 4, step: 1, unit: "" },
-                      { k: "scenes", lbl: "Scene plates", min: 0, max: 8, step: 1, unit: "" },
-                      { k: "music_seconds", lbl: "Score duration", min: 0, max: 300, step: 10, unit: "s" },
-                      { k: "sfx", lbl: "Sound effects", min: 0, max: 12, step: 1, unit: "" },
+                      { k: "videos", lbl: "Videos in batch", min: 1, max: 10, step: 1, unit: "", help: "plan_videos" },
+                      { k: "shots", lbl: "Generative AI shots", min: 0, max: 14, step: 1, unit: "", help: "plan_shots" },
+                      { k: "takes", lbl: "Video takes / shot", min: 1, max: 4, step: 1, unit: "×", help: "plan_takes" },
+                      { k: "clip_seconds", lbl: "Seconds / clip", min: 4, max: 15, step: 1, unit: "s", help: "plan_clip_seconds" },
+                      { k: "keyframes", lbl: "Keyframe variants", min: 0, max: 4, step: 1, unit: "", help: "plan_keyframes" },
+                      { k: "scenes", lbl: "Scene plates", min: 0, max: 8, step: 1, unit: "", help: "plan_scenes" },
+                      { k: "music_seconds", lbl: "Score duration", min: 0, max: 300, step: 10, unit: "s", help: "plan_music_seconds" },
+                      { k: "sfx", lbl: "Sound effects", min: 0, max: 12, step: 1, unit: "", help: "plan_sfx" },
                     ].map(m => `
                       <div class="metric-ctrl">
-                        <div class="m-head"><span>${m.lbl}</span><span class="m-val" id="mv-${m.k}">${pl[m.k] ?? 0}${m.unit}</span></div>
+                        <div class="m-head"><span class="lbl-help"><span>${m.lbl}</span>${helpIcon(m.help)}</span><span class="m-val" id="mv-${m.k}">${pl[m.k] ?? 0}${m.unit}</span></div>
                         <input type="range" min="${m.min}" max="${m.max}" step="${m.step}" value="${pl[m.k] ?? 0}" data-plan="${m.k}" data-unit="${m.unit}">
                       </div>
                     `).join("")}
                   </div>
-                  <div class="chips" style="margin-top:12px">
-                    <button type="button" class="chip ${dr.voiceover_enabled ? "selected" : ""}" data-toggle="voiceover_enabled">${dr.voiceover_enabled ? "✓" : "+"} Voice-Over</button>
-                    <button type="button" class="chip ${dr.music_enabled ? "selected" : ""}" data-toggle="music_enabled">${dr.music_enabled ? "✓" : "+"} Original Music</button>
-                    <button type="button" class="chip ${dr.captions_enabled ? "selected" : ""}" data-toggle="captions_enabled">${dr.captions_enabled ? "✓" : "+"} Burn-in Captions</button>
+                  <div class="chips" style="margin-top:12px;align-items:center">
+                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.voiceover_enabled ? "selected" : ""}" data-toggle="voiceover_enabled">${dr.voiceover_enabled ? "✓" : "+"} Voice-Over</button>${helpIcon("voiceover_toggle")}</span>
+                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.music_enabled ? "selected" : ""}" data-toggle="music_enabled">${dr.music_enabled ? "✓" : "+"} Original Music</button>${helpIcon("music_toggle")}</span>
+                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.captions_enabled ? "selected" : ""}" data-toggle="captions_enabled">${dr.captions_enabled ? "✓" : "+"} Burn-in Captions</button>${helpIcon("burn_captions")}</span>
                   </div>
+                  ${renderDurationPanel(dr)}
                 </div>
 
                 <div class="grid-2">
                   <div class="field" style="margin:0">
-                    <label for="f-budget"><span>Hard spending cap (USD)</span><span class="num" style="color:var(--tt-success)">Auto-enforced</span></label>
+                    <label for="f-budget"><span class="lbl-help"><span>Hard spending cap (USD)</span>${helpIcon("budget_cap")}</span><span class="num" style="color:var(--tt-success)">Auto-enforced</span></label>
                     <input class="input num" id="f-budget" type="number" min="1" max="2000" step="5" value="${esc(dr.budget_usd)}">
                   </div>
                   <div class="field" style="margin:0">
-                    <label><span>Tokentide inference lane</span><span class="num" style="color:var(--tt-fg-subtle)">${esc(mk.utc_time || "UTC")}</span></label>
+                    <label><span class="lbl-help"><span>Tokentide inference lane</span></span><span class="num" style="color:var(--tt-fg-subtle)">${esc(mk.utc_time || "UTC")}</span></label>
                     <div class="lane-switch">
-                      <button type="button" class="lane-btn standard ${dr.lane === "standard" ? "active" : ""}" data-lane="standard">
-                        <strong>Standard ${mk.standard_multiplier ? `<span class="num" style="color:var(--tt-accent)">${mk.standard_multiplier.toFixed(2)}×</span>` : ""}</strong>
-                        <span>Immediate</span>
-                      </button>
-                      <button type="button" class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-lane="lowtide">
-                        <strong>Low Tide ${mk.lowtide_multiplier ? `<span class="num" style="color:var(--tt-lowtide)">${mk.lowtide_multiplier.toFixed(2)}×</span>` : ""}</strong>
-                        <span>Cheapest queue</span>
-                      </button>
+                      <div class="lane-btn standard ${dr.lane === "standard" ? "active" : ""}" data-lane="standard" role="button" tabindex="0">
+                        <div class="lane-head">
+                          <strong>Standard ${mk.standard_multiplier ? `<span class="num" style="color:var(--tt-accent)">${mk.standard_multiplier.toFixed(2)}×</span>` : ""}</strong>
+                          ${helpIcon("standard_lane")}
+                        </div>
+                        <span>Immediate · priority</span>
+                      </div>
+                      <div class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-lane="lowtide" role="button" tabindex="0">
+                        <div class="lane-head">
+                          <strong>Low Tide ${mk.lowtide_multiplier ? `<span class="num" style="color:var(--tt-lowtide)">${mk.lowtide_multiplier.toFixed(2)}×</span>` : ""}</strong>
+                          ${helpIcon("lowtide", "warn")}
+                        </div>
+                        <span>${mk.lowtide_open === false ? "Closed now · falls back" : "Best-effort · slower"}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 <div class="field" style="margin:0">
-                  <label><span>Genre / workflow depth</span></label>
+                  <label><span class="lbl-help"><span>Genre / workflow depth</span>${helpIcon("genre")}</span></label>
                   <div class="chips">
                     ${GENRES.map(g => `<button type="button" class="chip ${dr.type === g.id ? "selected" : ""}" data-genre="${g.id}">${esc(state.lang === "es" ? g.es : g.label)}</button>`).join("")}
                   </div>
                 </div>
 
                 <div class="field" style="margin:0">
-                  <label for="f-notes"><span>Director notes — style, voice, music mood</span></label>
+                  <label for="f-notes"><span class="lbl-help"><span>Director notes — style, voice, music mood</span>${helpIcon("director_notes")}</span></label>
                   <textarea class="textarea" id="f-notes" placeholder="e.g. Crisp editorial tone, warm narrator, minimal electronic score…">${esc(dr.creative_notes)}</textarea>
                 </div>
               </div>
@@ -1625,7 +2338,7 @@ function renderBrief() {
         </div>
 
         <div style="margin-top:11px">
-          <div style="font-size:0.73rem;color:var(--tt-fg-subtle);margin-bottom:6px">Save uploads as:</div>
+          <div style="font-size:0.73rem;color:var(--tt-fg-subtle);margin-bottom:6px;display:flex;align-items:center;gap:6px"><span>Save uploads as:</span>${helpIcon("upload_cats")}</div>
           <div class="chips">
             ${UPLOAD_CATS.map(c => `<button type="button" class="chip" style="padding:5px 10px;font-size:0.75rem;${state.uploadCat === c.id ? "border-color:var(--tt-accent);color:var(--tt-accent);background:var(--tt-accent-soft)" : ""}" data-ucat="${c.id}">${esc(state.lang === "es" ? c.es : c.label)}</button>`).join("")}
           </div>
@@ -1690,12 +2403,12 @@ function renderTier() {
   const activeNames = activeTb.names || {};
   const modelSummary = [activeNames.i2v || dr.models.i2v, activeNames.tts || dr.models.tts, activeNames.music || dr.models.music].filter(Boolean).join(" · ");
 
-  const renderSelect = (jobKey, label) => {
+  const renderSelect = (jobKey, label, helpKey) => {
     const list = (jobs[jobKey] && jobs[jobKey].rated) || [];
     const cur = dr.models[jobKey] || "";
     if (!list.length) return "";
     return `<div class="field" style="margin:0">
-      <label><span>${label}</span><span class="num" style="font-size:0.72rem;color:var(--tt-fg-subtle)">@${jobKey}</span></label>
+      <label><span class="lbl-help"><span>${label}</span>${helpKey ? helpIcon(helpKey) : ""}</span><span class="num" style="font-size:0.72rem;color:var(--tt-fg-subtle)">@${jobKey}</span></label>
       <select class="select" data-model-job="${jobKey}">
         ${list.map(m => `<option value="${esc(m.id)}" ${m.id === cur ? "selected" : ""}>${esc(m.name || m.id)}${m.lb_rank ? ` (#${m.lb_rank} Arena)` : ""}${m.privacy === "private" ? " [Private]" : ""}</option>`).join("")}
       </select>
@@ -1739,7 +2452,7 @@ function renderTier() {
           </div>
           <div class="tier-subprice num">
             ${perVid != null ? `≈ ${money(perVid)} / video · ${esc(resShow)}` : "Live catalog pricing"}
-            ${ltShow ? ` · <span style="color:var(--tt-lowtide)">Low Tide ${money(ltShow)}</span>` : ""}
+            ${ltShow ? ` · <span style="color:var(--tt-lowtide);display:inline-flex;align-items:center;gap:5px">Low Tide ${money(ltShow)} ${helpIcon("lowtide", "warn")}</span>` : ""}
           </div>
           <ul class="tier-perks">
             ${c.perks.map(pk => `<li>${esc(pk)}</li>`).join("")}
@@ -1768,7 +2481,7 @@ function renderTier() {
         <div class="adv-body">
           <div style="margin-top:16px;display:flex;flex-direction:column;gap:20px">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-              <div class="eyebrow">CLIP RESOLUTION</div>
+              <div class="lbl-help"><span class="eyebrow">CLIP RESOLUTION</span>${helpIcon("clip_resolution")}</div>
               <div class="chips">
                 ${["720p", "1080p", "4k"].map(res => `
                   <button type="button" class="chip dusk ${dr.resolution.toLowerCase() === res ? "selected" : ""}" data-res="${res}">${res.toUpperCase()}</button>
@@ -1778,7 +2491,7 @@ function renderTier() {
 
             ${sotaVid.length ? `
               <div>
-                <div class="eyebrow" style="margin-bottom:10px;color:var(--tt-lowtide)">SOTA HIGH-RESOLUTION VIDEO ENGINES (@i2v)</div>
+                <div class="lbl-help" style="margin-bottom:10px"><span class="eyebrow" style="color:var(--tt-lowtide)">SOTA HIGH-RESOLUTION VIDEO ENGINES (@i2v)</span>${helpIcon("model_i2v")}</div>
                 <div class="sota-grid">
                   ${sotaVid.map(opt => `
                     <div class="sota-card ${dr.models.i2v === opt.id ? "selected" : ""}" data-pick-job="i2v" data-pick-id="${esc(opt.id)}">
@@ -1800,7 +2513,7 @@ function renderTier() {
 
             ${sotaMus.length ? `
               <div>
-                <div class="eyebrow" style="margin-bottom:10px">ORIGINAL MUSIC ENGINES (@music)</div>
+                <div class="lbl-help" style="margin-bottom:10px"><span class="eyebrow">ORIGINAL MUSIC ENGINES (@music)</span>${helpIcon("model_music")}</div>
                 <div class="sota-grid">
                   ${sotaMus.map(opt => `
                     <div class="sota-card lagoon ${dr.models.music === opt.id ? "selected" : ""}" data-pick-job="music" data-pick-id="${esc(opt.id)}">
@@ -1818,7 +2531,7 @@ function renderTier() {
 
             ${sotaSfx.length ? `
               <div>
-                <div class="eyebrow" style="margin-bottom:10px">CINEMATIC SOUND EFFECTS (@sfx)</div>
+                <div class="lbl-help" style="margin-bottom:10px"><span class="eyebrow">CINEMATIC SOUND EFFECTS (@sfx)</span>${helpIcon("model_sfx")}</div>
                 <div class="sota-grid">
                   ${sotaSfx.map(opt => `
                     <div class="sota-card lagoon ${dr.models.sfx === opt.id ? "selected" : ""}" data-pick-job="sfx" data-pick-id="${esc(opt.id)}">
@@ -1835,9 +2548,9 @@ function renderTier() {
             ` : ""}
 
             <div class="grid-3">
-              ${renderSelect("keyframe", "Keyframe Edit Model")}
-              ${renderSelect("scene", "Scene Background Model")}
-              ${renderSelect("tts", "Voice-Over Model")}
+              ${renderSelect("keyframe", "Keyframe Edit Model", "model_keyframe")}
+              ${renderSelect("scene", "Scene Background Model", "model_scene")}
+              ${renderSelect("tts", "Voice-Over Model", "model_tts")}
             </div>
           </div>
         </div>
@@ -1870,6 +2583,9 @@ function renderQuote() {
   const imgUsd = sumBy(["keyframe", "scene", "bg_remove"]);
   const audUsd = sumBy(["tts", "music", "sfx"]);
 
+  const durInfo = computeDurationInfo(dr);
+  const mk = (state.data && state.data.market) || {};
+
   return `
   <section class="stage">
     <div class="stage-header">
@@ -1878,7 +2594,7 @@ function renderQuote() {
         <h1><span class="text-tide">${esc(t("quoteTitle"))}</span></h1>
         <p>${esc(t("quoteSub"))}</p>
       </div>
-      <span class="badge ${q.label === "quote" ? "badge-mint" : "badge-dusk"}">${q.label === "quote" ? "● LIVE TOKENTIDE QUOTE" : "ESTIMATE"}</span>
+      <span class="lbl-help"><span class="badge ${q.label === "quote" ? "badge-mint" : "badge-dusk"}">${q.label === "quote" ? "● LIVE TOKENTIDE QUOTE" : "ESTIMATE"}</span>${helpIcon("quote_badge")}</span>
     </div>
 
     <div class="grid-quote">
@@ -1887,12 +2603,12 @@ function renderQuote() {
         <div class="card">
           <div class="card-title">
             <span>What's Included</span>
-            <span class="badge badge-lagoon num">${esc(dr.tier.toUpperCase())} · ${esc(dr.canvas)} · ${esc(dr.resolution)}</span>
+            <span class="badge badge-lagoon num">${esc(dr.tier.toUpperCase())} · ${esc(dr.canvas)} · ~${fmtDur(durInfo.perVideoSec)} · ${esc(dr.resolution)}</span>
           </div>
           <div class="summary-tiles">
             <div class="summary-tile">
               <div class="st-top"><strong>🎬 Video Motion</strong><span class="num" style="font-weight:700;color:var(--tt-accent)">${money(vidUsd)}</span></div>
-              <span>${dr.plan.shots === 0 ? "Real captures with focal Ken Burns ($0)" : `${dr.plan.videos} video(s) · ${dr.plan.shots} AI shots × ${dr.plan.takes} takes`}</span>
+              <span>${dr.plan.shots === 0 ? `~${fmtDur(durInfo.perVideoSec)} real captures with Ken Burns ($0)` : `~${fmtDur(durInfo.perVideoSec)} · ${dr.plan.videos} video(s) · ${dr.plan.shots} shots × ${dr.plan.takes} takes`}</span>
             </div>
             <div class="summary-tile">
               <div class="st-top"><strong>🖼 Keyframes &amp; Visuals</strong><span class="num" style="font-weight:700;color:var(--tt-accent)">${money(imgUsd)}</span></div>
@@ -1900,10 +2616,10 @@ function renderQuote() {
             </div>
             <div class="summary-tile">
               <div class="st-top"><strong>🎵 Voice, Score &amp; SFX</strong><span class="num" style="font-weight:700;color:var(--tt-accent)">${money(audUsd)}</span></div>
-              <span>${dr.voiceover_enabled ? "Studio narration" : "Music-led"}${dr.music_enabled ? " + original score & SFX" : ""}</span>
+              <span>${dr.voiceover_enabled ? "Studio narration" : "Music-led"}${dr.music_enabled ? ` + ${durInfo.musicSec}s score & SFX` : ""}</span>
             </div>
             <div class="summary-tile">
-              <div class="st-top"><strong>📦 Master &amp; Upload Kits</strong><span class="badge badge-mint">INCLUDED</span></div>
+              <div class="st-top"><strong class="lbl-help"><span>📦 Master &amp; Upload Kits</span>${helpIcon("loudness")}</strong><span class="badge badge-mint">INCLUDED</span></div>
               <span>−14 LUFS MP4, cover, .srt captions &amp; ${esc(dr.platforms.join(", "))} copy</span>
             </div>
           </div>
@@ -1934,7 +2650,7 @@ function renderQuote() {
               <div style="overflow-x:auto;margin-top:8px">
                 <table class="quote-table">
                   <thead>
-                    <tr><th>Component</th><th>Quantity</th><th class="r">Unit</th><th class="r">Subtotal</th><th class="r">Source</th></tr>
+                    <tr><th>Component</th><th>Quantity</th><th class="r">Unit</th><th class="r">Subtotal</th><th class="r"><span class="lbl-help" style="justify-content:flex-end"><span>Source</span>${helpIcon("receipt_source")}</span></th></tr>
                   </thead>
                   <tbody>
                     ${lines.map(ln => `
@@ -1976,27 +2692,33 @@ function renderQuote() {
         ` : `<div style="height:12px"></div>`}
 
         <div class="lane-switch" style="margin-bottom:16px">
-          <button type="button" class="lane-btn standard ${dr.lane === "standard" ? "active" : ""}" data-quote-lane="standard">
-            <strong>Standard</strong>
-            <span>Immediate start</span>
-          </button>
-          <button type="button" class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-quote-lane="lowtide">
-            <strong>Low Tide ${q.lowtide_usd ? `<span class="num" style="color:var(--tt-lowtide)">${money(q.lowtide_usd)}</span>` : ""}</strong>
-            <span>Slower · deeper discount</span>
-          </button>
+          <div class="lane-btn standard ${dr.lane === "standard" ? "active" : ""}" data-quote-lane="standard" role="button" tabindex="0">
+            <div class="lane-head">
+              <strong>Standard</strong>
+              ${helpIcon("standard_lane")}
+            </div>
+            <span>Immediate · priority</span>
+          </div>
+          <div class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-quote-lane="lowtide" role="button" tabindex="0">
+            <div class="lane-head">
+              <strong>Low Tide ${q.lowtide_usd ? `<span class="num" style="color:var(--tt-lowtide)">${money(q.lowtide_usd)}</span>` : ""}</strong>
+              ${helpIcon("lowtide", "warn")}
+            </div>
+            <span>${mk.lowtide_open === false ? "Closed now · falls back" : "Best-effort · slower"}</span>
+          </div>
         </div>
 
         ${overCap ? `
           <div style="margin-bottom:16px;padding:12px 14px;border-radius:14px;background:var(--tt-danger-soft);border:1px solid color-mix(in oklch, var(--tt-danger) 36%, transparent)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.84rem;color:var(--tt-danger)">
-              <span>Above your $${cap} budget cap</span>
+              <span class="lbl-help"><span>Above your $${cap} budget cap</span>${helpIcon("budget_cap")}</span>
               <button type="button" class="btn btn-ghost btn-sm" id="btn-raise-cap">Raise cap to $${Math.ceil(total + 5)}</button>
             </div>
           </div>
         ` : `
           <div style="margin-bottom:16px">
             <div style="display:flex;justify-content:space-between;font-size:0.8rem">
-              <span style="color:var(--tt-fg-muted)">Within your budget cap</span>
+              <span class="lbl-help" style="color:var(--tt-fg-muted)"><span>Within your budget cap</span>${helpIcon("budget_cap")}</span>
               <span class="num" style="color:var(--tt-success)">${money(total)} / ${money(cap)}</span>
             </div>
             <div class="budget-bar"><div class="budget-fill" style="width:${pctCap}%"></div></div>
@@ -2062,7 +2784,7 @@ function renderProduction() {
         <span class="badge badge-muted num" id="elapsed-clock">00:00</span>
         ${(d.premiere && d.premiere.master) ? `<button type="button" class="btn btn-primary btn-sm" data-go-local="premiere">Watch Premiere →</button>` : ""}
         <button type="button" class="btn btn-ghost btn-sm" id="btn-open-folder-prod">📂 Folder</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-prod">Close Studio</button>
+        <span class="chip-help-wrap"><button type="button" class="btn btn-ghost btn-sm" id="btn-close-prod">Close Studio</button>${helpIcon("close_studio")}</span>
       </div>
     </div>
 
@@ -2098,7 +2820,7 @@ function renderProduction() {
         </div>
         ${spend.saved_usd > 0 ? `
           <div style="text-align:right;padding-left:16px;border-left:1px solid var(--tt-line)">
-            <div class="eyebrow" style="color:var(--tt-lowtide)">TIDE SAVED</div>
+            <div class="lbl-help" style="justify-content:flex-end"><span class="eyebrow" style="color:var(--tt-lowtide)">TIDE SAVED</span>${helpIcon("tide_saved")}</div>
             <div class="num text-dusk" style="font-size:1.55rem;font-weight:700">${money(spend.saved_usd)}</div>
             <div class="num" style="font-size:0.76rem;color:var(--tt-lowtide)">−${spend.saved_pct}%</div>
           </div>
@@ -2333,8 +3055,9 @@ function renderPremiere() {
             : `<div style="padding:48px;text-align:center;color:var(--tt-fg-muted)">No master video rendered yet.</div>`}
         </div>
         <div class="theater-switcher">
-          <div class="chips">
+          <div class="chips" style="align-items:center">
             ${mediaSlots.map(s => `<button type="button" class="chip ${activeSlot && activeSlot.id === s.id ? "selected" : ""}" data-pmedia="${esc(s.id)}">${esc(s.label)}</button>`).join("")}
+            ${helpIcon("premiere_cuts")}
           </div>
           ${activeSlot ? `<button type="button" class="btn btn-ghost btn-sm" data-reveal-path="${esc(activeSlot.item.rel_path)}">Reveal File ↗</button>` : ""}
         </div>
@@ -2351,13 +3074,13 @@ function renderPremiere() {
             <div class="num" style="font-size:1.55rem;font-weight:700">${money(spend.spent_usd || 0)}</div>
           </div>
           <div class="metric-ctrl" style="background:var(--tt-lowtide-soft);border-color:color-mix(in oklch, var(--tt-lowtide) 30%, transparent)">
-            <div class="m-head"><span style="color:var(--tt-lowtide)">Tide Saved</span></div>
+            <div class="m-head"><span class="lbl-help" style="color:var(--tt-lowtide)"><span>Tide Saved</span>${helpIcon("tide_saved")}</span></div>
             <div class="num text-dusk" style="font-size:1.55rem;font-weight:700">${spend.saved_usd > 0 ? money(spend.saved_usd) : "—"}</div>
           </div>
         </div>
         <ul class="tier-models">
           <li><span class="tm-k">Canvas</span><span class="tm-v num">${esc(canvas)} · ${renderMeta.width ? `${renderMeta.width}×${renderMeta.height}` : "1080p"}</span></li>
-          <li><span class="tm-k">Loudness</span><span class="tm-v num">${renderMeta.loudness && renderMeta.loudness.integrated ? renderMeta.loudness.integrated + " LUFS" : "−14 LUFS Master"}</span></li>
+          <li><span class="tm-k lbl-help"><span>Loudness</span>${helpIcon("loudness")}</span><span class="tm-v num">${renderMeta.loudness && renderMeta.loudness.integrated ? renderMeta.loudness.integrated + " LUFS" : "−14 LUFS Master"}</span></li>
           <li><span class="tm-k">Tier</span><span class="tm-v">${esc((d.project && d.project.models_tier || "pro").toUpperCase())}</span></li>
           <li><span class="tm-k">Deliverables</span><span class="tm-v num">${assets.length} files saved locally</span></li>
         </ul>
@@ -2534,6 +3257,7 @@ function showClosedCurtain(premiereHtml) {
    ============================================================================ */
 function render() {
   initDraftFromState(state.data);
+  if (typeof window._hideHelpPopover === "function") window._hideHelpPopover();
   updateTopChrome();
   const app = document.getElementById("app");
   const stepChanged = state.lastRenderedStep !== state.viewStep;
@@ -2614,22 +3338,58 @@ function bindEvents() {
     }
     render(); refreshQuote(true);
   });
+  const updateLiveDurationUI = () => {
+    const dp = document.getElementById("blueprint-duration-panel");
+    if (dp) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = renderDurationPanel(dr);
+      const next = tmp.firstElementChild;
+      if (next) dp.replaceWith(next);
+      bindMatchScore();
+    }
+    const as = document.getElementById("adv-brief-summary");
+    if (as) {
+      const di = computeDurationInfo(dr);
+      const pl = dr.plan;
+      as.textContent = `${pl.videos} video${pl.videos === 1 ? "" : "s"} · ~${fmtDur(di.perVideoSec)} · ${pl.shots} AI shot${pl.shots === 1 ? "" : "s"} · `
+        + `${dr.voiceover_enabled ? "Voice + " : ""}${dr.music_enabled ? "Music" : "No Music"} · $${dr.budget_usd} cap · `
+        + `${dr.lane === "lowtide" ? "Low Tide" : "Standard Tide"}`;
+    }
+  };
+  const bindMatchScore = () => {
+    const ms = document.getElementById("btn-match-score");
+    if (ms) ms.onclick = () => {
+      const sec = Number(ms.dataset.matchSec || 30);
+      dr.plan.music_seconds = sec;
+      dr.music_enabled = sec > 0;
+      render();
+      refreshQuote(true);
+      toast(`Score duration matched to ${sec}s ✓`);
+    };
+  };
+  bindMatchScore();
+
   app.querySelectorAll("[data-plan]").forEach(inp => {
     inp.oninput = () => {
       const k = inp.dataset.plan; dr.plan[k] = Number(inp.value);
       if (k === "music_seconds") dr.music_enabled = dr.plan[k] > 0;
       const out = document.getElementById("mv-" + k);
       if (out) out.textContent = inp.value + (inp.dataset.unit || "");
+      updateLiveDurationUI();
     };
     inp.onchange = () => refreshQuote(true);
   });
   app.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
     const k = b.dataset.toggle; dr[k] = !dr[k];
-    if (k === "music_enabled" && dr.music_enabled && dr.plan.music_seconds === 0) dr.plan.music_seconds = 25;
+    if (k === "music_enabled" && dr.music_enabled && dr.plan.music_seconds === 0) dr.plan.music_seconds = computeDurationInfo(dr).idealMusic;
     if (k === "music_enabled" && !dr.music_enabled) dr.plan.music_seconds = 0;
     render(); refreshQuote(true);
   });
-  app.querySelectorAll("[data-lane]").forEach(b => b.onclick = () => { dr.lane = b.dataset.lane; render(); refreshQuote(true); });
+  app.querySelectorAll("[data-lane]").forEach(b => {
+    const pick = () => { dr.lane = b.dataset.lane; render(); refreshQuote(true); };
+    b.onclick = (e) => { if (e.target.closest("[data-help]")) return; pick(); };
+    b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-help]")) { e.preventDefault(); pick(); } };
+  });
   app.querySelectorAll("[data-ucat]").forEach(b => b.onclick = () => { state.uploadCat = b.dataset.ucat; render(); });
 
   const dz = document.getElementById("ref-dropzone"), ri = document.getElementById("ref-input");
@@ -2643,15 +3403,19 @@ function bindEvents() {
 
   // Tier & Advanced Models
   app.querySelectorAll("[data-tier]").forEach(el => {
-    el.onclick = () => selectTier(el.dataset.tier);
-    el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectTier(el.dataset.tier); } };
+    el.onclick = (e) => { if (e.target.closest("[data-help]")) return; selectTier(el.dataset.tier); };
+    el.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-help]")) { e.preventDefault(); selectTier(el.dataset.tier); } };
   });
   app.querySelectorAll("[data-res]").forEach(b => b.onclick = () => { dr.resolution = b.dataset.res; dr.plan.resolution = b.dataset.res; render(); refreshQuote(true); });
   app.querySelectorAll("[data-pick-job]").forEach(el => el.onclick = () => { dr.models[el.dataset.pickJob] = el.dataset.pickId; render(); refreshQuote(true); });
   app.querySelectorAll("[data-model-job]").forEach(sel => sel.onchange = () => { dr.models[sel.dataset.modelJob] = sel.value; refreshQuote(true); });
 
   // Quote actions
-  app.querySelectorAll("[data-quote-lane]").forEach(b => b.onclick = () => { dr.lane = b.dataset.quoteLane; refreshQuote(false); });
+  app.querySelectorAll("[data-quote-lane]").forEach(b => {
+    const pick = () => { dr.lane = b.dataset.quoteLane; refreshQuote(false); };
+    b.onclick = (e) => { if (e.target.closest("[data-help]")) return; pick(); };
+    b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-help]")) { e.preventDefault(); pick(); } };
+  });
   const brp = document.getElementById("btn-reprice"); if (brp) brp.onclick = () => refreshQuote(false, true);
   const brc = document.getElementById("btn-raise-cap");
   if (brc) brc.onclick = () => { dr.budget_usd = Math.ceil(Number((state.liveQuote && state.liveQuote.total_usd) || dr.budget_usd) + 5); refreshQuote(false); };
@@ -2732,7 +3496,136 @@ setInterval(() => {
   el.textContent = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
 }, 1000);
 
+/* ============================================================================
+   VIEWPORT-AWARE HOVER & FOCUS HELP POPOVER ENGINE
+   ============================================================================ */
+function setupHelpTooltips() {
+  const pop = document.getElementById("help-popover");
+  if (!pop || setupHelpTooltips._bound) return;
+  setupHelpTooltips._bound = true;
+  let activeTrigger = null;
+  let hideTimer = null;
+
+  const cancelHide = () => { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } };
+  const hideNow = () => {
+    cancelHide();
+    if (activeTrigger) activeTrigger.classList.remove("active");
+    activeTrigger = null;
+    pop.classList.remove("open");
+    pop.setAttribute("aria-hidden", "true");
+  };
+  window._hideHelpPopover = hideNow;
+  const scheduleHide = () => {
+    cancelHide();
+    hideTimer = setTimeout(hideNow, 140);
+  };
+
+  const renderHelpContent = (key) => {
+    const entry = HELP_TIPS[key];
+    if (!entry) return "";
+    const lang = state.lang === "es" ? "es" : "en";
+    const info = entry[lang] || entry.en;
+    const mk = (state.data && state.data.market) || {};
+    let liveNote = "";
+    if (key === "lowtide" && mk.lowtide_open === false) {
+      liveNote = `<div class="hp-live">${lang === "es"
+        ? "<strong>Estado ahora mismo:</strong> Low Tide está cerrado en este momento — los trabajos caerán automáticamente en Standard a tarifa Standard."
+        : "<strong>Live status right now:</strong> Low Tide is currently closed — jobs will automatically fall back to Standard at the Standard rate."}</div>`;
+    } else if (key === "tide_pill" && mk.standard_multiplier != null) {
+      liveNote = `<div class="hp-live" style="background:var(--tt-accent-soft);border-color:color-mix(in oklch, var(--tt-accent) 32%, transparent)"><strong>${esc(mk.utc_time || "UTC")}:</strong> Standard ${mk.standard_multiplier.toFixed(2)}×${mk.lowtide_multiplier ? ` · Low Tide ${mk.lowtide_multiplier.toFixed(2)}×${mk.lowtide_open === false ? " (closed)" : ""}` : ""}</div>`;
+    }
+    return `
+      <div class="hp-head">
+        <span class="hp-title">${info.title}</span>
+        ${info.badge ? `<span class="badge ${entry.warn ? "badge-dusk" : "badge-lagoon"}" style="font-size:0.62rem;padding:2px 7px">${esc(info.badge)}</span>` : ""}
+      </div>
+      <p class="hp-body">${info.body}</p>
+      ${Array.isArray(info.bullets) && info.bullets.length ? `<ul class="hp-list">${info.bullets.map(b => `<li>${b}</li>`).join("")}</ul>` : ""}
+      ${liveNote}
+      ${info.tip ? `<div class="hp-tip">${info.tip}</div>` : ""}
+    `;
+  };
+
+  const positionPopover = (trigger) => {
+    const r = trigger.getBoundingClientRect();
+    const pad = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    const cx = r.left + r.width / 2;
+    let left = Math.round(cx - pw / 2);
+    left = Math.max(pad, Math.min(vw - pw - pad, left));
+    let pos = "top";
+    let top = Math.round(r.top - ph - 12);
+    if (top < 72 && (r.bottom + ph + 14) <= (vh - pad)) {
+      pos = "bottom";
+      top = Math.round(r.bottom + 12);
+    } else if (top < pad) {
+      pos = "bottom";
+      top = Math.min(vh - ph - pad, Math.round(r.bottom + 12));
+    }
+    const ax = Math.max(16, Math.min(pw - 16, Math.round(cx - left)));
+    pop.dataset.pos = pos;
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+    pop.style.setProperty("--ax", ax + "px");
+  };
+
+  const showFor = (trigger) => {
+    if (!trigger || !trigger.dataset.help) return;
+    cancelHide();
+    const key = trigger.dataset.help;
+    const html = renderHelpContent(key);
+    if (!html) return;
+    if (activeTrigger && activeTrigger !== trigger) activeTrigger.classList.remove("active");
+    activeTrigger = trigger;
+    trigger.classList.add("active");
+    pop.classList.toggle("is-warn", Boolean(HELP_TIPS[key] && HELP_TIPS[key].warn));
+    pop.innerHTML = html;
+    pop.setAttribute("aria-hidden", "false");
+    positionPopover(trigger);
+    pop.classList.add("open");
+  };
+
+  document.addEventListener("mouseover", (e) => {
+    const tr = e.target.closest && e.target.closest("[data-help]");
+    if (tr) { showFor(tr); return; }
+    if (e.target.closest && e.target.closest("#help-popover")) { cancelHide(); }
+  });
+  document.addEventListener("mouseout", (e) => {
+    const tr = e.target.closest && e.target.closest("[data-help]");
+    const inPop = e.target.closest && e.target.closest("#help-popover");
+    if (!tr && !inPop) return;
+    const rel = e.relatedTarget;
+    if (rel && rel.closest && (rel.closest("[data-help]") === activeTrigger || rel.closest("#help-popover"))) return;
+    scheduleHide();
+  });
+  document.addEventListener("focusin", (e) => {
+    const tr = e.target.closest && e.target.closest("[data-help]");
+    if (tr) showFor(tr);
+  });
+  document.addEventListener("focusout", (e) => {
+    if (e.target.closest && e.target.closest("[data-help]")) scheduleHide();
+  });
+  document.addEventListener("click", (e) => {
+    const tr = e.target.closest && e.target.closest("[data-help]");
+    if (tr) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (activeTrigger === tr && pop.classList.contains("open")) hideNow();
+      else showFor(tr);
+      return;
+    }
+    if (!e.target.closest || !e.target.closest("#help-popover")) hideNow();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideNow(); });
+  window.addEventListener("scroll", () => { if (activeTrigger && pop.classList.contains("open")) positionPopover(activeTrigger); }, { passive: true });
+  window.addEventListener("resize", () => { if (activeTrigger && pop.classList.contains("open")) positionPopover(activeTrigger); });
+}
+
 startTideCanvas();
+setupHelpTooltips();
 render();
 connectSSE();
 </script>

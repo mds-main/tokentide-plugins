@@ -1240,6 +1240,9 @@ def main():
     html_txt = b_html.decode("utf-8", "replace")
     check("studio serves Tokentide-branded HTML with injected boot state",
           c_html == 200 and "Tokentide Studio" in html_txt and "/*__TOKENTIDE_BOOT_JSON__*/null" not in html_txt)
+    check("studio HTML includes hover help tooltips (incl. Low Tide trade-offs) & live duration summary",
+          'id="help-popover"' in html_txt and "Low Tide Lane — Trade-offs" in html_txt
+          and "blueprint-duration-panel" in html_txt and "btn-match-score" in html_txt)
     c_st, b_st, _ = _st_req("GET", f"/studio/state?t={st_tok}")
     snap = json.loads(b_st.decode("utf-8"))
     check("studio state includes live tiers, spend, folders & explained assets",

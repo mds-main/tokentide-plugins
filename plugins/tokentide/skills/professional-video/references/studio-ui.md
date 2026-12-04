@@ -60,7 +60,10 @@ python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1
 
 - While waiting, the user can:
   - Adjust canvas (`16:9` / `9:16` / `1:1`), genre, target platforms, shot blueprint presets, voice/music/caption
-    toggles, budget cap, and Standard vs Low Tide lane.
+    toggles, live **Estimated Final Video Duration** (with one-click score length matching), budget cap, and
+    Standard vs Low Tide lane — with contextual hover `?` help tooltips across all five stages explaining every
+    setting and Low Tide's best-effort trade-offs (queue priority, closure at 90% capacity / 2 min pre-reset,
+    account caps, model exclusions, and automatic fallback to Standard rates).
   - Enable **Let my agent capture screenshots automatically** (`auto_capture: {enabled, target, instructions}`)
     to delegate all live app/website screenshot collection to the coding agent on the local device — with optional
     URL/app target and screen flow notes (auto-enabled when picking the **App / Screen Guide** preset, and freely
