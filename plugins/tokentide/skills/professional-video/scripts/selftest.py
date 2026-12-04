@@ -368,6 +368,8 @@ class Mock(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith(("/first-rows", "/rows")):
             return self._arena()
+        if self.path.startswith("/plugin-manifest"):  # the public marketplace's plugin.json (doctor's update check)
+            return self._send(200, {"name": "tokentide", "version": STATE.get("published_version", "99.0.0")})
         p = self._path()
         if p.startswith("/status"):
             return self._send(200, {"object": "status", "status": "operational",
@@ -675,8 +677,9 @@ def main():
     config = work / "_config"  # a throwaway key-file folder: the real ~/.config/tokentide is never touched
     env = {**os.environ, "TOKENTIDE_BASE_URL": f"http://127.0.0.1:{srv.server_port}/v1",
            "TOKENTIDE_ARENA_URL": f"http://127.0.0.1:{srv.server_port}",
+           "TOKENTIDE_PLUGIN_MANIFEST_URL": f"http://127.0.0.1:{srv.server_port}/plugin-manifest",
            "TOKENTIDE_CONFIG_DIR": str(config), "TOKENTIDE_IMAGE_RPM": "30"}
-    for k in ("TOKENTIDE_API_KEY", "TOKENTIDE_API_KEY_FILE", "TOKENTIDE_SITE_URL"):
+    for k in ("TOKENTIDE_API_KEY", "TOKENTIDE_API_KEY_FILE", "TOKENTIDE_SITE_URL", "TOKENTIDE_NO_UPDATE_CHECK"):
         env.pop(k, None)
     root = work / "projects" / "selftest-bottle"
     spec = root / "briefs" / "v01.json"
@@ -767,6 +770,23 @@ def main():
     ff(["-f", "lavfi", "-i", "testsrc2=size=1200x1600:rate=1", "-frames:v", "1", root / "assets/product/front.jpg"])
     ff(["-f", "lavfi", "-i", "color=c=white:s=400x120,format=rgba", "-frames:v", "1", root / "assets/brand/logo.png"])
     run("doctor (status/market/account/catalog)", "doctor.py", "--project", root, expect=("spend velocity $0.69/min", "running requests up to $4.32"))
+    # Updates: the skill ships inside the plugin and reports the plugin's version; doctor tells the agent when the
+    # public marketplace publishes a newer one, and never fails because of the check.
+    mine = common.skill_version()
+    check("the skill reports the version of the plugin it ships in",
+          mine and mine == json.loads((common.PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text("utf-8"))["version"],
+          str(mine))
+    run("doctor: a newer published plugin prints [UPDATE] with the update steps", "doctor.py",
+        expect=("[UPDATE]", "version 99.0.0 is out", "claude plugin update tokentide@tokentide",
+                "codex plugin marketplace upgrade tokentide", "never update mid-production"))
+    STATE["published_version"] = mine
+    run("doctor: up to date when the marketplace publishes this version", "doctor.py",
+        expect=(f"plugin tokentide {mine}", "up to date"), absent=("[UPDATE]",))
+    run("doctor: an unreachable marketplace never fails the check", "doctor.py",
+        expect=("could not check for updates",), absent=("[UPDATE]",),
+        extra_env={"TOKENTIDE_PLUGIN_MANIFEST_URL": "http://127.0.0.1:9/plugin.json"})
+    run("doctor: the update check fetches over https only", "doctor.py", expect=("https only",),
+        extra_env={"TOKENTIDE_PLUGIN_MANIFEST_URL": "http://evil.example/plugin.json"})
     run("models list (cache)", "models.py", "list", "--type", "all", "--out", root / "models.json")
     r = run("models recommend (tide prices + quotes)", "models.py", "recommend", "--project", root)
     print("\n".join(l for l in r.stdout.splitlines() if l.startswith(("| Premium", "| Balanced", "| Budget", "| Newest", "| Private", "## ", "> "))))
@@ -1326,6 +1346,44 @@ def main():
     run("studio wait returns fallback_to_agent immediately on UI error", "studio.py", "wait",
         "--project", root, "--for", "selection", "--timeout", "10",
         expect=('"event": "fallback_to_agent"', '"reason": "ui_error"', "Simulated render error"))
+
+    # After a plugin update the old Studio server keeps serving the old code (Claude Code keeps each version in its
+    # own folder), so `start` replaces a server another version left running, on the same port and token so an open
+    # tab reconnects by itself, and reuses a current one.
+    import socket as _sock
+    import studio as S  # noqa: E402
+    time.sleep(0.8)
+    (root / "studio/state.json").unlink(missing_ok=True)
+    with _sock.socket(_sock.AF_INET, _sock.SOCK_STREAM) as s_:
+        s_.bind(("127.0.0.1", 0))
+        old_port = s_.getsockname()[1]
+    old_tok = "0123456789abcdef" * 2
+    old_srv = subprocess.Popen(
+        [sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import studio; "
+         "studio.SERVER_VERSION = '0.0.1'; sys.argv = ['studio.py'] + sys.argv[2:]; studio.main()",
+         str(HERE), "_serve", "--project", str(root), "--port", str(old_port), "--token", old_tok,
+         "--step", "brief", "--lang", "en"],
+        env=env, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    deadline = time.monotonic() + 8
+    while time.monotonic() < deadline and (S._server_health({"port": old_port}) or {}).get("version") != "0.0.1":
+        time.sleep(0.1)
+    up = run("studio start replaces a server an older plugin version left running", "studio.py", "start",
+             "--project", root, "--step", "brief", "--no-open",
+             expect=('"restarted_for_update": true', '"previous_version": "0.0.1"'))
+    up = json.loads(up.stdout) if up.returncode == 0 else {}
+    try:
+        old_exit = old_srv.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        old_srv.kill()
+        old_exit = None
+    now_health = S._server_health({"port": old_port}) or {}
+    check("the replacement keeps the port and token, runs this version, and the old server exited",
+          up.get("port") == old_port and f"t={old_tok}" in str(up.get("url")) and old_exit is not None
+          and now_health.get("version") == common.skill_version() and now_health.get("script") == str(S.SCRIPT_PATH),
+          f"up={up} exit={old_exit} health={now_health}")
+    run("studio start reuses a server this version runs", "studio.py", "start", "--project", root, "--no-open",
+        expect=('"reused": true', f'"version": "{common.skill_version()}"'))
+    run("studio stop after the update check", "studio.py", "stop", "--project", root, expect=('"stopped": true',))
 
     # Rotation, revocation through the connection, re-linking with one approval, and the device flow.
     old_key = file_key()

@@ -77,7 +77,36 @@ and sets up FFmpeg on its own; there is no second key to create or paste.
 Step-by-step instructions: https://tokentide.app/claude (Claude) and https://tokentide.app/chatgpt
 (ChatGPT and Codex).
 
-## Updates
+## Update the plugin
+
+The video skill ships inside the plugin, so updating the plugin updates the skill: there is nothing else to
+install. Every release raises the plugin version, which is how your app notices it, and the skill's
+`doctor.py` checks the published version and tells your agent when a newer one is out.
+
+Claude Code:
+
+```text
+claude plugin marketplace update tokentide
+claude plugin update tokentide@tokentide
+```
+
+Then restart Claude Code. To get updates automatically, open `/plugin`, go to **Marketplaces**, choose
+**tokentide** and turn on **Enable auto-update** (marketplaces outside Anthropic's start with it off).
+
+Codex CLI:
+
+```text
+codex plugin marketplace upgrade tokentide
+```
+
+Then open `/plugins` and update **Tokentide**.
+
+Claude apps and the ChatGPT desktop app: open the plugins page where you installed Tokentide and update it.
+
+If the version stays the same, remove the plugin and install it again. The key the video skill's scripts
+linked and the FFmpeg it installed live outside the plugin folder, so they carry over.
+
+## Source of this repository
 
 This repository is published from the Tokentide monorepo, where the connector, the plugin and the agent
 skill are kept aligned with the API on every change, so changes made here directly are overwritten. Please report problems and

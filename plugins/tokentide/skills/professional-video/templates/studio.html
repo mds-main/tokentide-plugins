@@ -1254,26 +1254,26 @@ const HELP_TIPS = {
       title: "Standard Lane",
       badge: "RECOMMENDED",
       body: "Highest priority execution with immediate admission, full model eligibility, and predictable turnaround.",
-      tip: "Still priced well below list via Tokentide's live UTC tide multiplier (typically 25–47% off).",
+      tip: "Still priced well below official API list prices via Tokentide's live UTC tide multiplier (typically 25–47% off).",
     },
     es: {
       title: "Carril Standard",
       badge: "RECOMENDADO",
       body: "Máxima prioridad, admisión inmediata, todos los modelos disponibles y tiempos de espera predecibles.",
-      tip: "Sigue siendo más barato que el precio de lista gracias a la marea UTC en vivo de Tokentide.",
+      tip: "Sigue siendo más barato que el precio de lista oficial de la API gracias a la marea UTC en vivo de Tokentide.",
     },
   },
   tide_pill: {
     en: {
       title: "Tokentide Live Tide Multiplier",
       badge: "LIVE PRICING",
-      body: "Tokentide prices requests as Venice list price × a live multiplier that falls through the UTC day (resetting at 00:00 UTC). Prices lock when each job is queued.",
+      body: "Tokentide prices requests as the official API list price × a live multiplier that falls through the UTC day (resetting at 00:00 UTC). Prices lock when each job is queued.",
       tip: "Later UTC hours are usually cheaper, though busy days can sell out before midnight.",
     },
     es: {
       title: "Multiplicador de Marea en Vivo",
       badge: "PRECIO EN VIVO",
-      body: "Tokentide cobra el precio de lista × un multiplicador que baja a lo largo del día UTC (se reinicia a las 00:00 UTC). El precio queda fijado al encolar cada trabajo.",
+      body: "Tokentide cobra el precio de lista oficial de la API × un multiplicador que baja a lo largo del día UTC (se reinicia a las 00:00 UTC). El precio queda fijado al encolar cada trabajo.",
       tip: "Las últimas horas UTC suelen ser más económicas, aunque en días con mucha demanda puede agotarse.",
     },
   },
@@ -1675,14 +1675,14 @@ const HELP_TIPS = {
   },
   tide_saved: {
     en: {
-      title: "Tide Savings vs List Price",
+      title: "Tide Savings vs Official API List Prices",
       badge: "SAVINGS",
-      body: "Total USD saved compared to Venice list prices across every billable call in this project thanks to Tokentide's UTC tide pricing.",
+      body: "Total USD saved compared to official API list prices across every billable call in this project thanks to Tokentide's UTC tide pricing.",
     },
     es: {
-      title: "Ahorro de Marea frente a Lista",
+      title: "Ahorro de Marea frente al Precio Oficial",
       badge: "AHORRO",
-      body: "Total en USD ahorrado respecto al precio de lista gracias a las tarifas de marea UTC de Tokentide.",
+      body: "Total en USD ahorrado respecto al precio de lista oficial de la API gracias a las tarifas de marea UTC de Tokentide.",
     },
   },
   close_studio: {
@@ -1977,6 +1977,19 @@ function connectSSE() {
     try {
       const next = JSON.parse(ev.data);
       const prevStep = state.data.step;
+      // The agent restarted Studio on a newer plugin version: load the new page. Choices not yet approved
+      // live only in this tab, so on the setup steps ask first instead of reloading under the user.
+      const bootVersion = (BOOT.initialState && BOOT.initialState.studio_version) || null;
+      if (next.studio_version && bootVersion && next.studio_version !== bootVersion && !state.updateNoticeShown) {
+        state.updateNoticeShown = true;
+        if (["production", "premiere"].includes(state.viewStep) || ["production", "premiere"].includes(next.step)) {
+          location.reload();
+          return;
+        }
+        toast(state.lang === "es"
+          ? `Studio se actualizó a la versión ${next.studio_version}: recarga esta pestaña para usarla.`
+          : `Studio was updated to ${next.studio_version}: reload this tab to use it.`);
+      }
       state.data = next;
       if (next.step === "premiere" && prevStep !== "premiere") {
         state.viewStep = "premiere";
@@ -2684,7 +2697,7 @@ function renderQuote() {
         ${savedUsd > 0.005 ? `
           <div class="savings-strip">
             <div>
-              <span style="color:var(--tt-fg-muted);text-decoration:line-through" class="num">${money(listTotal)} list</span>
+              <span style="color:var(--tt-fg-muted);text-decoration:line-through" class="num">${money(listTotal)} official API list</span>
               <strong style="margin-left:8px;color:var(--tt-lowtide)">Save ${money(savedUsd)} (${savedPct}%)</strong>
             </div>
             <span class="badge badge-dusk">TIDE SAVINGS</span>

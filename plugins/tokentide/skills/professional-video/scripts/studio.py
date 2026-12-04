@@ -44,6 +44,7 @@ from pathlib import Path
 import common
 
 SCRIPT_PATH = Path(__file__).resolve()
+SERVER_VERSION = common.skill_version()  # the plugin version this Studio ships in (shown to the page too)
 TEMPLATE_PATH = common.TEMPLATES_DIR / "studio.html"
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 UPLOAD_CATEGORIES = {"people", "product", "brand", "captures", "references", "fonts", "footage", "music", "sfx"}
@@ -85,7 +86,7 @@ FOLDER_GUIDE = [
     ("briefs", "Production Specs", "Especificaciones",
      "Declarative JSON video specs (v01.json, …) — the single source of truth used to re-render or iterate any shot."),
     ("logs", "Spend Ledger & Job Queue", "Registro y costes",
-     "Exact per-call Tokentide billing ledger (with Venice list comparison & tide savings) and queued job records."),
+     "Exact per-call Tokentide billing ledger (with official API list price comparison & tide savings) and queued job records."),
 ]
 
 
@@ -522,7 +523,7 @@ def _describe_asset(rel: str, name: str, suffix: str) -> tuple[str, str, str, st
     if top == "logs":
         if name == "ledger.jsonl":
             return ("qa", "Tokentide Spend & Savings Ledger",
-                    "Exact line-by-line record of every API call, Tokentide charge, Venice list price, and tide discount saved.",
+                    "Exact line-by-line record of every API call, Tokentide charge, official API list price, and tide discount saved.",
                     "BILLING", False)
         if "jobs" in name:
             return ("qa", f"Media Job Queue Log ({stem})",
@@ -721,6 +722,7 @@ def build_snapshot(root: Path, *, live: bool = True) -> dict:
 
     return {
         "live": live,
+        "studio_version": SERVER_VERSION,
         "server_time": common.now_iso(),
         "project_dir": str(root.resolve()),
         "session_id": st.get("session_id"),
@@ -1164,7 +1166,8 @@ def make_handler(rt: StudioRuntime):
             if path == "/studio/health":
                 st = load_state(rt.root)
                 return self._send_json(200, {"ok": True, "pid": os.getpid(), "step": st.get("step"),
-                                             "status": st.get("status"), "project": str(rt.root)})
+                                             "status": st.get("status"), "project": str(rt.root),
+                                             "version": SERVER_VERSION, "script": str(SCRIPT_PATH)})
 
             if path in ("/", "/index.html"):
                 if not self._check_token(query):
@@ -1518,14 +1521,70 @@ def apply_user_selection(root: Path, body: dict) -> dict:
 
 # ---------------------------------------------------------------- server lifecycle helpers
 def _ping_server(info: dict) -> bool:
+    return _server_health(info) is not None
+
+
+def _server_health(info: dict) -> dict | None:
+    """The running server's /studio/health answer, or None when nothing answers on its port."""
     port = info.get("port")
     if not port:
-        return False
+        return None
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/studio/health", timeout=1.2) as r:
-            return r.status == 200
+            if r.status != 200:
+                return None
+            try:
+                data = json.loads(r.read(65536).decode("utf-8"))
+            except ValueError:
+                data = {}
+            return data if isinstance(data, dict) else {}
     except Exception:
-        return False
+        return None
+
+
+def _outdated_server(health: dict) -> str | None:
+    """Why a running Studio server must be replaced by this copy of the skill, or None if it is current.
+    After a plugin update the old server keeps serving the old code (Claude Code even keeps each version in its
+    own folder), so `start` restarts any server that another version or another copy of the skill launched."""
+    theirs, script = health.get("version"), health.get("script")
+    if theirs != SERVER_VERSION:
+        return f"it runs {theirs or 'an older version'}, this skill is {SERVER_VERSION or 'unversioned'}"
+    if script and script != str(SCRIPT_PATH):
+        return f"it runs from {script}"
+    return None
+
+
+def _stop_for_restart(root: Path, info: dict, health: dict) -> None:
+    """Stops an outdated server without telling its page that Studio closed: SIGTERM makes it exit quietly (no
+    'closed' event, no state change), so the open tab just reconnects to the replacement."""
+    pid = health.get("pid") or info.get("pid")
+    try:
+        os.kill(int(pid), signal.SIGTERM)
+    except (TypeError, ValueError, OSError):
+        _notify_server(root, {"shutdown": True})
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline and _server_health(info) is not None:
+        time.sleep(0.1)
+    sp = server_path(root)
+    cur = load_json_opt(sp)
+    if isinstance(cur, dict) and cur.get("pid") == info.get("pid"):
+        try:
+            sp.unlink()
+        except OSError:
+            pass
+
+
+def _wait_port_free(port: int, timeout: float = 3.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind(("127.0.0.1", port))
+                return True
+        except OSError:
+            time.sleep(0.1)
+    return False
 
 
 def _notify_server(root: Path, payload: dict | None = None) -> bool:
@@ -1567,6 +1626,7 @@ def cmd_serve(a):
     common.save_json(server_path(root), {
         "pid": os.getpid(), "port": actual_port, "token": token, "url": url,
         "started_at": common.now_iso(), "project": str(root),
+        "version": SERVER_VERSION, "script": str(SCRIPT_PATH),
     })
 
     def _on_sig(signum, frame):
@@ -1610,19 +1670,30 @@ def cmd_start(a):
     save_state(root, st)
 
     existing = load_json_opt(server_path(root))
-    if isinstance(existing, dict) and _ping_server(existing):
-        _notify_server(root)
-        url = existing["url"]
-        if not a.no_open:
-            try:
-                webbrowser.open(url)
-            except Exception:
-                pass
-        print(json.dumps({"ok": True, "reused": True, "url": url, "port": existing["port"],
-                          "pid": existing["pid"], "step": st["step"], "project": str(root)}, indent=2))
-        return
+    health = _server_health(existing) if isinstance(existing, dict) else None
+    replaced = None
+    if health is not None:
+        why = _outdated_server(health)
+        if why is None:
+            _notify_server(root)
+            url = existing["url"]
+            if not a.no_open:
+                try:
+                    webbrowser.open(url)
+                except Exception:
+                    pass
+            print(json.dumps({"ok": True, "reused": True, "url": url, "port": existing["port"],
+                              "pid": existing["pid"], "step": st["step"], "project": str(root),
+                              "version": SERVER_VERSION}, indent=2))
+            return
+        # Same port and token, so a Studio tab that is already open reconnects to the new server by itself.
+        replaced = {"previous_version": health.get("version"), "reason": why}
+        _stop_for_restart(root, existing, health)
+        if not a.port and existing.get("port") and _wait_port_free(int(existing["port"])):
+            a.port = int(existing["port"])
 
-    token = secrets.token_hex(16)
+    token = (existing or {}).get("token") if replaced and a.port else None
+    token = token or secrets.token_hex(16)
     port = int(a.port or 0) or _pick_free_port(0)
     if a.foreground:
         a.token = token
@@ -1664,7 +1735,8 @@ def cmd_start(a):
 
     print(json.dumps({
         "ok": True, "reused": False, "url": url, "port": info["port"], "pid": info["pid"],
-        "opened_browser": opened, "step": st["step"], "project": str(root),
+        "opened_browser": opened, "step": st["step"], "project": str(root), "version": SERVER_VERSION,
+        **({"restarted_for_update": True, **replaced} if replaced else {}),
     }, indent=2))
 
 

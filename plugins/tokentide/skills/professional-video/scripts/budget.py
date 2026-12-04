@@ -2,7 +2,7 @@
 """Project spend vs. cap. Tokentide reports the real charge of every non-streaming request
 (X-Tokentide-Charge-USD), so the ledger is exact; --live also reads the account balance.
 
-  budget.py --project P            # ledger summary (charges, Venice list price, savings)
+  budget.py --project P            # ledger summary (charges, official API list price, savings)
   budget.py --project P --live     # + live balance and today's spend from GET /account
   budget.py --project P --set-cap 120   (only with the user's OK)
 """
@@ -39,7 +39,7 @@ def main():
     print(f"Project: {meta.get('name')}  cap: ${cap}  spent: ${spent:.2f}"
           + (f"  remaining: ${float(cap) - spent:.2f}" if cap is not None else ""))
     if listed:
-        print(f"Venice list price of charged calls: ${listed:.2f} → you paid ${charged_exact:.2f} "
+        print(f"Official API list price of charged calls: ${listed:.2f} → you paid ${charged_exact:.2f} "
               f"(saved ${listed - charged_exact:.2f} via tide pricing)")
     print("Calls: " + ", ".join(f"{k}={v}" for k, v in sorted(calls.items())))
     if a.live:

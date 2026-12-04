@@ -7,6 +7,9 @@ account (balance, tier, limits), today's tide prices, and what the key's privacy
                             (libass, freetype, fontconfig, libx264) into the plugin's tools folder when
                             ffmpeg is missing or lacks a needed filter. No admin rights; the user does nothing.
   doctor.py --offline       skip network calls
+Also compares the installed plugin version with the one the public marketplace publishes and prints
+[UPDATE] with the update steps when a newer one is out (never changes the exit code;
+TOKENTIDE_NO_UPDATE_CHECK=1 skips it).
 Exit code 1 if something required is missing; each problem prints its fix (written for the agent).
 """
 from __future__ import annotations
@@ -101,7 +104,10 @@ def main():
                          "subdomains (or this machine). Unset TOKENTIDE_BASE_URL or set it to a Tokentide URL.")
             sys.exit(1)
     if a.offline:
+        line("OK", f"plugin {common.PLUGIN_NAME} {common.skill_version() or '(version unknown)'} "
+                   "(professional-video ships inside it) · update check skipped (--offline)")
         sys.exit(0 if ok else 1)
+    check_for_update(line)
     if a.project:
         api.use_project(a.project)
     try:
@@ -158,6 +164,31 @@ def main():
     except api.APIError as e:
         line("WARN", f"catalog check failed ({e.status})")
     sys.exit(0 if ok else 1)
+
+
+def check_for_update(line) -> None:
+    """Tells the agent when the marketplace publishes a newer plugin than the one running. Updating the plugin is
+    what updates this skill: the skill folder ships inside it, so there is nothing to update separately."""
+    mine = common.skill_version()
+    label = f"plugin {common.PLUGIN_NAME} {mine or '(version unknown)'} (professional-video ships inside it)"
+    if os.environ.get("TOKENTIDE_NO_UPDATE_CHECK"):
+        line("OK", f"{label} · update check off (TOKENTIDE_NO_UPDATE_CHECK)")
+        return
+    latest, err = common.latest_plugin_version()
+    if not latest:
+        line("OK", f"{label} · could not check for updates ({err}); not needed to make videos")
+    elif not mine:
+        line("WARN", f"{label} · the marketplace publishes {latest}; this copy of the skill has no version, so it may "
+                     f"be outdated -> agent: tell the user how to install the current plugin: {common.update_instructions()}")
+    elif common.version_tuple(latest) > common.version_tuple(mine):
+        line("UPDATE", f"{label} · version {latest} is out -> agent: tell the user in one short line that a newer "
+                       "Tokentide plugin is available and how to install it; finish the current video on the installed "
+                       "version (never update mid-production). After the update, start a new session so the new "
+                       f"SKILL_DIR is used. How: {common.update_instructions()}")
+    elif common.version_tuple(latest) < common.version_tuple(mine):
+        line("OK", f"{label} · newer than the published {latest} (unreleased build)")
+    else:
+        line("OK", f"{label} · up to date")
 
 
 if __name__ == "__main__":

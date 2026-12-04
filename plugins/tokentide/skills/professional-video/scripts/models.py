@@ -915,7 +915,7 @@ def cmd_recommend(a):
     lines = [f"# Model options — live from Tokentide {now:%Y-%m-%d} ({LANE} lane)",
              f"Quality = {'Arena leaderboard ratings (video, images) + ' if ranks['boards'] else ''}the skill's estimate "
              f"(maker/family prior, tier, recency). "
-             f"Prices are what Tokentide charges now (Venice list × today's tide multiplier); video/music are live quotes "
+             f"Prices are what Tokentide charges now (official API list price × today's tide multiplier); video/music are live quotes "
              f"for one {a.duration}s clip / 30 s track. Per-video ≈ 3 shots × 2 takes (images: 3 shots × 3 variants). "
              f"LT = eligible for the cheaper Low Tide lane. Prices fall through the UTC day (cheapest just before 00:00 UTC).", ""]
     lines += privacy_warning(models)
@@ -970,7 +970,7 @@ def cmd_recommend(a):
             report["jobs"][job]["options"].append(jsonable(o))
         lines.append("")
     lines += ["Pick per job, then: `models.py choose --project <P> i2v=<id> keyframe=<id> scene=<id> tts=<id> music=<id> sfx=<id>`",
-              "Prices: video/music = live Tokentide quotes; images = Venice list × current multiplier (2K when tiered). "
+              "Prices: video/music = live Tokentide quotes; images = official API list price × current multiplier (2K when tiered). "
               "Quality is an estimate — a test take on the shortlisted models is the real judge."]
     text = "\n".join(lines) + "\n"
     out_dir = Path(a.project) if a.project else Path(".")
@@ -1046,7 +1046,7 @@ class Pricer:
         extra, included = extra_input_price(m)
         lp += extra * max(0, inputs - included)
         if not mult:
-            return lp, lp, "estimate", "no live multiplier; Venice list price"
+            return lp, lp, "estimate", "no live multiplier; official API list price"
         return round(lp * mult, 6), lp, "price", ""
 
     def flat(self, list_usd, ref_model):

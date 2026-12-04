@@ -5,6 +5,7 @@ license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root).
 compatibility: Needs a shell with Python 3.8+ and network access to api.tokentide.app and datasets-server.huggingface.co for model ratings (Claude Code, Codex, or a Claude or ChatGPT code environment that allows both), plus web search, and browser or computer-use tools to capture live websites or apps. The scripts link their own key through the Tokentide connector and install FFmpeg, so the user signs in once. Without a shell, the connector's image, video and music tools cover planning and generation.
 metadata:
   internal: true
+  version: 1.6.9
 ---
 
 # Professional Video Studio (Tokentide)
@@ -141,6 +142,11 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
    - `python3 SKILL_DIR/scripts/doctor.py --fix`: verifies Python, FFmpeg filters, fonts, key and network,
      and installs a pinned, checksum-verified FFmpeg (libass, freetype, fontconfig, libx264) automatically
      with no admin rights. Re-run `doctor.py --project P` once `P` exists to cache account limits.
+    - **`[UPDATE]` line from doctor**: a newer Tokentide plugin is published. Tell the user once, in one short
+      line, with the update steps doctor prints, then carry on: finish this video on the installed version and
+      never update mid-production. This skill ships inside the plugin, so updating the plugin is the only step
+      (there is no separate skill update); after it, a new session picks up the new `SKILL_DIR`, and the next
+      `studio.py start` replaces any Studio server an older version left running.
    - **No key linked yet**: call connector tool `link_local_scripts`, then immediately run
      `python3 SKILL_DIR/scripts/auth.py exchange --code <code>` (one use, 5 min). Never ask for or print a key.
    - **No connector tools**: guide the user to connect Tokentide once (Claude desktop: Customize >

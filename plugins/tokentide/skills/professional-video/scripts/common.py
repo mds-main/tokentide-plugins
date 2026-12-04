@@ -482,6 +482,71 @@ def audio_prompt_limit(entry) -> int | None:
     return int(lim) if isinstance(lim, (int, float)) and lim > 0 else None
 
 
+# ---------------------------------------------------------------- plugin version & updates
+# The skill ships inside the Tokentide plugin (plugins/tokentide/skills/professional-video), so its version is
+# the plugin's: updating the plugin replaces this whole folder. SKILL.md's metadata.version carries the same
+# number (the monorepo's tests keep the three equal) for copies of the skill that travel without the plugin.
+PLUGIN_ROOT = SKILL_DIR.parent.parent
+PLUGIN_NAME = "tokentide"
+# What users can install right now: the manifest of the public marketplace, not the monorepo.
+PLUGIN_MANIFEST_URL = ("https://raw.githubusercontent.com/mds-main/tokentide-plugins/main/"
+                       "plugins/tokentide/.claude-plugin/plugin.json")
+PLUGIN_UPDATE_DOCS = "https://github.com/mds-main/tokentide-plugins#update-the-plugin"
+_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def skill_version() -> str | None:
+    """The version of the Tokentide plugin this skill shipped in, or None when it cannot be read."""
+    for p in (PLUGIN_ROOT / ".claude-plugin" / "plugin.json", PLUGIN_ROOT / "plugin.json"):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        v = str(data.get("version") or "") if isinstance(data, dict) and data.get("name") == PLUGIN_NAME else ""
+        if _VERSION_RE.match(v):
+            return v
+    try:
+        head = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8").split("\n---", 1)[0]
+    except OSError:
+        return None
+    m = re.search(r"^\s+version:\s*[\"']?(\d+\.\d+\.\d+)[\"']?\s*$", head, re.M)
+    return m.group(1) if m else None
+
+
+def version_tuple(v: str | None) -> tuple:
+    return tuple(int(x) for x in v.split(".")) if v and _VERSION_RE.match(v) else ()
+
+
+def latest_plugin_version(timeout: float = 4.0) -> tuple[str | None, str | None]:
+    """(version, None) for the plugin version the public marketplace publishes now, or (None, reason).
+    Sends no key or account data: a plain GET of a public JSON file. TOKENTIDE_PLUGIN_MANIFEST_URL overrides
+    the address (https, or http on this machine only)."""
+    import urllib.parse
+    import urllib.request
+
+    url = os.environ.get("TOKENTIDE_PLUGIN_MANIFEST_URL") or PLUGIN_MANIFEST_URL
+    parts = urllib.parse.urlsplit(url)
+    if not (parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost"))):
+        return None, f"refusing to check {url}: https only"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": f"tokentide-professional-video/{skill_version() or '0'}",
+                                                   "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout, context=ssl_context() if parts.scheme == "https" else None) as r:
+            data = json.loads(r.read(65536).decode("utf-8"))
+    except Exception as e:  # offline, blocked by a sandbox, rate-limited, or not JSON
+        return None, (str(getattr(e, "reason", "") or e).splitlines() or ["unreachable"])[0][:120]
+    v = str(data.get("version") or "") if isinstance(data, dict) else ""
+    return (v, None) if _VERSION_RE.match(v) else (None, "the published manifest has no valid version")
+
+
+def update_instructions() -> str:
+    """How the user updates the plugin (and with it this skill), per app. Written for the agent to relay."""
+    return ("Claude Code: `claude plugin marketplace update tokentide` then `claude plugin update tokentide@tokentide`, "
+            "then restart Claude Code (to update automatically from now on: /plugin → Marketplaces → tokentide → "
+            "Enable auto-update) · Codex: `codex plugin marketplace upgrade tokentide`, then update Tokentide in "
+            f"/plugins · other apps: {PLUGIN_UPDATE_DOCS}")
+
+
 # ---------------------------------------------------------------- ffmpeg
 def tools_dir() -> Path:
     """Where `doctor.py --fix` installs the pinned FFmpeg: TOKENTIDE_TOOLS_DIR, else the user's cache folder."""

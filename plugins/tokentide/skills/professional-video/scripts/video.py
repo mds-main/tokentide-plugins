@@ -536,7 +536,7 @@ def cmd_run(a):
               f"{str(body.get('audio', '-')):>7}{(f'{qv:.2f}' if qv is not None else '?'):>8}")
     mult = next((q.get("multiplier") for q in quotes if q.get("multiplier")), None)
     print(f"Quoted total: ${total:.2f}" + (f" (+{unknown} unquoted)" if unknown else "")
-          + (f" · Venice list ${list_total:.2f}, multiplier {mult:.3f}" if mult else "")
+          + (f" · official API list ${list_total:.2f}, multiplier {mult:.3f}" if mult else "")
           + (f" · lane {a.lane}" if a.lane else ""))
     limit = a.max_usd if a.max_usd is not None else spec.data.get("budget_usd")
     if limit is not None and total > float(limit):
