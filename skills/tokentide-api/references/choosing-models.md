@@ -207,6 +207,10 @@ for row in candidates("text", need=("supportsFunctionCalling", "supportsResponse
   ids: a trait can move to another model when the catalog changes.
 - **Compatibility mapping:** `GET /v1/models/compatibility_mapping` maps model names that other APIs use to
   catalog models. Send explicit Tokentide ids in production anyway.
+- **Pareto frontier:** `GET /v1/models/pareto` (authenticated; filtered by your key's privacy mode) returns
+  the daily Pareto frontier of callable Tokentide text models ranked by intelligence versus live blended cost,
+  with optional `?privacy=`, `?capability=` (`code`, `reasoning`, `vision`, `tools`, `json_schema`,
+  `web_search`, `e2ee`), `?cost_basis=` (`standard`, `lowtide`, `list`) and `?include_dominated=true`.
 - **Retirement:** models due for retirement show their date and replacement on the models page
   (https://tokentide.app/models) and in `GET /v1/models`, and responses carry Venice's deprecation headers
   (`x-venice-deprecated*`, `x-venice-model-deprecation-*`). Alert on them, test the replacement, switch before
