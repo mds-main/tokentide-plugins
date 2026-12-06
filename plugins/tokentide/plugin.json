@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tokentide",
-  "version": "1.6.9",
+  "version": "1.6.10",
   "description": "Use the Tokentide API from ChatGPT and Codex: live model prices and the tide table, quotes and cost estimates, the model catalog, your balance and usage, and paid model calls within your connection's limits. Includes the professional-video skill for producing any kind of studio-grade video (16:9, 9:16, 1:1) grounded in real visual references and live captures with Tokentide's models and FFmpeg.",
   "author": {
     "name": "Tokentide",
@@ -98,7 +98,7 @@
         "commerce_description": "The plugin sells nothing. Its paid tools run models billed to the user's existing Tokentide balance, within the daily cap and privacy mode chosen when connecting; balance top-ups happen on tokentide.app."
       },
       "publication": {
-        "release_notes": "The professional-video skill now tells you when a newer Tokentide plugin is published: doctor.py compares the installed version with the public marketplace and prints the update steps for Claude Code, Codex and other apps, without blocking the current video. The skill carries the plugin version in SKILL.md, and studio.py replaces a Studio server that an older plugin version left running, so updating the plugin always updates the skill and the Studio. The marketplace README gains a How to update section.",
+        "release_notes": "Adds a one-click Share Cost Receipt panel in Tokentide Cinema Studio Premiere (and offline studio_premiere.html archives) plus an optional Share Receipt section in packaging outputs, supporting English and Spanish and X, Reddit and Markdown formats.",
         "translations": {
           "es-ES": {
             "subtitle": "Precios y uso de modelos de IA",

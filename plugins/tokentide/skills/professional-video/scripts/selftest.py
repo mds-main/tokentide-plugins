@@ -1210,6 +1210,14 @@ def main():
           and "Pinned comment" in (root / "post/vstill_youtube.md").read_text(encoding="utf-8"))
 
     run("package", "package.py", "--spec", spec)
+    v01_posting = json.loads((root / "post/v01_posting.json").read_text(encoding="utf-8"))
+    v01_receipt = (v01_posting.get("share_receipt") or {}).get("text", "")
+    v01_md = (root / "post/v01_tiktok.md").read_text(encoding="utf-8") if (root / "post/v01_tiktok.md").is_file() else ""
+    check("package writes optional Share Receipt without Venice or TokenTide branding",
+          "Tokentide Cinema Studio" in v01_receipt
+          and "venice" not in v01_receipt.lower()
+          and "TokenTide" not in v01_receipt
+          and (not v01_md or "## Share Receipt (optional)" in v01_md))
     run("models show: accepted values", "models.py", "show", "minimax-h3-max-image-to-video", "--cache",
         root / "models.json", expect=("Accepted values", "resolution: 768p, 1080p", "duration: 6s, 10s"))
     run("quote: a rejected value names the parameter and the accepted values", "video.py", "quote", "--model",
@@ -1321,6 +1329,14 @@ def main():
         expect=('"step": "premiere"', "studio_premiere.html"))
     check("studio_premiere.html static archive exists and is self-contained",
           (root / "studio_premiere.html").is_file() and (root / "studio_premiere.html").stat().st_size > 20000)
+    prem_html = (root / "studio_premiere.html").read_text(encoding="utf-8")
+    check("studio_premiere.html includes Share Receipt card (EN/ES, X/Reddit/MD) with clean Tokentide copy",
+          'id="btn-copy-share-receipt"' in prem_html
+          and "buildShareReceipt" in prem_html
+          and "official API list prices" in prem_html
+          and "Compartir recibo de coste" in prem_html
+          and "venice" not in prem_html.lower()
+          and "TokenTide" not in prem_html)
     c_cl, b_cl, _ = _st_req("POST", "/studio/close", {"source": "selftest"}, headers={"X-Studio-Token": st_tok})
     check("studio /studio/close signals close cleanly", c_cl == 200 and json.loads(b_cl).get("closed") is True)
     run("studio wait --for close returns final summary & stops server", "studio.py", "wait",

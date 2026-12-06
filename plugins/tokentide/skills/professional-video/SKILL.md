@@ -5,7 +5,7 @@ license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root).
 compatibility: Needs a shell with Python 3.8+ and network access to api.tokentide.app and datasets-server.huggingface.co for model ratings (Claude Code, Codex, or a Claude or ChatGPT code environment that allows both), plus web search, and browser or computer-use tools to capture live websites or apps. The scripts link their own key through the Tokentide connector and install FFmpeg, so the user signs in once. Without a shell, the connector's image, video and music tools cover planning and generation.
 metadata:
   internal: true
-  version: 1.6.9
+  version: 1.6.10
 ---
 
 # Professional Video Studio (Tokentide)

@@ -46,15 +46,23 @@ you need to build on the API in your own code. They work side by side.
 
 ## Install the plugin
 
-Claude Code:
+Claude Code (in chat, or via the CLI in your terminal):
 
 ```text
 /plugin marketplace add mds-main/tokentide-plugins
 /plugin install tokentide@tokentide
 ```
 
+```bash
+claude plugin marketplace add mds-main/tokentide-plugins
+claude plugin install tokentide@tokentide
+```
+
+Then restart Claude Code (or run `/reload-plugins`) and sign in once with `/mcp`.
+
 Claude apps (claude.ai, desktop, Cowork): **Customize > Plugins > Add marketplace**, enter
-`mds-main/tokentide-plugins`, then install **Tokentide**.
+`mds-main/tokentide-plugins`, then install **Tokentide** and connect it in **Connectors**. (Claude Chat and Cowork
+cannot install plugins or click Authorize for you from a chat message — those three clicks happen in the UI.)
 
 Codex CLI:
 
@@ -67,15 +75,21 @@ codex mcp login tokentide
 ChatGPT desktop app and Codex: once the marketplace is added, open **Plugins** (or `/plugins` in Codex
 CLI), choose the `tokentide` marketplace and install **Tokentide**.
 
+Other coding agents (Antigravity, Cursor, Gemini CLI, Windsurf, OpenCode): add `https://api.tokentide.app/mcp/studio`
+as a remote MCP server, then copy `plugins/tokentide` (or `plugins/tokentide/skills/professional-video`) from this
+repository into your agent's local plugins or skills folder.
+
 Only want the connector? Add `https://api.tokentide.app/mcp` as a custom connector (Claude:
 **Customize > Connectors**; ChatGPT: **Plugins > Add custom MCP server**). The plugin itself connects to
 `https://api.tokentide.app/mcp/studio`, which adds image, video and music tools.
 
-After installing, you sign in to Tokentide once. The video skill links its scripts to that connection
-and sets up FFmpeg on its own; there is no second key to create or paste.
+After installing, you sign in to Tokentide once. The `professional-video` skill links its scripts to that connection,
+sets up FFmpeg on its own, and opens the local **Tokentide Cinema Studio** web UI (`127.0.0.1`) for visual setup,
+one-click Agent Auto-Capture, Essential/Pro/Max tier comparison, live quotes, production tracking and the Premiere asset
+vault — with no second key to create or paste.
 
-Step-by-step instructions: https://tokentide.app/claude (Claude) and https://tokentide.app/chatgpt
-(ChatGPT and Codex).
+Step-by-step instructions: https://tokentide.app/docs/mcp (all apps & coding agents), https://tokentide.app/claude
+(Claude) and https://tokentide.app/chatgpt (ChatGPT and Codex).
 
 ## Update the plugin
 

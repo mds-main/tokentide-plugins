@@ -890,6 +890,16 @@ input[type="range"] { width: 100%; accent-color: var(--tt-accent); cursor: point
 .theater-viewport video, .theater-viewport img { max-width: 100%; max-height: 62vh; border-radius: 12px; display: block; }
 .theater-viewport.vertical video { max-height: 62vh; width: auto; aspect-ratio: 9/16; }
 .theater-switcher { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.share-receipt-box {
+  padding: 12px; border-radius: 14px; background: var(--tt-surface-sunken);
+  border: 1px solid color-mix(in oklch, var(--tt-accent) 28%, var(--tt-line));
+  display: flex; flex-direction: column; gap: 8px;
+}
+.share-receipt-pre {
+  margin: 0; padding: 9px 10px; border-radius: 10px; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.45;
+  color: var(--tt-fg); background: color-mix(in oklch, var(--tt-surface) 80%, transparent);
+  border: 1px solid var(--tt-line); white-space: pre-wrap; word-break: break-word; max-height: 112px; overflow-y: auto;
+}
 .vault-hero-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   padding: clamp(18px, 2vw, 26px); border-radius: 22px; margin-bottom: 22px;
@@ -1139,6 +1149,11 @@ const I18N = {
     autoCapNotesPh: "e.g. Hero page, dashboard overview, key workflow steps…",
     autoCapLock: "🔒 Behind a login? Your agent will pause at the sign-in screen so you log in yourself — passwords are never requested.",
     orUpload: "Or drop your own photos, logos & assets",
+    shareTitle: "Share Cost Receipt",
+    shareSub: "Optional · X, Reddit or Markdown",
+    shareCopy: "Copy Share Receipt",
+    shareCopied: "Share receipt copied ✓",
+    shareRefPh: "Referral code (optional)",
   },
   es: {
     steps: [
@@ -1191,6 +1206,11 @@ const I18N = {
     autoCapNotesPh: "ej. Portada, panel principal, flujo de creación…",
     autoCapLock: "🔒 ¿Requiere inicio de sesión? Tu agente pausará en la pantalla de acceso para que entres tú — nunca pedirá contraseñas.",
     orUpload: "O arrastra tus propias fotos, logos y archivos",
+    shareTitle: "Compartir recibo de coste",
+    shareSub: "Opcional · X, Reddit o Markdown",
+    shareCopy: "Copiar recibo",
+    shareCopied: "Recibo copiado ✓",
+    shareRefPh: "Código de referido (opcional)",
   },
 };
 
@@ -1826,6 +1846,8 @@ const state = {
   openAllVault: false,
   prodTab: "shots",
   premiereMedia: "master",
+  shareFmt: "x",
+  shareRef: (() => { try { return localStorage.getItem("tt_studio_ref") || ""; } catch (_) { return ""; } })(),
   vaultFilter: "all",
   vaultQuery: "",
   uploadCat: "product",
@@ -1858,6 +1880,56 @@ function toast(msg) {
   el.textContent = msg; el.classList.add("show");
   clearTimeout(toast._tm);
   toast._tm = setTimeout(() => el.classList.remove("show"), 3200);
+}
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(txt).catch(() => copyFallback(txt));
+  }
+  copyFallback(txt);
+}
+function copyFallback(txt) {
+  const ta = document.createElement("textarea");
+  ta.value = txt; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (_) {}
+  document.body.removeChild(ta);
+}
+function buildShareReceipt() {
+  const d = state.data || {};
+  const spend = d.spend || {};
+  const prem = d.premiere || {};
+  const rm = prem.render || {};
+  const ls = d.latest_spec || {};
+  const durRaw = Number(rm.duration_s || rm.duration || ls.target_duration_s || 0);
+  const dur = durRaw > 0 ? Math.round(durRaw) : 0;
+  const spent = Number(spend.spent_usd || 0);
+  const savedUsd = Number(spend.saved_usd || 0);
+  const savedPct = Number(spend.saved_pct || 0);
+  const tier = String((d.project && d.project.models_tier) || "pro").toUpperCase();
+  const canvas = String(ls.canvas || (d.project && d.project.canvas) || "16:9");
+  const ref = String(state.shareRef || "").trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+  const isEs = state.lang === "es";
+  const url = ref
+    ? `https://tokentide.app/r/${ref}?utm_source=cinema_studio`
+    : (isEs ? "https://tokentide.app/es/docs/video-studio" : "https://tokentide.app/docs/video-studio");
+  const durEn = dur > 0 ? `${dur}s ` : "";
+  const durEs = dur > 0 ? ` de ${dur}s` : "";
+  const saveEn = savedUsd > 0 && savedPct > 0 ? ` — ${savedPct}% below official API list prices` : "";
+  const saveEs = savedUsd > 0 && savedPct > 0 ? ` — ${savedPct}% por debajo de los precios oficiales de API` : "";
+  const costStr = money(spent);
+  if (state.shareFmt === "reddit") {
+    return isEs
+      ? `Produje este vídeo${durEs} (${canvas}, nivel ${tier}) en Claude Code con Tokentide Cinema Studio por ${costStr}${saveEs}.\nRecibo y guía: ${url}`
+      : `Produced this ${durEn}video (${canvas}, ${tier} tier) in Claude Code with Tokentide Cinema Studio for ${costStr}${saveEn}.\nStudio docs: ${url}`;
+  }
+  if (state.shareFmt === "markdown") {
+    return isEs
+      ? `> Produje este vídeo${durEs} (${canvas}, ${tier}) en Claude Code con [Tokentide Cinema Studio](${url}) por **${costStr}**${saveEs}.`
+      : `> Produced this ${durEn}video (${canvas}, ${tier}) in Claude Code with [Tokentide Cinema Studio](${url}) for **${costStr}**${saveEn}.`;
+  }
+  return isEs
+    ? `Produje este vídeo${durEs} en Claude Code con Tokentide Cinema Studio por ${costStr}${saveEs} · ${url}`
+    : `Produced this ${durEn}video in Claude Code with Tokentide Cinema Studio for ${costStr}${saveEn} · ${url}`;
 }
 async function apiPost(path, body) {
   if (!BOOT.live) { toast("Archive mode — start studio.py to interact live."); return null; }
@@ -3097,6 +3169,19 @@ function renderPremiere() {
           <li><span class="tm-k">Tier</span><span class="tm-v">${esc((d.project && d.project.models_tier || "pro").toUpperCase())}</span></li>
           <li><span class="tm-k">Deliverables</span><span class="tm-v num">${assets.length} files saved locally</span></li>
         </ul>
+        <div class="share-receipt-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <strong style="font-size:0.8rem;letter-spacing:-0.01em">${esc(t("shareTitle"))}</strong>
+            <div style="display:flex;gap:4px">
+              ${[["x", "X"], ["reddit", "Reddit"], ["markdown", "MD"]].map(([k, lbl]) => `<button type="button" class="chip ${state.shareFmt === k ? "selected" : ""}" style="padding:3px 9px;font-size:0.72rem" data-sfmt="${k}">${lbl}</button>`).join("")}
+            </div>
+          </div>
+          <pre class="share-receipt-pre" id="share-receipt-preview">${esc(buildShareReceipt())}</pre>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input class="input" id="share-ref-input" style="flex:1;min-width:0;min-height:32px;padding:5px 9px;font-size:0.75rem" placeholder="${esc(t("shareRefPh"))}" value="${esc(state.shareRef)}" maxlength="32">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-share-receipt" style="white-space:nowrap">${esc(t("shareCopy"))}</button>
+          </div>
+        </div>
         <div style="padding-top:10px;border-top:1px solid var(--tt-line);display:flex;flex-direction:column;gap:9px">
           <button type="button" class="btn btn-primary btn-block" id="btn-open-folder-side">📂 ${d.folder_opened ? esc(t("folderOpened")) : esc(t("openFolder"))}</button>
           <button type="button" class="btn btn-dusk btn-block" id="btn-close-studio-side">✓ ${esc(t("closeReturn"))}</button>
@@ -3475,7 +3560,17 @@ function bindEvents() {
 
   ["btn-open-folder-top", "btn-open-folder-side", "btn-open-folder-mid", "btn-open-folder-prod"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = () => revealPath("", false); });
   ["btn-close-studio-top", "btn-close-studio-side", "btn-close-prod"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = closeStudioAndReturn; });
-  const cdir = document.getElementById("btn-copy-dir"); if (cdir) cdir.onclick = () => { navigator.clipboard.writeText(state.data.project_dir || ""); toast("Project path copied ✓"); };
+  const cdir = document.getElementById("btn-copy-dir"); if (cdir) cdir.onclick = () => { copyText(state.data.project_dir || ""); toast("Project path copied ✓"); };
+  app.querySelectorAll("[data-sfmt]").forEach(b => b.onclick = () => { state.shareFmt = b.dataset.sfmt; render(); });
+  const sref = document.getElementById("share-ref-input");
+  if (sref) sref.oninput = () => {
+    state.shareRef = sref.value;
+    try { localStorage.setItem("tt_studio_ref", state.shareRef); } catch (_) {}
+    const pre = document.getElementById("share-receipt-preview");
+    if (pre) pre.textContent = buildShareReceipt();
+  };
+  const scopy = document.getElementById("btn-copy-share-receipt");
+  if (scopy) scopy.onclick = () => { copyText(buildShareReceipt()); toast(t("shareCopied")); };
 }
 
 async function handleUploadFiles(fileList) {

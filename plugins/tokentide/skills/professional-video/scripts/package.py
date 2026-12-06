@@ -76,7 +76,67 @@ def lint(platform, title, text, tags, spec_data, issues):
         issues.append(("WARN", platform, "title/first line has none of packaging.keywords (search/SEO)"))
 
 
-def render_md(platform, vid, p, tags, outputs, disc, spec_data):
+def scan_project_spend(root: Path) -> dict:
+    entries = common.ledger_entries(root)
+    spent = round(sum(float(e.get("usd") or 0) for e in entries), 4)
+    listed = round(sum(float(e.get("list_usd") or 0) for e in entries), 4)
+    charged_with_list = round(sum(float(e.get("usd") or 0) for e in entries if e.get("list_usd") is not None), 4)
+    saved = round(max(0.0, listed - charged_with_list), 4) if listed else 0.0
+    return {
+        "spent_usd": round(spent, 2),
+        "list_usd": round(listed, 2),
+        "saved_usd": round(saved, 2),
+        "saved_pct": round((saved / listed) * 100) if listed > 0 else 0,
+        "calls": len(entries),
+    }
+
+
+def _fmt_usd(v: float) -> str:
+    if v == 0:
+        return "$0.00"
+    if v >= 0.995:
+        return f"${v:.2f}"
+    if v >= 0.01:
+        return f"${v:.3f}"
+    return f"${v:.4f}"
+
+
+def build_share_receipt(spec_data: dict, render_meta: dict, spend: dict, ref_code: str = "") -> dict:
+    dur_raw = float(render_meta.get("duration_s") or render_meta.get("duration") or spec_data.get("target_duration_s") or 0)
+    dur_s = round(dur_raw) if dur_raw > 0 else 0
+    spent = float(spend.get("spent_usd") or 0)
+    saved_usd = float(spend.get("saved_usd") or 0)
+    saved_pct = int(spend.get("saved_pct") or 0)
+    canvas = str(spec_data.get("canvas") or spec_data.get("aspect_ratio") or "16:9")
+    clean_ref = re.sub(r"[^A-Za-z0-9_-]", "", (ref_code or "").strip())[:32]
+    url = (
+        f"https://tokentide.app/r/{clean_ref}?utm_source=cinema_studio"
+        if clean_ref
+        else "https://tokentide.app/docs/video-studio"
+    )
+    dur_part = f"{dur_s}s " if dur_s > 0 else ""
+    save_part = f" — {saved_pct}% below official API list prices" if (saved_usd > 0 and saved_pct > 0) else ""
+    cost_str = _fmt_usd(spent)
+    text = f"Produced this {dur_part}video in Claude Code with Tokentide Cinema Studio for {cost_str}{save_part} · {url}"
+    reddit = (
+        f"Produced this {dur_part}video ({canvas}) in Claude Code with Tokentide Cinema Studio for {cost_str}{save_part}.\n"
+        f"Studio docs: {url}"
+    )
+    markdown = f"> Produced this {dur_part}video ({canvas}) in Claude Code with [Tokentide Cinema Studio]({url}) for **{cost_str}**{save_part}."
+    return {
+        "text": text,
+        "reddit": reddit,
+        "markdown": markdown,
+        "spent_usd": round(spent, 2),
+        "list_usd": float(spend.get("list_usd") or 0),
+        "saved_usd": round(saved_usd, 2),
+        "saved_pct": saved_pct,
+        "duration_s": dur_s,
+        "url": url,
+    }
+
+
+def render_md(platform, vid, p, tags, outputs, disc, spec_data, receipt=None):
     master = outputs.get("master", f"renders/{vid}_master.mp4")
     nomusic = outputs.get("nomusic")
     video = nomusic if (p.get("use_nomusic") and nomusic) else master
@@ -176,6 +236,8 @@ def render_md(platform, vid, p, tags, outputs, disc, spec_data):
             f"- {c.get('claim')} — {c.get('evidence') or c.get('source') or 'NO EVIDENCE'} ({c.get('status', '?')})"
             for c in spec_data["claims"]
         ]
+    if receipt and receipt.get("text"):
+        lines += ["", "## Share Receipt (optional)", "```", receipt["text"], "```"]
     return "\n".join(lines) + "\n"
 
 
@@ -183,6 +245,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--spec", required=True)
     ap.add_argument("--platforms", help="comma list (default: spec.platforms or general)")
+    ap.add_argument("--ref", default="", help="optional Tokentide referral code for the Share Receipt link")
     a = ap.parse_args()
     spec = common.Spec(a.spec)
     S = spec.data
@@ -191,11 +254,13 @@ def main():
     outputs = render.get("outputs", {})
     if not outputs.get("master"):
         common.log("note: no master render found yet (assemble.py); packaging copy anyway")
+    spend = scan_project_spend(spec.root)
+    receipt = build_share_receipt(S, render, spend, a.ref)
     pk = S.get("packaging") or {}
     disc = S.get("disclosure") or {}
     plats = (a.platforms.split(",") if a.platforms else (S.get("concept") or {}).get("platforms") or S.get("platforms")
              or ["general"])
-    issues, posting = [], {"id": vid, "outputs": outputs, "platforms": {}}
+    issues, posting = [], {"id": vid, "outputs": outputs, "share_receipt": receipt, "platforms": {}}
     for c in S.get("claims", []):
         if c.get("status") != "substantiated":
             issues.append(("BLOCK", "claims", f"'{c.get('claim')}' is {c.get('status', 'unverified')} — remove or substantiate"))
@@ -211,7 +276,7 @@ def main():
             issues.append(("WARN", plat, "no caption/description in packaging"))
         tags = norm_tags(p.get("hashtags"))
         lint(plat, title, text, tags, S, issues)
-        md = render_md(plat, vid, p, tags, outputs, disc, S)
+        md = render_md(plat, vid, p, tags, outputs, disc, S, receipt=receipt)
         out = spec.root / "post" / f"{vid}_{plat}.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(md, encoding="utf-8")
