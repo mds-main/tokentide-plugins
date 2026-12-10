@@ -382,6 +382,87 @@ class Mock(BaseHTTPRequestHandler):
                                     "lowtide": {"open": True, "multiplier": MULT["lowtide"], "savings_pct": 50.3}})
         if not self._auth():
             return
+        if p.startswith("/models/pareto"):
+            if not STATE.get("serve_pareto"):
+                return self._err(404, "not_found", "pareto disabled for fallback test")
+            from urllib.parse import parse_qs, urlparse
+            q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+            cat = q.get("category", "text")
+            pareto_payloads = {
+                "video_i2v": {
+                    "cost_unit": "usd_per_5s_video",
+                    "data": [
+                        {"id": "seedance-2-5-flash-image-to-video-basic", "name": "Seedance 2.5 Flash", "creator": "ByteDance",
+                         "quality_score": 1240.0, "is_pareto": True, "frontier_rank": 1, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.213000", "list_unit_usd": "0.300000"}},
+                        {"id": "seedance-2-5-image-to-video-basic", "name": "Seedance 2.5", "creator": "ByteDance",
+                         "quality_score": 1295.0, "is_pareto": True, "frontier_rank": 2, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.497000", "list_unit_usd": "0.700000"}},
+                        {"id": "kling-v3-pro-image-to-video", "name": "Kling V3 Pro", "creator": "Kuaishou",
+                         "quality_score": 1340.0, "is_pareto": True, "frontier_rank": 3, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.710000", "list_unit_usd": "1.000000"}},
+                    ],
+                },
+                "image": {
+                    "cost_unit": "usd_per_image",
+                    "data": [
+                        {"id": "krea-2-turbo", "name": "Krea 2 Turbo", "creator": "Krea",
+                         "quality_score": 1115.0, "is_pareto": True, "frontier_rank": 1, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.042600", "list_unit_usd": "0.060000"}},
+                        {"id": "seedream-v5-pro", "name": "Seedream V5 Pro", "creator": "ByteDance",
+                         "quality_score": 1249.0, "is_pareto": True, "frontier_rank": 2, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.078100", "list_unit_usd": "0.110000"}},
+                    ],
+                },
+                "image_edit": {
+                    "cost_unit": "usd_per_image",
+                    "data": [
+                        {"id": "nano-banana-pro-edit", "name": "Nano Banana Pro", "creator": "Google",
+                         "quality_score": 1364.0, "is_pareto": True, "frontier_rank": 1, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.042600", "list_unit_usd": "0.060000"}},
+                        {"id": "seedream-v5-pro-edit", "name": "Seedream V5 Pro", "creator": "ByteDance",
+                         "quality_score": 1412.0, "is_pareto": True, "frontier_rank": 2, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.042600", "list_unit_usd": "0.060000"}},
+                    ],
+                },
+                "tts": {
+                    "cost_unit": "usd_per_1m_chars",
+                    "data": [
+                        {"id": "tts-kokoro", "name": "Kokoro Text to Speech", "creator": "Kokoro",
+                         "quality_score": 1030.0, "is_pareto": True, "frontier_rank": 1, "sources": ["artificial_analysis"],
+                         "pricing": {"standard_unit_usd": "2.485000", "list_unit_usd": "3.500000"}},
+                        {"id": "elevenlabs-tts-v4-turbo", "name": "ElevenLabs TTS v4 Turbo", "creator": "ElevenLabs",
+                         "quality_score": 1225.0, "is_pareto": True, "frontier_rank": 2, "sources": ["artificial_analysis"],
+                         "pricing": {"standard_unit_usd": "32.660000", "list_unit_usd": "46.000000"}},
+                    ],
+                },
+                "music": {
+                    "cost_unit": "usd_per_60s_track",
+                    "data": [
+                        {"id": "ace-step-15", "name": "ACE-Step 1.5", "creator": "ACE",
+                         "quality_score": 1020.0, "is_pareto": True, "frontier_rank": 1, "sources": ["artificial_analysis"],
+                         "pricing": {"standard_unit_usd": "0.021300", "list_unit_usd": "0.030000"}},
+                        {"id": "lyria-3-pro", "name": "Lyria 3 Pro", "creator": "Google",
+                         "quality_score": 1195.0, "is_pareto": True, "frontier_rank": 2, "sources": ["artificial_analysis"],
+                         "pricing": {"standard_unit_usd": "0.071000", "list_unit_usd": "0.100000"}},
+                        {"id": "elevenlabs-music-v2-5", "name": "ElevenLabs Music v2.5", "creator": "ElevenLabs",
+                         "quality_score": 1230.0, "is_pareto": True, "frontier_rank": 3, "sources": ["artificial_analysis"],
+                         "pricing": {"standard_unit_usd": "0.489900", "list_unit_usd": "0.690000"}},
+                    ],
+                },
+            }
+            if cat not in pareto_payloads:
+                return self._err(404, "not_found", f"No pareto for {cat}")
+            entry = pareto_payloads[cat]
+            return self._send(200, {
+                "object": "pareto_frontier",
+                "category": cat,
+                "available_categories": ["text", *pareto_payloads.keys()],
+                "score_metric": "elo",
+                "cost_unit": entry["cost_unit"],
+                "snapshot_date": "2026-12-06",
+                "data": entry["data"],
+            })
         if p.startswith("/models"):
             t = p.split("type=")[-1] if "type=" in p else "all"
             return self._send(200, {"object": "list", "data": [m for m in MODELS if t == "all" or m["type"] == t]})
@@ -884,6 +965,38 @@ def main():
         expect=("QUOTE:", "| **Total** |", "Budget:"))
     run("tiers without the dataset: everything on the estimate, said plainly", "models.py", "tiers", "--project", root,
         "--ratings", "none", expect=("No leaderboard ratings this time", "estimated, without independent ratings"))
+    # Verify Tokentide Pareto API infusion across video, image, image_edit, TTS, and music (replacing AUDIO_PRIOR).
+    STATE["serve_pareto"] = True
+    try:
+        pareto_root = root.parent / "pareto_proj"
+        run("init pareto check project", "init_project.py", "Pareto Check", "--root", pareto_root)
+        run("models tiers with Tokentide Pareto API (incl. live TTS & music Elo)", "models.py", "tiers",
+            "--project", pareto_root, "--refresh-ratings",
+            expect=("Tokentide daily Pareto API", "Pareto #", "Rated by Tokentide Pareto frontier"))
+        pt = common.load_json(pareto_root / "model_tiers.json")
+        check("Tokentide Pareto API powers video, image, edit, TTS & music (replacing AUDIO_PRIOR)",
+              pt["jobs"]["i2v"].get("rating_source") == "pareto"
+              and pt["jobs"]["keyframe"].get("rating_source") == "pareto"
+              and pt["jobs"]["scene"].get("rating_source") == "pareto"
+              and pt["jobs"]["tts"].get("rating_source") == "pareto"
+              and pt["jobs"]["tts"].get("basis") == "leaderboard"
+              and pt["jobs"]["music"].get("rating_source") == "pareto"
+              and pt["jobs"]["music"].get("basis") == "leaderboard"
+              and pt["jobs"]["sfx"].get("rating_source") == "estimated"
+              and pt["tiers"]["pro"]["models"].get("i2v") == "seedance-2-5-flash-image-to-video-basic"
+              and pt["tiers"]["pro"]["models"].get("tts") == "elevenlabs-tts-v4-turbo"
+              and pt["tiers"]["pro"]["models"].get("music") == "lyria-3-pro",
+              json.dumps({k: v.get("rating_source") for k, v in pt["jobs"].items()}))
+        i2v_rated = {d["id"]: d for d in pt["jobs"]["i2v"]["rated"]}
+        check("Pareto quality rank orders highest Elo #1 while preserving frontier_rank",
+              i2v_rated["kling-v3-pro-image-to-video"]["lb_rank"] == 1
+              and i2v_rated["kling-v3-pro-image-to-video"]["pareto_rank"] == 3
+              and i2v_rated["seedance-2-5-flash-image-to-video-basic"]["pareto_rank"] == 1
+              and any(o["id"] == "lyria-3-pro" and o.get("quality_elo") == 1195.0 and o.get("is_pareto")
+                      for o in (pt.get("max_sota_music") or [])),
+              json.dumps({"i2v": i2v_rated, "sota_music": pt.get("max_sota_music")}))
+    finally:
+        STATE["serve_pareto"] = False
     run("models choose", "models.py", "choose", "--project", root, "keyframe=nano-banana-pro-edit", "scene=seedream-v5-pro",
         "i2v=kling-v3-pro-image-to-video", "i2v_audio=seedance-2-5-image-to-video-basic", "tts=elevenlabs-tts-v4-turbo",
         "music=lyria-3-pro", "sfx=elevenlabs-sound-effects-v2")

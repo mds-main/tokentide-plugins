@@ -8,7 +8,7 @@ made. Specs then refer to the choice by alias (`@i2v`, `@keyframe`, …).
 ## Contents
 1. The first question
 2. Path A: the user names the models
-3. Path B: recommended levels (Essential / Pro / Max): Arena ratings and the skill's estimate
+3. Path B: recommended levels (Essential / Pro / Max): Tokentide Pareto frontier, Arena ratings and fallback estimate
 4. Presenting the levels and announcing the models
 5. The total price: quote or estimate
 6. How the levels are picked
@@ -37,7 +37,7 @@ Unless the user explicitly states different models or another tier in their requ
 - **Sound effects (Pro & Max):** **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`, SOTA foley,
   impacts & native `loop: true` ambient beds, 1–22 s, pennies per video; pair with `sonilo-v1-1-sound-effects`
   only if a single non-looped bed > 22 s is needed).
-- **Images:** live Arena-rated Pro-level or Max-level picks from `models.py tiers`.
+- **Images:** live Tokentide Pareto frontier (Artificial Analysis + Arena) Pro-level or Max-level picks from `models.py tiers`.
 
 Ask in the user's language, with the multiple-choice question tool when the app has one (plain words, no
 model jargon):
@@ -53,7 +53,7 @@ model jargon):
 >    default — or pick from live state-of-the-art `1080p`/`4K` video and SOTA music models (Lyria 3 Pro /
 >    ElevenLabs Music v2.5) — plus top flagship image, voice & SFX models with concierge creative checkpoints.
 > 3. **Compare Essential / Pro / Max levels.** Show all three price/quality tiers side by side from
->    Tokentide's live catalog (rated by the Arena leaderboard for video & images).
+>    Tokentide's live catalog (powered by Tokentide's daily Pareto frontier across image, video, voice and music, with Arena fallback).
 > 4. **I'll choose my own models.** Tell me which models you'd like; I'll check Tokentide availability and
 >    give you the full itemized quote first.
 

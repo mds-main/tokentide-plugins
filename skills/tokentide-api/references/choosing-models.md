@@ -208,9 +208,12 @@ for row in candidates("text", need=("supportsFunctionCalling", "supportsResponse
 - **Compatibility mapping:** `GET /v1/models/compatibility_mapping` maps model names that other APIs use to
   catalog models. Send explicit Tokentide ids in production anyway.
 - **Pareto frontier:** `GET /v1/models/pareto` (authenticated; filtered by your key's privacy mode) returns
-  the daily Pareto frontier of callable Tokentide text models ranked by intelligence versus live blended cost,
-  with optional `?privacy=`, `?capability=` (`code`, `reasoning`, `vision`, `tools`, `json_schema`,
-  `web_search`, `e2ee`), `?cost_basis=` (`standard`, `lowtide`, `list`) and `?include_dominated=true`.
+  the daily Pareto frontier of callable Tokentide models ranked by quality/intelligence versus live cost
+  across `?category=` (`text` default, `image`, `image_edit`, `video_i2v`, `video_t2v`, `tts`, `music`),
+  with optional `?privacy=`, `?capability=` (text only: `code`, `reasoning`, `vision`, `tools`,
+  `json_schema`, `web_search`, `e2ee`), `?cost_basis=` (`standard`, `lowtide`, `list`) and
+  `?include_dominated=true`. Categories without enough reliable benchmark data are omitted automatically
+  and listed in `available_categories`.
 - **Retirement:** models due for retirement show their date and replacement on the models page
   (https://tokentide.app/models) and in `GET /v1/models`, and responses carry Venice's deprecation headers
   (`x-venice-deprecated*`, `x-venice-model-deprecation-*`). Alert on them, test the replacement, switch before

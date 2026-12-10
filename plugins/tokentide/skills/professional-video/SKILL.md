@@ -5,7 +5,7 @@ license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root).
 compatibility: Needs a shell with Python 3.8+ and network access to api.tokentide.app and datasets-server.huggingface.co for model ratings (Claude Code, Codex, or a Claude or ChatGPT code environment that allows both), plus web search, and browser or computer-use tools to capture live websites or apps. The scripts link their own key through the Tokentide connector and install FFmpeg, so the user signs in once. Without a shell, the connector's image, video and music tools cover planning and generation.
 metadata:
   internal: true
-  version: 1.6.10
+  version: 1.6.11
 ---
 
 # Professional Video Studio (Tokentide)
@@ -66,7 +66,9 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
   **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p` clips → `1080p` master) for
   video, **ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro**
   (`lyria-3-pro`) for original music, and **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`)
-  for sound effects, paired with live Arena-rated Pro image models — alongside **Essential** and our
+  for sound effects, paired with live Tokentide Pareto-frontier Pro image models (backed by `/v1/models/pareto`
+  combining Artificial Analysis + Arena Elo across image, edit, video, TTS and music, with automatic Arena HF
+  fallback) — alongside **Essential** and our
   flagship **Max** tier (higher-res **`1080p` / `4K`** using **Seedance 2.5** by default + **Lyria 3 Pro**
   & **ElevenLabs Sound Effects v2**, plus live dynamically fetched SOTA `1080p`/`4K` video and SOTA
   music/SFX menus — including **ElevenLabs Music v2.5** for continuous 3–600 s tracks with native

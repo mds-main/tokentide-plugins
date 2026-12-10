@@ -74,6 +74,7 @@ the ledger in AWS US East. Anonymized models' providers may retain content under
 | Method + path | Purpose / notes |
 |---|---|
 | `GET /models?type=image|inpaint|video|tts|music|text` | Venice catalog (edit models are type `inpaint`; `type` defaults to `text`) + a `tokentide` object per model: `privacy_tier`, `standard.multiplier`, `lowtide.{multiplier,open,eligible}`, `epoch`, `price_locked_until`. Filtered by the key's privacy mode. Also `/models/traits`, `/models/compatibility_mapping`. |
+| `GET /models/pareto?category=text|image|image_edit|video_i2v|video_t2v|tts|music` | Authenticated daily Pareto frontier (quality/intelligence vs. live Tokentide cost) combining Artificial Analysis, Epoch AI (text) and Arena CC BY 4.0 (media). `models.py` reads this first for image, edit, video, TTS and music ratings, falling back to Arena HF when unavailable. |
 | `POST /image/generate`, `/images/generations` | `safe_mode` always on (can't be disabled) |
 | `POST /image/edit`, `/image/multi-edit`, `/image/background-remove`, `/image/upscale` | Venice bodies; public image URLs preferred for big inputs (Venice fetches up to 25 MB) |
 | `GET /image/styles` | style presets |

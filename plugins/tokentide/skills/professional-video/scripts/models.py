@@ -90,6 +90,19 @@ ARENA_BOARDS = {
     "image": ("creating images from text", "text_to_image", ("overall",)),
     "video_t2v": ("turning text into video", "text_to_video", ("overall",)),
 }
+# Tokentide daily Pareto API categories (Artificial Analysis Media API v2 + Arena CC BY 4.0):
+# covers image, image edit, video, AND voice/music (replacing hardcoded AUDIO_PRIOR when available).
+PARETO_BOARDS = {
+    "video": ("turning an image into video", "video_i2v"),
+    "video_t2v": ("turning text into video", "video_t2v"),
+    "image": ("creating images from text", "image"),
+    "image_edit": ("editing with several input images", "image_edit"),
+    "tts": ("text-to-speech voice-over", "tts"),
+    "music": ("original music generation", "music"),
+}
+PARETO_CREDIT = ("Quality ratings: Tokentide daily Pareto API combining Artificial Analysis "
+                 "(https://artificialanalysis.ai/) and Arena open leaderboards (CC BY 4.0, "
+                 "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) with Tokentide's live prices.")
 ARENA_DATASET = "lmarena-ai/leaderboard-dataset"
 ARENA_DATASET_URL = "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
 ARENA_ROWS_URL = "https://datasets-server.huggingface.co"  # TOKENTIDE_ARENA_URL overrides it (self-test)
@@ -456,7 +469,7 @@ def model_keys(m) -> list:
     return keys
 
 
-def _entries(items) -> list:
+def _entries(items, source_kind=None) -> list:
     out = []
     for e in items or []:
         if not isinstance(e, dict):
@@ -465,9 +478,25 @@ def _entries(items) -> list:
             s = float(e.get("elo", e.get("score")))
         except (TypeError, ValueError):
             continue
-        out.append({"id": e.get("id"), "match": str(e["match"]).lower() if e.get("match") else None,
-                    "name": e.get("name"), "score": s, "rank": e.get("rank"),
-                    "key": name_key(e["name"]) if e.get("name") else None})
+        p_usd = e.get("pareto_unit_usd")
+        try:
+            p_usd = float(p_usd) if p_usd is not None else None
+        except (TypeError, ValueError):
+            p_usd = None
+        out.append({
+            "id": e.get("id"),
+            "match": str(e["match"]).lower() if e.get("match") else None,
+            "name": e.get("name"),
+            "score": s,
+            "rank": e.get("rank"),
+            "is_pareto": bool(e.get("is_pareto")),
+            "pareto_rank": e.get("pareto_rank"),
+            "pareto_sources": list(e.get("pareto_sources") or []),
+            "pareto_unit_usd": p_usd,
+            "cost_unit": e.get("cost_unit"),
+            "source_kind": e.get("source_kind") or source_kind,
+            "key": name_key(e["name"]) if e.get("name") else None,
+        })
     for i, e in enumerate(sorted(out, key=lambda x: -x["score"])):
         e.setdefault("pos", i + 1)
         if not e["rank"]:
@@ -486,9 +515,13 @@ def load_ranks(path) -> dict:
 
 def load_ranks_data(data) -> dict:
     boards = {}
+    board_sources = {}
     if isinstance(data, dict) and isinstance(data.get("boards"), dict):
         for b, v in data["boards"].items():
-            boards[b] = _entries(v.get("entries", []) if isinstance(v, dict) else v)
+            kind = "pareto" if (isinstance(v, dict) and v.get("category") == "pareto") else "arena"
+            boards[b] = _entries(v.get("entries", []) if isinstance(v, dict) else v, source_kind=kind)
+            if boards[b]:
+                board_sources[b] = kind
     else:
         items = data.get("entries", data) if isinstance(data, dict) else data
         if isinstance(items, dict):
@@ -497,7 +530,8 @@ def load_ranks_data(data) -> dict:
     meta = data if isinstance(data, dict) else {}
     urls = {b: (v.get("url") if isinstance(v, dict) else None) for b, v in (meta.get("boards") or {}).items()}
     published = {b: (v.get("published") if isinstance(v, dict) else None) for b, v in (meta.get("boards") or {}).items()}
-    return {"boards": {k: v for k, v in boards.items() if v}, "source": meta.get("source"),
+    return {"boards": {k: v for k, v in boards.items() if v}, "board_sources": board_sources,
+            "source": meta.get("source"),
             "date": meta.get("date") or (meta.get("fetched") or "")[:10] or None, "urls": urls, "published": published,
             "credit": meta.get("credit")}
 
@@ -579,27 +613,119 @@ def fetch_arena() -> dict:
     return out
 
 
-def arena_ranks(root, refresh=False) -> dict:
-    """Arena ratings for this project: arena.json when it is under ARENA_MAX_AGE_H hours old, else fetched again.
-    If the dataset can't be read, an older arena.json stands in (its date is shown); without one, {}."""
+def fetch_tokentide_pareto(lane="standard") -> dict:
+    """Fetch calibrated media & audio Elo scores + Pareto frontier flags from Tokentide's authenticated
+    `/v1/models/pareto` API across image, image_edit, video_i2v, video_t2v, tts, and music.
+    Boards unavailable (401/404/503 or offline) are omitted so arena_ranks() can fall back cleanly."""
+    cost_basis = lane if lane in ("standard", "lowtide", "list") else "standard"
+    boards = {}
+    dates = set()
+    for board, (what, category) in PARETO_BOARDS.items():
+        try:
+            j = api.get(
+                f"/models/pareto?category={category}&cost_basis={cost_basis}&include_dominated=true",
+                retries=2,
+            ).json()
+        except Exception:
+            continue
+        if not isinstance(j, dict):
+            continue
+        data = j.get("data")
+        if not isinstance(data, list) or not data:
+            continue
+        cost_unit = j.get("cost_unit")
+        scored = [m for m in data if isinstance(m, dict) and m.get("quality_score") is not None]
+        # Rank 1 = highest quality Elo (matching Arena #1 semantics), while preserving frontier_rank (1 = cheapest on frontier).
+        scored.sort(key=lambda m: -float(m["quality_score"]))
+        entries = []
+        for idx, m in enumerate(scored):
+            pr = m.get("pricing") if isinstance(m.get("pricing"), dict) else {}
+            unit_str = (
+                pr.get("lowtide_unit_usd") if cost_basis == "lowtide" and pr.get("lowtide_unit_usd")
+                else pr.get("list_unit_usd") if cost_basis == "list" and pr.get("list_unit_usd")
+                else pr.get("standard_unit_usd") or pr.get("list_unit_usd")
+            )
+            try:
+                unit_usd = float(unit_str) if unit_str is not None else None
+            except (TypeError, ValueError):
+                unit_usd = None
+            entries.append({
+                "id": m.get("id"),
+                "name": m.get("name") or m.get("id"),
+                "score": float(m["quality_score"]),
+                "rank": idx + 1,
+                "is_pareto": bool(m.get("is_pareto")),
+                "pareto_rank": m.get("frontier_rank"),
+                "pareto_sources": list(m.get("sources") or []),
+                "pareto_unit_usd": unit_usd,
+                "cost_unit": cost_unit,
+                "source_kind": "pareto",
+                "organization": m.get("creator"),
+            })
+        if entries:
+            snap_date = str(j.get("snapshot_date") or "")[:10] or None
+            if snap_date:
+                dates.add(snap_date)
+            boards[board] = {"what": what, "subset": category, "category": "pareto",
+                             "cost_basis": cost_basis, "cost_unit": cost_unit,
+                             "published": snap_date, "entries": entries}
+    if not boards:
+        return {}
+    return {
+        "source": "Tokentide Pareto API (Artificial Analysis + Arena)",
+        "lane": cost_basis,
+        "fetched": common.now_iso(),
+        "date": max(dates) if dates else None,
+        "credit": PARETO_CREDIT,
+        "boards": boards,
+    }
+
+
+def arena_ranks(root, refresh=False, lane=None) -> dict:
+    """Live quality ratings for this project: cached in arena.json for ARENA_MAX_AGE_H hours.
+    Prefers Tokentide's authenticated /v1/models/pareto API (covering image, image_edit, video, TTS
+    and music from Artificial Analysis + Arena), falling back per-board to Arena's open Hugging Face
+    dataset (CC BY 4.0) whenever a board isn't returned."""
+    want_lane = lane or LANE or "standard"
     path = (Path(root) / "arena.json") if root else None
     cached = common.load_json(path, default=None) if path and path.is_file() else None
     if cached and not refresh:
         try:
             age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(cached["fetched"].replace("Z", "+00:00"))
-            if age < dt.timedelta(hours=ARENA_MAX_AGE_H):
+            same_lane = (cached.get("lane") in (None, want_lane))
+            if age < dt.timedelta(hours=ARENA_MAX_AGE_H) and same_lane:
                 return cached
         except (KeyError, ValueError, TypeError):
             pass
-    try:
-        data = fetch_arena()
-    except RuntimeError as e:
+    pareto = fetch_tokentide_pareto(want_lane)
+    have = set((pareto.get("boards") or {}).keys())
+    need_arena = any(b not in have for b in ARENA_BOARDS)
+    arena = {}
+    arena_err = None
+    if need_arena:
+        try:
+            arena = fetch_arena()
+        except RuntimeError as e:
+            arena_err = e
+    merged_boards = dict(arena.get("boards") or {})
+    merged_boards.update(pareto.get("boards") or {})
+    if not merged_boards:
         if cached:
-            common.log(f"{e}; using the Arena ratings saved on {cached.get('fetched', '?')[:10]}")
+            common.log(f"{arena_err}; using the Arena ratings saved on {cached.get('fetched', '?')[:10]}")
             return cached
-        common.log(f"{e}. Levels for video and images use the skill's own estimate this time (allow "
+        common.log(f"{arena_err}. Levels for video and images use the skill's own estimate this time (allow "
                    "datasets-server.huggingface.co for Arena's ratings).")
         return {}
+    data = {
+        "source": pareto.get("source") or arena.get("source"),
+        "lane": want_lane if pareto.get("boards") else None,
+        "license": arena.get("license"),
+        "dataset": arena.get("dataset"),
+        "fetched": common.now_iso(),
+        "date": pareto.get("date") or arena.get("date"),
+        "credit": PARETO_CREDIT if pareto.get("boards") else arena.get("credit", ARENA_CREDIT),
+        "boards": merged_boards,
+    }
     if path:
         common.save_json(path, data)
     return data
@@ -750,10 +876,21 @@ def normalized(entries) -> dict:
 def quality(d, entries, now, scale=None):
     e = lb_entry(d["_m"], entries) if entries else None
     if e:
-        d["quality_source"] = f"leaderboard:{e.get('name') or e.get('match') or e.get('id')}"
+        kind = e.get("source_kind") or "arena"
+        d["rating_source"] = kind
+        d["quality_source"] = f"{'pareto' if kind == 'pareto' else 'leaderboard'}:{e.get('name') or e.get('match') or e.get('id')}"
         d["lb_score"], d["lb_rank"] = e["score"], e.get("rank")
+        if kind == "pareto":
+            d["is_pareto"] = bool(e.get("is_pareto"))
+            d["pareto_rank"] = e.get("pareto_rank")
+            d["pareto_sources"] = list(e.get("pareto_sources") or [])
+            if e.get("pareto_unit_usd") is not None:
+                d["pareto_unit_usd"] = e["pareto_unit_usd"]
+            if e.get("cost_unit"):
+                d["cost_unit"] = e["cost_unit"]
         base = (scale or normalized(entries)).get(id(e), 3.0)
     else:
+        d["rating_source"] = "prior"
         d["quality_source"] = "prior"
         audio = AUDIO_PRIOR.get(d["job"])
         hit = next(((k, v) for k, v in audio if k in d["id"].lower()), None) if audio else None
@@ -847,14 +984,20 @@ def pick_options(items, job):
     priced = [d for d in main if d.get("price")]
     if priced:
         unit = lambda d: d.get("usd_per_s") or d["price"]  # per second for video, so 4 s and 5 s quotes compare
-        ok = [d for d in priced if d["q"] >= top["q"] - 1.3] or priced
+        # Prefer non-dominated Pareto-frontier models for Balanced and Budget whenever the frontier has ≥2 models.
+        pareto_front = frontier(priced, unit)
+        pick_pool = pareto_front if len(pareto_front) >= 2 else priced
+        ok = [d for d in pick_pool if d["q"] >= top["q"] - 1.3] or pick_pool
         pmin = min(unit(d) for d in ok)
         bal = max(ok, key=lambda d: d["q"] - 0.6 * math.log2(unit(d) / pmin) if pmin else d["q"])
-        add("Balanced", bal, "best quality per dollar")
-        wide = [d for d in priced if d["q"] >= top["q"] - 2.0] or priced
+        bal_tag = f" (Pareto #{bal['pareto_rank']})" if bal.get("is_pareto") and bal.get("pareto_rank") else (
+            " (Pareto frontier)" if len(pareto_front) >= 2 and bal in pareto_front else "")
+        add("Balanced", bal, "best quality per dollar" + bal_tag)
+        wide = [d for d in pick_pool if d["q"] >= top["q"] - 2.0] or pick_pool
         cheaper = [d for d in wide if unit(d) <= 0.75 * unit(bal)]
         budget = min(cheaper or wide, key=lambda d: (unit(d), -d["q"]))
-        add("Budget", budget, "cheapest acceptable — drafts, hook tests, volume")
+        bud_tag = f" (Pareto #{budget['pareto_rank']})" if budget.get("is_pareto") and budget.get("pareto_rank") else ""
+        add("Budget", budget, "cheapest acceptable — drafts, hook tests, volume" + bud_tag)
     newest = [d for d in main if d.get("new")]
     if newest:
         n = max(newest, key=lambda d: (d["created"], d["q"]))
@@ -1206,33 +1349,51 @@ def recent(items, n):
 
 def unit_of(d, job):
     if JOBS[job][0] == "video":
-        return d.get("usd_per_s")
+        if d.get("usd_per_s"):
+            return d.get("usd_per_s")
+        if d.get("pareto_unit_usd") and d.get("cost_unit") == "usd_per_5s_video":
+            return round(d["pareto_unit_usd"] / 5.0, 4)
+        return None
     return d.get("price") or d.get("list_price")  # $0 on free-use accounts: rank on the list price
 
 
 def tier_job(models, job, ranks, now, a, pricer) -> dict:
-    """Levels for one job: the a.recent most recent models, their leaderboard scores and Tokentide prices."""
-    items = recent(candidates(models, job, prune=False), a.recent)
+    """Levels for one job: the a.recent most recent models plus any Tokentide Pareto-frontier models,
+    their calibrated quality scores (Tokentide Pareto API -> Arena HF -> prior), and Tokentide prices."""
+    all_cands = candidates(models, job, prune=False)
     if job == "keyframe":  # compositing a real product into a scene needs ≥2 input images
-        items = [d for d in items if (d.get("max_inputs") or 2) >= 2] or items
-    entries = ranks["boards"].get(board_for(job, ranks) or "", [])
+        all_cands = [d for d in all_cands if (d.get("max_inputs") or 2) >= 2] or all_cands
+    board_name = board_for(job, ranks)
+    entries = ranks["boards"].get(board_name or "", [])
+    pareto_ids = {str(e["id"]).lower() for e in entries if e.get("is_pareto") and e.get("id")}
+    items = recent(all_cands, a.recent)
+    seen_ids = {d["id"] for d in items}
+    for d in all_cands:
+        if d["id"] not in seen_ids and d["id"].lower() in pareto_ids:
+            items.append(d)
+            seen_ids.add(d["id"])
     scale = normalized(entries)
     for d in items:
         d["q"] = quality(d, entries, now, scale)
     rated = [d for d in items if d["quality_source"] != "prior"]
     basis = "leaderboard" if rated else "estimated"
+    rating_source = (
+        "pareto" if any(d.get("rating_source") == "pareto" for d in rated)
+        else ("arena" if rated else "estimated")
+    )
     pool = rated or items
     if JOBS[job][0] in ("video", "music") and pool and not a.no_quote:
-        pool = sorted(pool, key=lambda d: -d["q"])[: a.max_quotes]
+        # Quote Tokentide Pareto-frontier models first so they always get exact live quotes for the plan.
+        pool = sorted(pool, key=lambda d: (0 if d.get("is_pareto") else 1, -d["q"]))[: a.max_quotes]
         quote_all(pool, job, a.clip_seconds or PLAN["clip_seconds"], a.resolution or PLAN["resolution"],
                   music_s=a.music_seconds or PLAN["music_seconds"], sfx_s=a.sfx_seconds or PLAN["sfx_seconds"])
     priced = [d for d in pool if unit_of(d, job)]
     front = frontier(priced, lambda d: unit_of(d, job))
     levels = pick_levels(front, lambda d: unit_of(d, job))
     unrated = [d for d in items if d["quality_source"] == "prior" and basis == "leaderboard"]
-    return {"job": job, "board": board_for(job, ranks), "basis": basis, "recent": len(items), "rated": rated,
-            "unrated": unrated, "priced": priced, "frontier": front, "levels": levels,
-            "unpriced": [d for d in pool if not unit_of(d, job)]}
+    return {"job": job, "board": board_name, "basis": basis, "rating_source": rating_source,
+            "recent": len(items), "rated": rated, "unrated": unrated, "priced": priced,
+            "frontier": front, "levels": levels, "unpriced": [d for d in pool if not unit_of(d, job)]}
 
 
 def audio_pick(i2v_res, level, models):
@@ -1275,7 +1436,16 @@ def level_cell(d, job) -> str:
         price = f"{money(d.get('price'))}/{(d.get('quoted') or {}).get('duration', 'track')}"
     else:
         price = f"{money(u)}/image"
-    rank = f" · Arena #{d['lb_rank']}" if d.get("lb_rank") else (" · estimate" if d.get("quality_source") == "prior" else "")
+    if d.get("rating_source") == "pareto":
+        elo = f"Elo {int(round(d['lb_score']))}" if d.get("lb_score") else ""
+        if d.get("is_pareto") and d.get("pareto_rank"):
+            rank = f" · Pareto #{d['pareto_rank']}" + (f" ({elo})" if elo else "")
+        elif elo:
+            rank = f" · {elo}"
+        else:
+            rank = ""
+    else:
+        rank = f" · Arena #{d['lb_rank']}" if d.get("lb_rank") else (" · estimate" if d.get("quality_source") == "prior" else "")
     return f"{d['name']} (`{d['id']}`){rank} · {price}"
 
 
@@ -1296,16 +1466,17 @@ def sota_max_video_options(models_list, i2v_res, pricer, plan, now, max_options=
         cur.setdefault("audio_guess", d.get("audio_guess"))
         cur.setdefault("end_frame", d.get("end_frame"))
         hi_res.append(cur)
-    # Sort: Max default (Seedance 2.5) first, then Arena-rated by score, then newest flagship by family prior.
+    # Sort: Max default (Seedance 2.5) first, then Pareto/Arena-rated by score, then newest flagship by family prior.
     max_def = MAX_DEFAULT_MODELS["i2v"]
     def _rank_key(d):
         is_def = 0 if d["id"] == max_def else 1
         has_lb = 0 if d.get("lb_score") else 1
         lb = -(d.get("lb_score") or 0.0)
+        is_par = 0 if d.get("is_pareto") else 1
         fam_p = -(FAMILY_PRIOR.get(d.get("family", ""), DEFAULT_PRIOR)
                   + (0.4 if d.get("tier") == "premium" else -0.4 if d.get("tier") == "fast" else 0.0))
         ts = -(d["created"].timestamp() if d.get("created") else 0.0)
-        return (is_def, has_lb, lb, fam_p, ts)
+        return (is_def, has_lb, lb, is_par, fam_p, ts)
 
     ranked = sorted(hi_res, key=_rank_key)
     picked, seen_fams = [], set()
@@ -1322,6 +1493,9 @@ def sota_max_video_options(models_list, i2v_res, pricer, plan, now, max_options=
             "name": d["name"],
             "default": d["id"] == max_def,
             "arena_rank": d.get("lb_rank"),
+            "is_pareto": bool(d.get("is_pareto")),
+            "pareto_rank": d.get("pareto_rank"),
+            "quality_elo": d.get("lb_score"),
             "resolutions": hi_labels,
             "supports_4k": bool(res_4k),
             "audio": bool(d.get("audio") or d.get("audio_guess")),
@@ -1365,15 +1539,26 @@ def _sfx_best_for(d) -> str:
     return "general sound effects"
 
 
-def sota_audio_options(models_list, job, job_res, pricer, plan, now, max_options=5) -> list:
-    """Dynamically curated SOTA music or SFX options across families (default first, then highest AUDIO_PRIOR)."""
+def sota_audio_options(models_list, job, job_res, pricer, plan, now, ranks=None, max_options=5) -> list:
+    """Dynamically curated SOTA music or SFX options across families (default first, then Pareto Elo / AUDIO_PRIOR)."""
     by_id = {d["id"]: dict(d) for d in (job_res.get("priced") or []) + (job_res.get("rated") or [])}
+    entries = (ranks or {}).get("boards", {}).get(board_for(job, ranks or {}) or "", [])
+    scale = normalized(entries)
     all_items = recent(candidates(models_list, job, prune=False), 30)
     for d in all_items:
-        d["q"] = quality(d, [], now)
+        d["q"] = quality(d, entries, now, scale)
     max_def = MAX_DEFAULT_MODELS.get(job)
     old = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
-    ranked = sorted(all_items, key=lambda d: (0 if d["id"] == max_def else 1, -d["q"], -(d["created"] or old).timestamp()))
+    ranked = sorted(
+        all_items,
+        key=lambda d: (
+            0 if d["id"] == max_def else 1,
+            0 if d.get("lb_score") else 1,
+            -(d.get("lb_score") or 0.0),
+            -d["q"],
+            -(d["created"] or old).timestamp(),
+        ),
+    )
     picked, seen_fams = [], set()
     sec_want = plan["music_seconds"] if job == "music" else plan["sfx_seconds"]
     for d in ranked:
@@ -1389,6 +1574,9 @@ def sota_audio_options(models_list, job, job_res, pricer, plan, now, max_options
             "id": d["id"],
             "name": d["name"],
             "default": d["id"] == max_def,
+            "is_pareto": bool(d.get("is_pareto") or cur.get("is_pareto")),
+            "pareto_rank": d.get("pareto_rank") or cur.get("pareto_rank"),
+            "quality_elo": d.get("lb_score") or cur.get("lb_score"),
             "max_duration": max_dur,
             "quoted_unit": f"{dur_used}s" if dur_used is not None else "track",
             "price_usd": usd,
@@ -1424,15 +1612,16 @@ def cmd_tiers(a):
     res = {job: tier_job(models_list, job, ranks, now, a, pricer) for job in TIER_JOBS}
     bg = bg_remove_model(models)
     sota_max = sota_max_video_options(models_list, res["i2v"], pricer, plan, now)
-    sota_music = sota_audio_options(models_list, "music", res["music"], pricer, plan, now)
-    sota_sfx = sota_audio_options(models_list, "sfx", res["sfx"], pricer, plan, now)
+    sota_music = sota_audio_options(models_list, "music", res["music"], pricer, plan, now, ranks=ranks)
+    sota_sfx = sota_audio_options(models_list, "sfx", res["sfx"], pricer, plan, now, ranks=ranks)
     report = {"generated": common.now_iso(), "lane": LANE, "plan": plan, "recent": a.recent,
               "source": {"name": ranks.get("source"), "date": ranks.get("date"), "credit": ranks.get("credit"),
-                         "published": ranks.get("published") or {}},
+                         "published": ranks.get("published") or {}, "board_sources": ranks.get("board_sources") or {}},
               "jobs": {}, "tiers": {}, "max_sota_video": sota_max,
               "max_sota_music": sota_music, "max_sota_sfx": sota_sfx}
     for job, r in res.items():
-        report["jobs"][job] = {"board": r["board"], "basis": r["basis"], "recent": r["recent"],
+        report["jobs"][job] = {"board": r["board"], "basis": r["basis"], "rating_source": r["rating_source"],
+                               "recent": r["recent"],
                                "rated": [jsonable(d) for d in r["rated"]],
                                "frontier": [d["id"] for d in r["frontier"]],
                                "levels": {lv: (d["id"] if d else None) for lv, d in r["levels"].items()},
@@ -1558,7 +1747,10 @@ def cmd_tiers(a):
               "|---|---|---|---|---|---|---|"]
         for opt in sota_max:
             tag = " *(Max default)*" if opt["default"] else ""
-            ar = f"#{opt['arena_rank']}" if opt.get("arena_rank") else "latest"
+            if opt.get("is_pareto") and opt.get("pareto_rank"):
+                ar = f"#{opt['arena_rank']} · Pareto" if opt.get("arena_rank") else f"Pareto #{opt['pareto_rank']}"
+            else:
+                ar = f"#{opt['arena_rank']}" if opt.get("arena_rank") else "latest"
             hr = ", ".join(opt.get("resolutions") or ["1080p"])
             L.append(f"| {opt['name']}{tag} | `{opt['id']}` | {ar} | {hr} | "
                      f"{'yes' if opt['audio'] else 'no'} | {'yes' if opt['end_frame'] else 'no'} | "
@@ -1598,15 +1790,25 @@ def cmd_tiers(a):
         r = res[job]
         L.append(f"### {labels[job]} — {JOBS[job][1]}")
         if r["board"] and r["basis"] == "leaderboard":
-            what = ARENA_BOARDS.get(r["board"], (r["board"],))[0]
-            L.append(f"Rated by Arena for {what}: {len(r['rated'])} of the {r['recent']} most recent models; frontier: "
-                     + (", ".join(f"`{d['id']}`" for d in r["frontier"]) or "none"))
+            if r.get("rating_source") == "pareto":
+                what = PARETO_BOARDS.get(r["board"], (r["board"],))[0]
+                L.append(f"Rated by Tokentide Pareto frontier (Artificial Analysis + Arena) for {what}: "
+                         f"{len(r['rated'])} of {r['recent']} models; frontier: "
+                         + (", ".join(f"`{d['id']}`" for d in r["frontier"]) or "none"))
+            else:
+                what = ARENA_BOARDS.get(r["board"], (r["board"],))[0]
+                L.append(f"Rated by Arena for {what}: {len(r['rated'])} of the {r['recent']} most recent models; frontier: "
+                         + (", ".join(f"`{d['id']}`" for d in r["frontier"]) or "none"))
         else:
             L.append(f"The skill's own estimate (no leaderboard for this job here): {r['recent']} recent models; "
                      "frontier: " + (", ".join(f"`{d['id']}`" for d in r["frontier"]) or "none"))
         if r["unrated"]:
-            L.append("Not rated by Arena (new, or not on its leaderboard), so not offered as a level: "
-                     + ", ".join(f"`{d['id']}`" for d in r["unrated"][:12]))
+            unrated_lbl = (
+                "Not yet on Tokentide's Pareto snapshot (new, or not benchmarked), so not offered as a level: "
+                if r.get("rating_source") == "pareto"
+                else "Not rated by Arena (new, or not on its leaderboard), so not offered as a level: "
+            )
+            L.append(unrated_lbl + ", ".join(f"`{d['id']}`" for d in r["unrated"][:12]))
         if r["unpriced"]:
             L.append("No price: " + ", ".join(f"`{d['id']}` ({d.get('quote_error', 'no price')[:60]})" for d in r["unpriced"][:6]))
         L.append("")
