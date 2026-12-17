@@ -4,7 +4,7 @@ Tokentide is the daily sale on AI inference: frontier and private AI models belo
 list price) through one OpenAI-compatible API, with zero data retention at Tokentide. The price follows a tide table
 published in advance and falls through the UTC day, an opt-in Low Tide lane is cheaper still for work that can wait,
 and the supply is limited and renews every day at 00:00 UTC. This plugin connects Claude, ChatGPT or Codex to your
-Tokentide account and adds a universal studio-grade video skill (`professional-video`).
+Tokentide account and adds two studio video skills (`professional-video` and `motion-graphics`).
 
 Building an app on Tokentide? Make it your first provider and keep your current one as the fallback: whenever
 Tokentide can't serve a request (today's supply sold out, no credit, a spend cap, a rate limit or an incident), your
@@ -30,7 +30,14 @@ Gemini and other providers is at https://tokentide.app/docs/fallback.
   live Pro image models) alongside all three levels (**Essential**, **Pro**, **Max** — built from the
   newest models on Tokentide, Arena leaderboard ratings for video and images, and the skill's estimate for
   voice, music and SFX) or your own custom model picks. Either way you get the full itemized price before
-  anything is made.
+  either way you get the full itemized price before anything is made.
+- **Motion graphics skill** (`skills/motion-graphics`). Turns flat UI mockups, slides and diagrams into 60 fps
+  agency motion graphics (`16:9`, `9:16` or `1:1`) — 3D perspective scrolling social feeds, multi-device ecosystems,
+  animated persona/network clusters and diagonal reveal plates — combining deterministic **Remotion** 3D/SVG compositing
+  with Tokentide's media API (**Muse Image 2** for all images, clean plates and portrait restoration; **Kling 4.5
+  Preview** for Living Screens inside UI cards/devices and seamless `start == end` looping backdrops; **Lyria 3 Pro**
+  and **ElevenLabs SFX v2** for frame-exact motion sound design). Exports clean text-free plates, previews with editable
+  `props.json`, optional transparent alpha overlays and separated audio stems, always quoting the full price first.
 
 One package serves every host: `.claude-plugin/plugin.json` and `.mcp.json` describe it to Claude;
 `plugin.json` and `mcp.json` (the portable Agent Plugins format, with OpenAI's listing and sign-in

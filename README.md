@@ -14,7 +14,7 @@ the connector is in [`server.json`](server.json).
 
 | Package                                       | What it adds                                                                                                                                                                           | Install                                                           |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`tokentide`](plugins/tokentide) plugin       | The Tokentide connector (live prices, Low Tide, quotes, estimates, models, balance, usage and paid calls under your caps) and the professional video skill                             | [Claude, ChatGPT and Codex](#install-the-plugin)                  |
+| [`tokentide`](plugins/tokentide) plugin       | The Tokentide connector (live prices, Low Tide, quotes, estimates, models, balance, usage and paid calls under your caps) plus the `professional-video` and `motion-graphics` skills   | [Claude, ChatGPT and Codex](#install-the-plugin)                  |
 | [`tokentide-api`](skills/tokentide-api) skill | Everything a coding agent needs to set up, build on and optimize the Tokentide API: account and key setup, model choice, cost control, reliability, errors, security and the EU AI Act | `npx skills add mds-main/tokentide-plugins --skill tokentide-api` |
 
 ## Agent skill for any coding agent
@@ -83,10 +83,7 @@ Only want the connector? Add `https://api.tokentide.app/mcp` as a custom connect
 **Customize > Connectors**; ChatGPT: **Plugins > Add custom MCP server**). The plugin itself connects to
 `https://api.tokentide.app/mcp/studio`, which adds image, video and music tools.
 
-After installing, you sign in to Tokentide once. The `professional-video` skill links its scripts to that connection,
-sets up FFmpeg on its own, and opens the local **Tokentide Cinema Studio** web UI (`127.0.0.1`) for visual setup,
-one-click Agent Auto-Capture, Essential/Pro/Max tier comparison, live quotes, production tracking and the Premiere asset
-vault — with no second key to create or paste.
+After installing, you sign in to Tokentide once. Both video skills (`professional-video` for cinema/walkthroughs and `motion-graphics` for 60 fps UI mockups, 3D feeds, network diagrams and clean text-free plates with Remotion, Muse Image 2 and Kling 4.5 Preview) link their scripts to that connection automatically and set up FFmpeg on their own — with no second key to create or paste.
 
 Step-by-step instructions: https://tokentide.app/docs/mcp (all apps & coding agents), https://tokentide.app/claude
 (Claude) and https://tokentide.app/chatgpt (ChatGPT and Codex).

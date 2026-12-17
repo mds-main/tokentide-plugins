@@ -1,0 +1,13 @@
+interface:
+  display_name: "Motion graphics"
+  short_description: "Animate UI mockups, 3D feeds and diagrams at 60 fps with Tokentide and Remotion"
+  brand_color: "#00848B"
+  default_prompt: "Turn these mockups into 60 fps agency motion graphics with Living Screens, frame-exact SFX, and a clean text-free delivery plate using Tokentide and Remotion."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "tokentide"
+      description: "Tokentide connector: live prices, quotes, model catalog, image, video and music jobs, and linking the skill's scripts"
+      transport: "streamable_http"
+      url: "https://api.tokentide.app/mcp/studio"
