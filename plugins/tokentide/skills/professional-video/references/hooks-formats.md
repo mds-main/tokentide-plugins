@@ -81,11 +81,20 @@ Score concepts 0–2 on Jonah Berger's **STEPPS**: Social currency · Triggers �
 (awe, amusement, surprise) · Public · Practical value · Stories. Greenlight at ≥7/12 + a concrete
 **send test**: *"[persona] sends this to [person] because [reason]."*
 
-## 8. High craft vs. "AI slop"
-- **Studio craft:** visually grounded subjects (zero hallucinated faces/UIs/logos), unified visual bible,
-  purposeful camera and shot progression, clean pacing synced to custom score & SFX, honest AI labels.
-- **AI slop (never ship):** mutating faces or characters, garbled AI-generated buttons/text, disconnected
-  stock visuals with no arc, robotic ad-copy TTS, morphing logos, undisclosed fake testimonials.
+## 8. High craft vs. "AI slop" (the Cynical Viewer Test)
+Before shipping ANY cut — especially with real or realistic human characters — apply the **Cynical Viewer
+Test**: *would a skeptical viewer scrolling their feed at 10 PM think "this was filmed by a real person with
+great taste", or immediately clock it as AI in 1 second?*
+- **Studio craft:** visually grounded subjects (zero hallucinated faces/UIs/logos), restrained everyday human
+  micro-expressions (relaxed lips, subtle glances, messy real laughter, live in-frame reactions), candid
+  asymmetric framing with breathing room, unmistakable real-world props chained across cuts, conversational
+  human voices with continuous room tone, minimalist feed-native or cinema typography (no clunky AI-editor
+  boxes or fake HUD icons), and honest AI disclosure.
+- **AI slop (never ship):** overacted cartoon expressions (wide-open screaming laughs, exaggerated pouts,
+  telenovela hand-on-chest poses), tight static solo talking heads with robotic monotone cadence or
+  post-line mannequin freezes, fake off-camera laugh tracks, garbled AI-generated buttons/text, ambiguous
+  props that misread at fast cut speed, boxy neon subtitle templates covering faces, disconnected stock
+  visuals with no arc, or undisclosed fake testimonials.
 
 ## 9. Series & recurring visual signatures
 Channels and brands compound fastest through **series**: consistent visual signature (palette, title

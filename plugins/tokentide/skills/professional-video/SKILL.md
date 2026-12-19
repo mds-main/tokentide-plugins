@@ -5,7 +5,7 @@ license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root).
 compatibility: Needs a shell with Python 3.8+ and network access to api.tokentide.app and datasets-server.huggingface.co for model ratings (Claude Code, Codex, or a Claude or ChatGPT code environment that allows both), plus web search, and browser or computer-use tools to capture live websites or apps. The scripts link their own key through the Tokentide connector and install FFmpeg, so the user signs in once. Without a shell, the connector's image, video and music tools cover planning and generation.
 metadata:
   internal: true
-  version: 1.7.0
+  version: 1.7.1
 ---
 
 # Professional Video Studio (Tokentide)
@@ -54,6 +54,13 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
   still captures/photos/diagrams animated with smooth focal Ken Burns motion (`shots[].image` +
   `edit.zoom` / `edit.fit`, `$0` gen cost — NEVER run `@i2v` on readable UI text!), and reference-locked
   generative cinema (`multi-edit` → side-by-side QA → `@i2v`/`@r2v` + `end_image`).
+- **Direct for human naturalism — zero "AI slop" (`references/prompting.md` §6 & §9, `references/qa-rubric.md` §2).**
+  Generative models default to exaggerated commercial melodrama (wide-open screaming laughs, cartoon pouts,
+  telenovela gestures, robotic monotone talking heads, stiff mannequin freezes). Direct **understated
+  micro-expressions, relaxed everyday posture, candid asymmetric framing, and unmistakable real-world props**;
+  shoot spoken dialogue in medium/interaction shots with live in-frame listeners (never tight static solo
+  close-ups); and run a **direct watch-and-listen QA pass** on every human-acting and native-dialogue clip
+  applying the *Cynical Viewer Test* before locking any take.
 - **Direct with cinematic rigor.** Strong opening in 0–2 s, clear emotional or narrative arc, deliberate
   shot-size choreography (wide → medium → close-up → detail), consistent lighting/color world, purposeful
   pacing (visual change every 1.5–4 s), layered audio (clear narration or deliberate music-only space,
@@ -298,16 +305,20 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
   (`video.py` auto-encodes local files within 4.5 MB).
 - Record factual claims in `claims[]` with evidence/source and set honest `disclosure`.
 
-## Phase 6 — Keyframes (cheap; lock likeness, subject & style HERE)
+## Phase 6 — Keyframes (cheap; lock likeness, subject, props & cross-shot continuity HERE)
 1. Product cutouts: `image.py bg-remove --image P/assets/product/<photo> --out P/assets/product/<name>_cutout.png`.
 2. Subject-free scenes / Style Masters: `image.py generate --model @scene --prompt "..." --aspect-ratio <canvas> --n 2 --out P/assets/scenes/<name>`.
-3. `image.py keyframes --spec P/briefs/vNN.json` — generates all spec keyframes in parallel (default 3
-   variants; `multi-edit` takes 2–8 inputs), applies the right fidelity clause, auto-selects single real
-   `file`/`frame` shots, and builds contact sheets in `P/qa/`. (New accounts allow 4 image requests/min —
-   scripts pace automatically; inform the user if a large batch takes a few minutes.)
-4. **Inspect side-by-side** against original references (`references/qa-rubric.md` §1; optional
-   `qa.py vision --mode <auto|people|product|app|general>`). Select winners:
-   `image.py select --spec P/briefs/vNN.json --shot s1 --k 2`. Fix visual flaws here before animating!
+3. **Two-Wave Keyframe Chaining (`visual-grounding.md` §4, `prompting.md` §5):** generate **Wave 1** hero/establishing
+   keyframes first (`image.py keyframes --spec P/briefs/vNN.json`, default 2–3 variants; `multi-edit` takes 2–16
+   inputs depending on model `maxInputImages`), lock the winners, then pass **`[original_ref, wave1_winner]`** into
+   **Wave 2** reverse angles, close-ups, and follow-up scenes with explicit image-number mapping — preserving
+   original facial fidelity (zero generational drift) while locking secondary cast, wardrobe, hero props, seating,
+   and room lighting across every cut. (New accounts allow 4 image requests/min — scripts pace automatically.)
+4. **Side-by-side & Cross-Cut Continuity Strip QA (`qa-rubric.md` §1 & §1E):** inspect candidates against
+   originals AND review all winning keyframes of the same location side-by-side in one strip (lead & secondary
+   faces, wardrobe, hero props, 180° seating axis, zero duplicate background people, unified light direction;
+   reject overacted faces or ambiguous blank props). Select winners:
+   `image.py select --spec P/briefs/vNN.json --shot s1 --k 2`. Fix EVERY visual/continuity flaw here before animating!
 
 ## Phase 7 — Video takes (generative shots only; skipped for real still/clip shots)
 1. `python3 SKILL_DIR/scripts/video.py run --spec P/briefs/vNN.json --dry-run` → live quote & budget check.
@@ -315,15 +326,26 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
    as "planned") and polls up to 240 s. Resume safely with `video.py poll --jobs P/logs/vNN_video_jobs.json`.
    Add `--lane lowtide` for cheaper non-urgent batches. Daily cutoff ~23:14 UTC until 00:00 UTC (music
    ~23:39 UTC); failed jobs refund automatically.
-3. **Inspect** every take: `qa.py frames P/clips/<take>.mp4 --every 0.5`. Select the best clean window:
+3. **Inspect AND listen to** every take: run `qa.py frames P/clips/<take>.mp4 --every 0.5`, AND for every
+   **human-acting or native-dialogue take**, run `audio.py transcribe` to verify exact words/timestamps AND
+   directly watch & listen to the MP4 (via multimodal video/audio inspection when available) to catch
+   identity/prop drift, overacting, robotic/monotone voices, post-line mannequin freezes, or fake off-camera
+   laugh tracks before locking (`references/qa-rubric.md` §2). Split large multi-beat body transitions
+   (e.g., sitting → standing → embracing) into two separately keyframe-anchored 2–5 s cuts rather than letting
+   one long clip morph faces. Select the cleanest human window:
    `video.py select --spec P/briefs/vNN.json --shot s1 --take 2` and set `edit.in`/`out`.
 4. Problems → decision tree in `references/qa-rubric.md` §4 (`409` on Seedance `-basic` = switch to Kling/Veo).
 
 ## Phase 8 — Voice-over, original score & sound design (broadcast craft)
-- **Voice-over** (omit or set `voiceover.enabled: false` when pure music + visuals/titles hit harder):
+- **Voice-over & hybrid live dialogue** (omit or set `voiceover.enabled: false` when pure music + visuals/titles hit harder):
   `audio.py tts --spec P/briefs/vNN.json` (2.3–3.0 w/s; `audio.py voices`; custom Voice IDs where
   supported). Never pick ElevenLabs TTS v4 by default (`elevenlabs-tts-v4-turbo` instead, unless v4 is
-  explicitly requested). Never re-run queued TTS for the same take.
+  explicitly requested). Never re-run queued TTS for the same take. When blending narration with live
+  on-camera dialogue or featured song lyrics, generate short per-beat VO clips, trim silence cleanly, and
+  keep VO completely off live dialogue beats; audit per-stem LUFS across native dialogue clips and VO beats
+  before mixing (normalize speech stems to a matched target like −15.5 LUFS) and glue consecutive shots in
+  the same room with a continuous low room-tone bed (−30 LUFS) instead of stacking canned SFX over real live
+  reactions.
 - **Never time-stretch speech (`atempo`):** adjust script length, use native speed control, or lengthen
   silent pauses only with `audio.py pace --spec P/briefs/vNN.json --target-wps 2.4`.
 - **Word timings:** `audio.py transcribe --spec P/briefs/vNN.json` (defaults to `elevenlabs/scribe-v2`,
@@ -356,10 +378,13 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
 ## Phase 9 — Captions, overlays & assembly
 1. `captions.py --spec P/briefs/vNN.json` → ASS + `.srt` auto-scaled to `16:9`, `9:16` or `1:1` (uses
    `P/assets/fonts/` first, then bundled SIL OFL fonts; set `captions.enabled: false` for clean cinema
-   while keeping title/label `overlays[]` and `.srt`).
+   while keeping title/label `overlays[]` and `.srt`). Keep typography minimalist and destination-native
+   (avoid clunky bordered SaaS boxes, loud speaker-badge pills, or cheesy fake HUD icons over human scenes;
+   when color emojis are required, composite transparent RGBA PNG overlays since libass strips emoji).
 2. `assemble.py --spec P/briefs/vNN.json --draft` to review pacing, then `assemble.py --spec P/briefs/vNN.json`
    → `P/renders/vNN_master.mp4` (H.264 High, 30 fps, −14 LUFS linear loudnorm or fixed gain + true-peak
-   limiter), `_nomusic.mp4`, cover (+ 3:4 grid crop for `9:16`).
+   limiter), `_nomusic.mp4`, cover (+ 3:4 grid crop for `9:16`). Apply one consistent color/contrast grade
+   per location across cuts so generative shots and real footage match like one camera sensor.
 
 ## Phase 10 — Final QA (mandatory gate)
 1. `qa.py check P/renders/vNN_master.mp4 --spec P/briefs/vNN.json` — zero FAIL allowed.
@@ -413,7 +438,9 @@ Every generated file gets a `.json` sidecar with model, prompt and request id (p
 | ffmpeg missing / filter missing | `doctor.py --fix` |
 | 403 model_not_allowed | privacy mode too strict → user sets mode `all` (or `private_text`) on the connection's key |
 | Resource behind login / 2FA / paywall | Open login page in the agent's browser, pause for user to sign in, resume capture in that same session |
-| Identity / subject drifts | Ground from multi-angle references in `multi-edit` (`fidelity: "person"`/`"subject"`), QA side-by-side, animate with Kling/Veo/`@r2v` + `end_image` |
+| Identity / subject drifts | Ground from multi-angle references in `multi-edit` (`fidelity: "person"`/`"subject"`), chain winning prior keyframes for person+prop continuity, QA side-by-side, animate with Kling/Veo/`@r2v` + `end_image` |
+| Overacted faces / "AI slop" look | Rewrite keyframe & motion for restrained micro-expressions (relaxed lips, subtle eye shifts, candid asymmetric spacing, anti-overacting negative prompt); trim to the cleanest 1.8–3.5 s window (`prompting.md` §6) |
+| Robotic dialogue / mannequin freeze / fake laugh track | Switch from tight solo talking-head close-up to candid medium interaction shot with live in-frame listeners; direct warm conversational regional cadence (never "flat/monotone"); inspect MP4 audio directly (`prompting.md` §9, `qa-rubric.md` §2) |
 | UI or readable text warps | Never pass readable UI/text to `@i2v`; use real captures (`shots[].image` + focal `edit.zoom` / `edit.fit`) |
 | 409 needs_consent (Seedance) | Seedance `-basic` rejects people: switch video model to Kling or Veo |
 | 400 on a parameter | Error names parameter & case-sensitive accepted values (`models.py show <id>`); fix spec |

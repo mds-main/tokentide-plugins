@@ -128,18 +128,32 @@ When ANY identifiable real person, group, presenter, or pet appears:
      balance and natural rapport.
    - **Optional context:** wardrobe photos, venue/location photos, or authentic existing clips/photos.
    - **Consent:** confirm identifiable people consent to appearing (`references/compliance.md` §5).
-   - Write a brief `P/assets/people/IDENTITY.md` noting factual traits (hair, eyes, approximate age,
-     distinctive details, relative heights, wardrobe per scene) so every prompt stays consistent.
-2. **Lock identity in still keyframes FIRST (`multi-edit` / `edit` with `fidelity: "person"` or `"subject"`):**
-   - Generate empty scenes separately (`@scene`), then composite the real subject(s) in with `multi-edit`
-     (2–8 inputs depending on model `maxInputImages`, e.g. `[scene, subject_1, subject_2]`) mapping image
-     numbers explicitly in the prompt — OR restyle a real photo of them together (`[together_photo, scene_ref]`)
-     to preserve natural posture and proportions effortlessly.
+   - Write a thorough `P/assets/people/IDENTITY.md` covering **every recurring character (lead AND supporting
+     cast)**, **every recurring hero prop**, and **every location**: factual facial/hair/age traits, relative
+     heights, exact wardrobe & accessories *per scene/act*, exact 10–20 word canonical prop descriptors
+     (color, material, pattern, silhouette — never vague `"a mug"` or `"a bag"`), fixed left-to-right seating
+     or spatial layout, and each location's light direction & color temperature.
+2. **Lock identity & props across the ENTIRE video via Two-Wave Keyframe Chaining (`multi-edit`):**
+   - **Wave 1 (Hero / Establishing Anchors):** generate the primary group establishing shot and key character
+     intro keyframes first from original `assets/people/` + `assets/product/` + `assets/scenes/` inputs
+     (using edit models with high `maxInputImages`, e.g. `muse-image-2-edit` up to 10 or `gpt-image-2-5-sunburst-edit`
+     up to 16), inspect side-by-side, and select the sharpest Wave-1 winners.
+   - **Wave 2 (Reverse Angles, Close-Ups & Later Scenes):** ALWAYS pass **both** the original person/product
+     reference photo(s) AND the winning Wave-1 scene keyframe (`[original_person_ref, wave1_scene_winner]`)
+     into `multi-edit` with explicit image-number mapping. Keeping the original photo in the inputs prevents
+     generational facial drift, while the Wave-1 winner locks supporting cast, exact wardrobe, hero prop
+     color/shape, room clutter, seating order, and lighting across every single cut!
+   - **Prefer direct preservation over reinvention:** whenever a real photo already matches a beat, use it
+     directly (`mode: "file"`) or via subtle 1-input `edit` (changing only posture or toning down intense
+     emotion) rather than regenerating the person from scratch.
+   - **Check for zero duplicate background people:** when compositing a person from image 2 into a group photo
+     in image 1 where they already partially appear near an edge, inspect the background carefully and reject
+     any candidate that clones the same person twice in one room!
    - `image.py` auto-enables `fidelity: "person"` for inputs inside `assets/people/` (or set
      `keyframe.fidelity: "person"` explicitly; use `"subject"` for pets/non-human subjects).
-   - Produce 3–4 candidates at `2K` and **inspect side-by-side against the originals** (`qa.py vision
-     --mode people`). Reject likeness scores `< 4/5` BEFORE spending on video animation!
-3. **Animate with identity-preserving continuity & camera discipline:**
+   - Produce 2–4 candidates at `2K`, inspect side-by-side against originals (`qa.py vision --mode people`),
+     AND pass the **Cross-Cut Continuity Strip Audit** (`qa-rubric.md` §1E) BEFORE spending on video!
+3. **Animate with identity- & prop-preserving discipline:**
    - **Default model & `409` fallback:** always propose **Seedance 2.5 Flash** by default unless the user
      specifies another video model (`references/models.md`). If a specific person-bearing shot triggers an
      upstream `409 needs_consent` rejection on a Seedance `-basic` model, inform the user plainly and offer
@@ -147,8 +161,13 @@ When ANY identifiable real person, group, presenter, or pet appears:
    - **Reference-to-Video (`@r2v`) + Start/End anchoring:** pass reference photos via `video.reference_images`
      or Kling O3 `video.elements` (`video.py` auto-encodes local files within 4.5 MB!) AND/OR lock both
      start (`image`) and closing (`end_image`) keyframes from the same references.
-   - Keep clips **4–6 s** with well-lit front/3-4 angles and natural, unhurried motion (avoid fast 180°
-     spins or objects crossing faces). Keep wardrobe and lighting coherent across cuts.
+   - **Split big multi-beat physical moves into separate anchored cuts:** keep generative clips **3–6 s** with
+     natural unhurried motion and well-lit front/3-4 angles. If a story beat requires a large body/camera
+     transition (e.g., sitting down → standing up → hugging someone, or walking into a new room), split it
+     into two separately keyframe-anchored shots instead of forcing one long take to morph faces mid-turn.
+   - **Hold the 180-degree camera axis & per-location color grade:** keep camera orientation consistent across
+     consecutive shots of the same room so characters never flip left/right sides, and apply one unified
+     color/contrast grade per location during assembly so every cut matches like one camera sensor.
    - Blend in authentic original photos (`shots[].image` + smooth Ken Burns centered on faces) or real
      clips (`shots[].clip`) whenever authenticity amplifies emotional impact.
 

@@ -1514,6 +1514,18 @@ def main():
         expect=('"reused": true', f'"version": "{common.skill_version()}"'))
     run("studio stop after the update check", "studio.py", "stop", "--project", root, expect=('"stopped": true',))
 
+    import video as V  # noqa: E402  (fixed-audio models with audio_configurable=False drop 'audio' before queueing)
+    fixed_audio_entry = {"id": "muse-video-2-image-to-video",
+                         "model_spec": {"constraints": {"durations": ["4s", "5s"], "resolutions": ["720p"],
+                                                        "aspect_ratios": ["9:16"], "audio": True,
+                                                        "audio_configurable": False}}}
+    b_fixed, w_fixed = V.validate({"model": "muse-video-2-image-to-video", "duration": "4s",
+                                   "resolution": "720p", "aspect_ratio": "9:16", "audio": True,
+                                   "prompt": "test"}, fixed_audio_entry)
+    check("validate drops 'audio' when audio_configurable is false (avoids 400 retries)",
+          "audio" not in b_fixed and any("not configurable" in w for w in w_fixed),
+          f"body={b_fixed} warns={w_fixed}")
+
     # Rotation, revocation through the connection, re-linking with one approval, and the device flow.
     old_key = file_key()
     run("auth rotate (new key, old one ends)", "auth.py", "rotate", expect=("rotated: key …",), absent=(old_key,))

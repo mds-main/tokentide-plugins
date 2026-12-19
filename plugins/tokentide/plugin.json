@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tokentide",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Use the Tokentide API from ChatGPT and Codex: live model prices and the tide table, quotes and cost estimates, the model catalog, your balance and usage, and paid model calls within your connection's limits. Includes the professional-video skill (studio-grade videos grounded in real visual references and live captures with FFmpeg) and the motion-graphics skill (60 fps animated UI mockups, 3D feeds, diagrams and clean text-free plates with Remotion and Tokentide media models).",
   "author": {
     "name": "Tokentide",
@@ -99,7 +99,7 @@
         "commerce_description": "The plugin sells nothing. Its paid tools run models billed to the user's existing Tokentide balance, within the daily cap and privacy mode chosen when connecting; balance top-ups happen on tokentide.app."
       },
       "publication": {
-        "release_notes": "Adds the motion-graphics skill for animating UI mockups, 3D perspective feed walls, multi-device ecosystems and persona/network diagrams at 60 fps with Remotion and Tokentide (Muse Image 2 for images, Kling 4.5 Preview for Living Screens and seamless start/end loops, Lyria 3 Pro and ElevenLabs SFX v2), delivering clean text-free plates, previews with editable props.json and separated audio stems.",
+        "release_notes": "Upgrades the professional-video skill with universal human-naturalism, emotional-restraint and anti-AI-slop directing, full-video visual continuity (Two-Wave Keyframe Chaining, canonical prop descriptors, 180-degree camera axis, background-clone checks, split multi-beat cuts, per-location color grading and a mandatory Cross-Cut Continuity Strip Audit), watch-and-listen QA for human acting and native-audio dialogue, minimalist feed-native typography, hybrid VO/dialogue loudness matching, and a video.py fix omitting 'audio' on fixed-audio models (audio_configurable: false).",
         "translations": {
           "es-ES": {
             "subtitle": "Precios y uso de modelos de IA",

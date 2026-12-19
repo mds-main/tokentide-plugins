@@ -107,8 +107,12 @@ def validate(body, entry):
     if len(body.get("prompt", "")) > limit:
         common.die(f"{body['model']}: prompt is {len(body['prompt'])} chars; limit is {int(limit)}. Shorten it.")
     audio_caps = {k: v for k, v in common.spec_lookup(entry, "audio").items() if isinstance(v, bool)}
-    if "audio" in body and audio_caps and not any(audio_caps.values()):
-        warns.append("model exposes no audio config; dropping 'audio'")
+    audio_cfg = [v for k, v in audio_caps.items()
+                 if any(t in k.lower().replace("_", "") for t in ("audioconfigurable", "supportsaudioconfig"))]
+    if "audio" in body and audio_caps and (
+        (audio_cfg and not any(audio_cfg)) or not any(audio_caps.values())
+    ):
+        warns.append("model audio is not configurable; dropping 'audio'")
         body.pop("audio")
     return body, warns
 

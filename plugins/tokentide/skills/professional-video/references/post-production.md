@@ -105,7 +105,14 @@ chapter/title `overlays[]` cleanly!
 Brand fonts: put licensed `.ttf`/`.otf` files in `P/assets/fonts/` (or `P/assets/brand/`); they load
 before the bundled SIL OFL fonts (`Anton`, `Montserrat ExtraBold`). Text overlays support styles `hook`,
 `label` (e.g. `"AI-generated visuals"`), and `title`, at `top|upper|middle|lower|top-left|top-right`.
-Emoji are stripped from burned text (libass can't render color emoji).
+Emoji are stripped from burned ASS text (libass can't render color emoji). When a social/story piece needs
+crisp native color emojis or minimalist borderless cinema lyrics/subtitles, composite transparent `1080×1920`
+RGBA PNG overlays (rendered with Pillow + a native color emoji font and soft feathered drop shadows) via
+FFmpeg `overlay=0:0:enable='between(t,...)'` strictly inside the platform safe zones.
+- **Anti-AI-slop typography rule:** avoid clunky bordered SaaS rectangles, loud speaker-name badge pills, or
+  fake arcade HUD stamps (`<< REW`) over human footage. Keep narrative dialogue subtitles clean and
+  borderless (crisp white + dark outline + soft drop shadow) and lyric/karaoke overlays lightweight (italic
+  serif + soft feathered scrim + warm active-word highlight), always leaving faces and eyes 100% unobstructed.
 
 ## 5. Audio mix (broadcast score & SFX workflow)
 - **Never time-stretch speech (`atempo`):** if VO is too fast, shorten the script, use a model with native
@@ -134,7 +141,19 @@ Emoji are stripped from burned text (libass can't render color emoji).
     −12.0 LU, `accent` −10.5 LU, `signature` −4.5 LU vs VO p95), applies ambient Vocal-Pocket EQ + seamless
     `qsin` looping + J/L-cut fades + silence-hit trimming on `ambience` beds, adds 15 ms anti-click
     micro-fades on hits, and audits spacing/loudness cleanly.
-- **Mix levels:** VO at `1.0`, score `0.20–0.25` with Vocal-Pocket EQ + sidechain ducking (`duck: true` or
+- **Hybrid narration + native on-camera dialogue (broadcast speech consistency):**
+  - When a story alternates first-person voice-over with live on-camera dialogue or featured song lyrics,
+    generate short **per-beat VO clips**, trim leading/trailing silence cleanly (never `atempo`), and place
+    VO strictly over non-dialogue beats so live actors and featured lyrics breathe with zero vocal collision.
+  - **Audit per-stem loudness (`LUFS`) before mixing:** native dialogue takes from video models often swing
+    4–8 LU between shots (e.g., −17.5 LUFS vs. −22.5 LUFS), and TTS stems often land ~6 LU quieter than
+    commercial music. Measure each dialogue clip and VO beat and normalize speech stems to a matched target
+    (e.g., −15.5 LUFS with gentle 85 Hz highpass) before summing so quiet punchlines never get buried.
+  - **Continuous room-tone glue:** bridge consecutive cuts in the same physical room with a subtle continuous
+    ambient bed (~−30 LUFS, J/L-cut) so cuts sound recorded in one real space rather than hard-gated clips.
+    Never stack canned laughter or heavy cartoon SFX over genuine live reactions captured in the clip; keep
+    editorial UI/comic SFX restrained (−22 to −26 LUFS).
+- **Mix levels:** VO & live dialogue matched at `1.0` (~−15.5 LUFS pre-master), score `0.20–0.25` with Vocal-Pocket EQ + sidechain ducking (`duck: true` or
   gentle cinema dict `{"threshold": 0.03, "ratio": 5, "attack": 25, "release": 350}`) under VO (or `0.85–1.0`
   for music-driven non-VO films), SFX `0.35–0.45` (when calibrated with `sfx-prep`, else `0.45–0.85`), native
   clip audio `0.3–0.5`. All resampled to 48 kHz stereo.
