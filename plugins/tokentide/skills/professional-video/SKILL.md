@@ -1,11 +1,10 @@
 ---
 name: professional-video
-description: Universal studio-grade video director and producer for any kind of video — cinematic films, personal stories, commercials, product campaigns, app and software walkthroughs, tutorials, explainers, trailers, documentaries, music videos, YouTube long-form, Shorts, TikToks, Instagram Reels, X and LinkedIn — in 16:9, 9:16 or 1:1 through the Tokentide API (a Venice-compatible API) and FFmpeg. Grounds every visual anchor first to prevent hallucination by intelligently combining autonomous browser or computer-use capture (pausing cleanly at login screens when gated), user-supplied reference photos for max consistency, and locked style or character sheets. Users name the models or pick Essential, Pro or Max with the total price up front; handles right-sized research or creative treatment, storyboarding, keyframes, video takes, voice-over, original music and SFX, captions, visual QA and delivery. Works in any language.
+description: Plan, direct and produce complete videos — cinematic films, personal stories, commercials, product campaigns, app and software walkthroughs, tutorials, explainers, trailers, documentaries, music videos, YouTube long-form, Shorts, TikToks, Instagram Reels, X and LinkedIn — in 16:9, 9:16 or 1:1 through the Tokentide API (a Venice-compatible API) and FFmpeg. Grounds every visual anchor first to prevent hallucination by intelligently combining autonomous browser or computer-use capture (pausing cleanly at login screens when gated), user-supplied reference photos for max consistency, and locked style or character sheets. Users name the models or pick Essential, Pro or Max with the total price up front; handles right-sized research or creative treatment, storyboarding, keyframes, video takes, voice-over, original music and SFX, captions, visual QA and delivery. For direct prompt-plus-assets R2V requests, see reference-video.
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
-compatibility: Needs a shell with Python 3.8+ and network access to api.tokentide.app and datasets-server.huggingface.co for model ratings (Claude Code, Codex, or a Claude or ChatGPT code environment that allows both), plus web search, and browser or computer-use tools to capture live websites or apps. The scripts link their own key through the Tokentide connector and install FFmpeg, so the user signs in once. Without a shell, the connector's image, video and music tools cover planning and generation.
 metadata:
   internal: true
-  version: 1.7.1
+  version: 1.8.0
 ---
 
 # Professional Video Studio (Tokentide)
@@ -54,14 +53,12 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
   still captures/photos/diagrams animated with smooth focal Ken Burns motion (`shots[].image` +
   `edit.zoom` / `edit.fit`, `$0` gen cost — NEVER run `@i2v` on readable UI text!), and reference-locked
   generative cinema (`multi-edit` → side-by-side QA → `@i2v`/`@r2v` + `end_image`).
-- **Direct for human naturalism — zero "AI slop" (`references/prompting.md` §6 & §9, `references/qa-rubric.md` §2).**
-  Generative models default to exaggerated commercial melodrama (wide-open screaming laughs, cartoon pouts,
-  telenovela gestures, robotic monotone talking heads, stiff mannequin freezes). Direct **understated
-  micro-expressions, relaxed everyday posture, candid asymmetric framing, and unmistakable real-world props**;
-  shoot spoken dialogue in medium/interaction shots with live in-frame listeners (never tight static solo
-  close-ups); and run a **direct watch-and-listen QA pass** on every human-acting and native-dialogue clip
-  applying the *Cynical Viewer Test* before locking any take.
-- **Direct with cinematic rigor.** Strong opening in 0–2 s, clear emotional or narrative arc, deliberate
+- **Direct believable motion and sound.** Before prompting and before selection, read
+  [performance and motion checks](references/performance.md), §6 and §9 of `references/prompting.md` and §2
+  of `references/qa-rubric.md`. Describe the cause, contact, weight and outcome of the action. Match the brief's
+  emotional intensity, cast, camera and audio. For everyday scenes use restrained, individual reactions and
+  grounded physical tasks. Keep solo shots solo. Judge intent, movement and sound with direct playback.
+- **Match pacing to the brief.** For short campaigns, consider a strong opening in 0–2 s, clear emotional or narrative arc, deliberate
   shot-size choreography (wide → medium → close-up → detail), consistent lighting/color world, purposeful
   pacing (visual change every 1.5–4 s), layered audio (clear narration or deliberate music-only space,
   custom ducked score, tactile SFX, −14 LUFS mastering), and typography that matches the genre and canvas.
@@ -97,6 +94,10 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
   the UTC day or with `--lane lowtide`.
 
 ## Choose the workflow depth (universal router)
+
+For a supplied prompt and references whose identity, voices or timing must carry across generated shots,
+use the dedicated [reference-video workflow](../reference-video/SKILL.md).
+
 | Goal / Request | Canvas default | Pre-production (Phases 1–4) | Production (Phases 5–12) |
 |---|---|---|---|
 | **Creative / narrative / personal / event / commercial / music / artistic film** | Match destination (`16:9`, `9:16`, or `1:1`; ask if unclear) | Phase 1 **Visual Grounding** (gather any real photos/clips + lock Visual Bible / Style Master) → concise **Creative Treatment & Shot List** → approval gate | 5–11 |
@@ -122,6 +123,11 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 ```
 
 ## Phase 0 — Setup
+
+For full production use Python 3.8+, FFmpeg and a shell with access to `api.tokentide.app` and
+`datasets-server.huggingface.co` for model ratings. Use web search and browser or computer tools when capturing
+a site or app. The connector links the scripts at sign-in. Without a shell, use its image, video and music tools
+for planning and generation. Local editing and frame inspection require the full plugin.
 0. **Model proposal, before any paid generation** (`references/models.md` §1): in the user's language,
    with the multiple-choice question tool when available, ALWAYS propose the **Pro** tier by default
    unless the user already named different models or another tier:
@@ -327,12 +333,15 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
    Add `--lane lowtide` for cheaper non-urgent batches. Daily cutoff ~23:14 UTC until 00:00 UTC (music
    ~23:39 UTC); failed jobs refund automatically.
 3. **Inspect AND listen to** every take: run `qa.py frames P/clips/<take>.mp4 --every 0.5`, AND for every
-   **human-acting or native-dialogue take**, run `audio.py transcribe` to verify exact words/timestamps AND
+   **native-dialogue take**, verify exact words and timing (use `audio.py transcribe` within the approved
+   scope). Run `qa.py motion P/clips/<take>.mp4 --at 1.25,2.4` using real contact and speech times for
+   this take. Inspect `motion.json` and the consecutive frames. For all generated takes,
    directly watch & listen to the MP4 (via multimodal video/audio inspection when available) to catch
    identity/prop drift, overacting, robotic/monotone voices, post-line mannequin freezes, or fake off-camera
    laugh tracks before locking (`references/qa-rubric.md` §2). Split large multi-beat body transitions
    (e.g., sitting → standing → embracing) into two separately keyframe-anchored 2–5 s cuts rather than letting
-   one long clip morph faces. Select the cleanest human window:
+   one long clip morph faces. Record observed action, reference match, sound and cut state with timestamps in
+   `P/qa/vNN_review.md`. Keep the cleanest window that preserves the requested timing and complete beats:
    `video.py select --spec P/briefs/vNN.json --shot s1 --take 2` and set `edit.in`/`out`.
 4. Problems → decision tree in `references/qa-rubric.md` §4 (`409` on Seedance `-basic` = switch to Kling/Veo).
 
@@ -387,7 +396,9 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
    per location across cuts so generative shots and real footage match like one camera sensor.
 
 ## Phase 10 — Final QA (mandatory gate)
-1. `qa.py check P/renders/vNN_master.mp4 --spec P/briefs/vNN.json` — zero FAIL allowed.
+1. `qa.py check P/renders/vNN_master.mp4 --spec P/briefs/vNN.json` — zero FAIL allowed. Open the strips listed in
+   `P/qa/vNN_master_motion/motion.json`. Check every cut, dissolve, flash and apparent freeze against the intended
+   action. Play the entire master with sound and compare the first, middle and last appearances to the originals.
 2. `qa.py frames P/renders/vNN_master.mp4 --every 1` and `qa.py safezone P/renders/vNN_master.mp4 --spec P/briefs/vNN.json --t 1` —
    **open and inspect visually**: compelling opening at 0.3 s, real subjects match references, UI/text is
    razor-sharp, visual craft and lighting stay coherent, zero text/faces trapped in red/orange UI margins,
@@ -439,8 +450,8 @@ Every generated file gets a `.json` sidecar with model, prompt and request id (p
 | 403 model_not_allowed | privacy mode too strict → user sets mode `all` (or `private_text`) on the connection's key |
 | Resource behind login / 2FA / paywall | Open login page in the agent's browser, pause for user to sign in, resume capture in that same session |
 | Identity / subject drifts | Ground from multi-angle references in `multi-edit` (`fidelity: "person"`/`"subject"`), chain winning prior keyframes for person+prop continuity, QA side-by-side, animate with Kling/Veo/`@r2v` + `end_image` |
-| Overacted faces / "AI slop" look | Rewrite keyframe & motion for restrained micro-expressions (relaxed lips, subtle eye shifts, candid asymmetric spacing, anti-overacting negative prompt); trim to the cleanest 1.8–3.5 s window (`prompting.md` §6) |
-| Robotic dialogue / mannequin freeze / fake laugh track | Switch from tight solo talking-head close-up to candid medium interaction shot with live in-frame listeners; direct warm conversational regional cadence (never "flat/monotone"); inspect MP4 audio directly (`prompting.md` §9, `qa-rubric.md` §2) |
+| Unintended overacting or synthetic texture | Match the original’s expression, skin, lighting and style. Describe a specific action and a restrained reaction when appropriate. Keep every requested beat when trimming. |
+| Robotic dialogue, frozen face or invented sound | Direct the breath, task and eyeline through the line ending. Match the voice and acoustics to the sample. Keep the requested cast and framing. Inspect the audio and mouth closures at actual speed. |
 | UI or readable text warps | Never pass readable UI/text to `@i2v`; use real captures (`shots[].image` + focal `edit.zoom` / `edit.fit`) |
 | 409 needs_consent (Seedance) | Seedance `-basic` rejects people: switch video model to Kling or Veo |
 | 400 on a parameter | Error names parameter & case-sensitive accepted values (`models.py show <id>`); fix spec |

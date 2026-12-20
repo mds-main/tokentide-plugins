@@ -236,15 +236,18 @@ When you help a user set one up:
 ## Using this skill with the Tokentide plugin
 
 Tokentide also offers a plugin for Claude, ChatGPT and Codex (marketplace `mds-main/tokentide-plugins`) with a
-connector and a video skill. They work side by side with this skill:
+connector and three video skills. They work side by side with this skill.
 
 - The connector signs in once with OAuth and creates its own key for its tools; it doesn't use
   `TOKENTIDE_API_KEY`. When its tools are available (`get_market`, `estimate_cost`, `get_account`, `explain_pricing`
   and others), they are a quick way to answer pricing and account questions in the conversation.
-- The plugin's video skill links its own key for its scripts, but if `TOKENTIDE_API_KEY` is set in the same
+- The plugin links its video scripts to their own key. If `TOKENTIDE_API_KEY` is set in the same
   environment, its scripts use that key first. The video, music and edit models are mostly Anonymized, so that key
   then needs privacy mode `private_text` or `all`.
-- This skill covers building with the API in code; the video skill covers short-form social videos end to end.
+- Use this skill for API code. In the full plugin, use `professional-video` for video production,
+  `reference-video` for a prompt and reference stills or audio across shots, and `motion-graphics` for animated layouts.
+  The reference skill excludes video inputs and needs the shared scripts for local editing. See
+  https://tokentide.app/docs/reference-video#install-prompt.
 
 ## Further reading
 

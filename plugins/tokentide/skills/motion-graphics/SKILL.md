@@ -5,7 +5,7 @@ license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root).
 compatibility: Needs a shell with Python 3.8+, Node.js 20+, npm/npx, Chromium/Chrome (for Remotion rendering), FFmpeg (auto-installed by scripts/doctor.py --fix), and network access to api.tokentide.app. Scripts link their own Tokentide key through the connector (link_local_scripts) so the user never creates or pastes a key.
 metadata:
   internal: true
-  version: 1.7.1
+  version: 1.8.0
 ---
 
 # Motion Graphics Studio (Tokentide + Remotion)

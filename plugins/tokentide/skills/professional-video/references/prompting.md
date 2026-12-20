@@ -60,19 +60,16 @@ temperature, consistent lens feel across shots in the same scene. Use `--resolut
 3–4 variants to pick the strongest composition and likeness.
 
 ## 3. Motion prompts for image-to-video & reference-to-video
-The input keyframe already establishes the scene: **direct motion, camera, pacing and subject stability**,
-rather than re-describing every static detail.
-```
-[SHOT] [16:9 widescreen | 9:16 vertical | 1:1 square], [shot size], [camera move], [lens feel].
-[ACTION, timed] 0–2s: [opening motion]. 2–4s: [peak beat]. 4–5s: [settle / end pose].
-[SUBJECT LOCK] Keep [faces, hair, outfits | product silhouette, label and logo | architecture | character
-design] completely faithful and rigid throughout; zero morphing.
-[LIGHT/STYLE] [keep lighting & palette], [35mm cinema | editorial commercial | documentary | 3D tactile].
-[AUDIO] [diegetic ambient cues only, no music, no speech]   ← only when audio: true
-```
-Negative prompt (when supported): `morphing, face distortion, identity drift, warped label, extra fingers,
-distorted hands, melting, flicker, unintended text, subtitles, watermark, logo changes, extra limbs, jitter`.
-Keep prompts crisp (2–5 sentences); check per-model length limits via `models.py show <id>`.
+Use [the shared performance guide](performance.md). Translate the user's words into a small number of
+observable beats in the requested style. Retain all constraints and check the model's length limit. A keyframe
+establishes appearance. In the motion prompt give the subject a task and the camera a reason to move.
+
+- Name the subject, screen position and key reference detail that must survive occlusion or movement.
+- Describe the initial state, timed action, contact and final state. Keep people free to move naturally.
+- Specify framing, one camera path if needed, lighting direction and any intentional change.
+- For generated audio, name the speaker, verbatim line, cue and allowed room sound. Keep silent roles clear.
+- Only use a negative field where supported. Target a specific failure consistent with the brief. Prefer
+  positive direction such as “her fingers stay curled around the copper handle throughout the lift.”
 
 ## 4. Cinematography, framing, lighting & visual coherence
 What elevates a video from "AI clips" to cinema is **deliberate directing across shots**:
@@ -124,12 +121,10 @@ frame requires discipline across four layers:
   frame 1 for seamless short-form loops).
 
 ## 6. Directing natural human performance (anti-AI-slop rules)
-Generative image and video models default to exaggerated stock-commercial melodrama whenever prompted with
-strong emotion words ("ecstatic", "shocked", "hilarious", "bursts out laughing", "deadpan poker face",
-"deeply moved"). **Overacting is the #1 tell of AI slop.** Direct real people like a documentary filmmaker
-observing unscripted life:
+These are defaults for everyday scenes. Keep the reference's actual expression and the intended emotional
+range. For heightened acting, direct the trigger, timing and recovery just as precisely as for subtle acting.
 
-| Beat | What triggers AI slop (NEVER prompt) | How real humans look (DIRECT THIS) |
+| Beat | Risk in understated scenes | Example direction |
 |---|---|---|
 | **Sudden idea / "aha"** | Mouth drops wide open, cartoon gasp, eyes pop wide, sudden jump forward | Casual small posture shift, quiet eyebrow lift (1 mm), lips relaxed/closed, calm focus |
 | **Smiling / amusement** | Scrunched nose, exaggerated smirk, giant toothy grin | Effortless subtle closed-mouth half-smile at corners of lips, relaxed cheeks |
@@ -149,16 +144,12 @@ observing unscripted life:
   like a "glass of milk". Give props unmistakable silhouette, color, texture, and clear hand grip (e.g., dark
   glazed ceramic coffee mug with visible curved handle, metallic keychain on a store peg), keeping zero
   garbled text on labels.
-- **The "holding it back" rule (universal emotional restraint):** real people experiencing big emotion in front
-  of others (tearing up, pride, gratitude, shock, grief, embarrassment) almost always try to **contain or
-  hide it**, not perform it outward. Never prompt literal fluid streaks or melodramatic quivering (`"tears
-  streaming/rolling down cheeks"`, `"sobbing"`, `"trembling shoulders"`, `"red swollen eyes"`) — video models
-  render thick, shiny, synthetic water trails. **Crucial keyframe rule:** image-to-video models *amplify*
-  whatever intensity is already on frame 1; if a reference photo itself shows heavy tears or flushed red eyes,
-  tone them down cleanly in the keyframe `edit` FIRST (`"completely dry natural warm cheeks, zero tear
-  streaks, faintly misty lower eyelids, trying quietly not to cry"`) before animating.
-- **Anti-overacting negative prompt block (append to every human shot):**
-  `overacting, exaggerated expression, exaggerated tears, thick shiny tear streaks, streaming water drops, red swollen eyes, sobbing, trembling shoulders, wide open screaming mouth, cartoon pout, downturned lower lip, theatrical gestures, stock photo grin, sitcom posing, mannequin stillness, frozen face, AI sheen, looking at camera`
+- **Match the emotional arc.** When the scene asks for restraint, try a delayed response, a quiet swallow
+  or a look away. An opening image can exaggerate the resulting performance. Select a frame appropriate to
+  the start of the beat. Retain requested tears, stylization or direct eye contact. Reject synthetic artifacts
+  such as liquid streaks that duplicate or travel against gravity. Preserve the subject's own skin texture.
+- **Avoid blanket negative lists.** Name the desired behavior and use a supported exclusion only for an
+  observed problem. For example, exclude an extra background speaker when a model adds one to a solo shot.
 
 ## 7. Artifact avoidance rules
 - **Short beats (4–6 s):** temporal drift climbs rapidly on long generative clips.
@@ -193,19 +184,14 @@ observing unscripted life:
   room tone, no music, no speech"`). Add voice-over and original score in post for exact mix balance and
   ducking; disable `audio` on silent shots when the model exposes `audio_configurable: true`.
 - **Spoken human dialogue (Muse Video 2, Veo 3.x, Seedance, Kling audio):**
-  1. **Never shoot spoken lines as tight static solo talking-head close-ups:** tight front-facing solo
-     portraits speaking full sentences maximize uncanny valley — stiff neck/shoulders, puppet jaw motion,
-     dry synthetic-sounding audio, and a frozen mannequin stare after the final word.
-  2. **Frame spoken lines as candid medium / two-shot / group-interaction shots** with a real listener in
-     frame. Let the speaker make natural eye contact with the other person, perform a grounded physical beat
-     (setting down a cup, glancing down, shrugging one shoulder), and trigger a **visible live reaction**
-     from the people beside them immediately after the line. Live in-frame listeners eliminate both
-     post-line mannequin freezes and hallucinated off-camera laugh tracks!
-  3. **Never prompt `"flat / monotone / dead-serious"` vocal delivery:** audio-video models interpret those
-     words literally, producing choppy, robotic TTS-like syllables with dead acoustics. Direct **quick,
-     warm, everyday conversational cadence in the exact target region/dialect** plus natural room acoustics
-     (e.g. `"quick, wry, playfully ironic everyday Madrid Spanish (es-ES) conversational tone, authentic
-     handheld phone mic room acoustics, NOT monotone or robotic"`).
+  1. **Match the requested composition.** If the scene already has listeners, stage a shared eyeline and let
+     their attention follow the speaker. Only the assigned person speaks. Vary reaction times.
+  2. **For solo or direct address**, preserve the framing and gaze target. Specify what the speaker does
+     before speaking and after the last word. Watch shoulders, breathing, mouth closures and eyes through
+     the tail. If the camera is fixed, keep background edges stable. Never add a listener to repair a freeze.
+  3. **Direct the sound in context.** Use the supplied sample's regional accent, pauses, vocal effort and
+     microphone distance. For a dry reading, describe the intended small stress and timing. Preserve a
+     deliberately flat performance. Check the original and the take back to back with the screen hidden.
   4. **Never stack canned laughter or stock SFX over genuine live clip audio:** when a winning take captures
      organic in-room chuckles or ambient clinks synced to real movement, keep that authentic live track clean.
 

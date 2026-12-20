@@ -318,5 +318,6 @@ ffmpeg -i clip.mp4 -vf "drawtext=text='AI-generated':x=w-tw-24:y=h-th-24:fontsiz
 - https://tokentide.app/docs/choosing-models#images
 - https://tokentide.app/docs/large-payloads
 - https://tokentide.app/docs/mcp#media-links
+- https://tokentide.app/docs/reference-video#references for the plugin workflow with stills and audio
 - https://tokentide.app/docs/security#responsible-use
 - https://tokentide.app/docs/eu-ai-act#mark-and-label

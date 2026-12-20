@@ -4,7 +4,7 @@ description: Set up, build on and optimize the Tokentide API at https://api.toke
 license: Proprietary (Tokentide Plugin License, see LICENSE). Use only with the Tokentide service.
 compatibility: Any agent that can write code or make HTTPS requests to api.tokentide.app. The optional helper script needs Python 3.8+ (standard library only) and network access to api.tokentide.app.
 metadata:
-  version: "1.0.17"
+  version: "1.0.18"
   author: Tokentide
   homepage: https://tokentide.app/docs/best-practices
 ---
@@ -296,11 +296,12 @@ machine-readable output.
 
 ## Working alongside the Tokentide plugin
 
-The Tokentide plugin for Claude, ChatGPT and Codex adds a connector and a short-form video skill. If its tools are
-available (`get_market`, `estimate_cost`, `get_account`, `explain_pricing`, …), use them for quick answers in the
-conversation; use this skill and the REST API for code. For short-form social videos, the plugin's video skill runs
-the whole pipeline. Both read `TOKENTIDE_API_KEY` when it is set, so the same key serves both (the video models need
-privacy mode `private_text` or `all`).
+The plugin for Claude, ChatGPT and Codex adds a connector for quick answers in conversation. Use this skill
+and the REST API for code. For production, use the plugin's [professional-video](https://tokentide.app/docs/video-studio)
+for a walkthrough, [reference-video](https://tokentide.app/docs/reference-video) for a prompt with still images
+and audio, or [motion-graphics](https://tokentide.app/docs/motion-graphics) for animated layouts. Install the
+whole plugin to share its local tools. Its scripts use `TOKENTIDE_API_KEY` when set. Anonymized media models
+need privacy mode `private_text` or `all`.
 
 Docs: https://tokentide.app/docs · Status: https://tokentide.app/status · Models and live prices:
 https://tokentide.app/models · Tokentide is an independent service, not affiliated with or endorsed by Venice.ai.

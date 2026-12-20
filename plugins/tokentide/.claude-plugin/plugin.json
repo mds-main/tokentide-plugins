@@ -1,8 +1,8 @@
 {
   "name": "tokentide",
   "displayName": "Tokentide",
-  "version": "1.7.1",
-  "description": "Use the Tokentide API from Claude: live tide prices, Low Tide, quotes and cost estimates, the model catalog, your balance and usage, and paid calls under your own price caps, including image, video and music generation. Includes the professional-video skill (studio-grade films, walkthroughs and social videos with FFmpeg) and the motion-graphics skill (60 fps animated UI mockups, 3D feeds and network diagrams with Remotion and Tokentide Living Screens).",
+  "version": "1.8.0",
+  "description": "Use the Tokentide API from Claude: live tide prices, Low Tide, quotes and cost estimates, the model catalog, your balance and usage, and paid calls under your own price caps, including image, video and music generation. Includes three video skills. Use professional-video for full productions and walkthroughs, reference-video for a prompt and supplied references across one or more shots, and motion-graphics for animated layouts and diagrams.",
   "author": {
     "name": "Tokentide",
     "email": "support@tokentide.app",
@@ -20,6 +20,7 @@
     "low-tide",
     "mcp",
     "video",
+    "reference-video",
     "motion-graphics",
     "marketing"
   ],

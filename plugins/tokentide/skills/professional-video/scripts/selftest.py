@@ -1163,6 +1163,19 @@ def main():
     check("render.json records canvas and loudness path",
           r_json.get("canvas", {}).get("width") == 1080 and bool(r_json.get("loudness_path_master")), str(r_json.get("canvas")))
     run("qa check", "qa.py", "check", root / "renders/v01_master.mp4", "--spec", spec)
+    check("master review includes edit points", (root / "qa/v01_master_motion/motion.json").is_file())
+    # One white frame on gray, then a deliberate hard cut to black. Only the flash is suspect.
+    ff(["-f", "lavfi", "-i", "color=gray:s=160x90:r=24:d=2,drawbox=c=white:t=fill:enable='eq(n,12)',"
+        "drawbox=c=black:t=fill:enable='gte(n,24)'", "-an", media / "flash.mp4"])
+    motion = work / "motion"
+    run("qa motion", "qa.py", "motion", media / "flash.mp4", "--at", "0,1.0,1.95", "--out", motion)
+    measured = common.load_json(motion / "motion.json", default={})
+    check("motion finds single-frame flash and holds, spares hard cut",
+          measured.get("brief_changes") == [0.5] and bool(measured.get("near_still")))
+    events = measured.get("events", [])
+    check("motion strips include real edge frames without padding the timestamps",
+          [e["frame"] for e in events] == [0, 12, 24, 47] and len(events[2]["frame_times"]) == 6 and
+          all((motion / e["sheet"]).is_file() for e in events))
     run("qa frames", "qa.py", "frames", root / "renders/v01_master.mp4", "--every", "1")
     run("qa safezone", "qa.py", "safezone", root / "renders/v01_master.mp4", "--t", "1.0")
 

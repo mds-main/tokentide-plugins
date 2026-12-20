@@ -1,0 +1,13 @@
+interface:
+  display_name: "Reference video"
+  short_description: "Direct and join shots from a prompt and reference assets"
+  default_prompt: "Use $reference-video to turn my prompt and supplied references into a coherent sequence, keeping the cast, sound and action consistent across cuts."
+  brand_color: "#00848B"
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "tokentide"
+      description: "Tokentide model catalog, quotes, video jobs and local script sign-in"
+      transport: "streamable_http"
+      url: "https://api.tokentide.app/mcp/studio"

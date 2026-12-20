@@ -12,10 +12,10 @@ The same marketplace serves Claude (`.claude-plugin/marketplace.json`) and ChatG
 (`.agents/plugins/marketplace.json`); the agent skill installs into any coding agent, and the MCP Registry entry for
 the connector is in [`server.json`](server.json).
 
-| Package                                       | What it adds                                                                                                                                                                           | Install                                                           |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`tokentide`](plugins/tokentide) plugin       | The Tokentide connector (live prices, Low Tide, quotes, estimates, models, balance, usage and paid calls under your caps) plus the `professional-video` and `motion-graphics` skills   | [Claude, ChatGPT and Codex](#install-the-plugin)                  |
-| [`tokentide-api`](skills/tokentide-api) skill | Everything a coding agent needs to set up, build on and optimize the Tokentide API: account and key setup, model choice, cost control, reliability, errors, security and the EU AI Act | `npx skills add mds-main/tokentide-plugins --skill tokentide-api` |
+| Package                                       | What it adds                                                                                                                                                                                            | Install                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`tokentide`](plugins/tokentide) plugin       | The Tokentide connector (live prices, Low Tide, quotes, estimates, models, balance, usage and paid calls under your caps) plus the `professional-video`, `reference-video` and `motion-graphics` skills | [Claude, ChatGPT and Codex](#install-the-plugin)                  |
+| [`tokentide-api`](skills/tokentide-api) skill | Everything a coding agent needs to set up, build on and optimize the Tokentide API: account and key setup, model choice, cost control, reliability, errors, security and the EU AI Act                  | `npx skills add mds-main/tokentide-plugins --skill tokentide-api` |
 
 ## Agent skill for any coding agent
 
@@ -41,7 +41,7 @@ Add `-g` to install it for your user instead of the current project, and `-a cla
 `github-copilot`, `gemini-cli`, …) to choose the agent. Its helper script, `scripts/tokentide.py`, only makes free,
 read-only calls to the Tokentide API and never prints your key.
 
-Already using the plugin? Keep it: the plugin brings the connector and the video skill, and the agent skill adds what
+Already using the plugin? Keep it: the plugin brings the connector and the video skills, and the agent skill adds what
 you need to build on the API in your own code. They work side by side.
 
 ## Install the plugin
@@ -76,23 +76,26 @@ ChatGPT desktop app and Codex: once the marketplace is added, open **Plugins** (
 CLI), choose the `tokentide` marketplace and install **Tokentide**.
 
 Other coding agents (Antigravity, Cursor, Gemini CLI, Windsurf, OpenCode): add `https://api.tokentide.app/mcp/studio`
-as a remote MCP server, then copy `plugins/tokentide` (or `plugins/tokentide/skills/professional-video`) from this
+as a remote MCP server, then copy the full `plugins/tokentide` folder from this
 repository into your agent's local plugins or skills folder.
 
 Only want the connector? Add `https://api.tokentide.app/mcp` as a custom connector (Claude:
 **Customize > Connectors**; ChatGPT: **Plugins > Add custom MCP server**). The plugin itself connects to
 `https://api.tokentide.app/mcp/studio`, which adds image, video and music tools.
 
-After installing, you sign in to Tokentide once. Both video skills (`professional-video` for cinema/walkthroughs and `motion-graphics` for 60 fps UI mockups, 3D feeds, network diagrams and clean text-free plates with Remotion, Muse Image 2 and Kling 4.5 Preview) link their scripts to that connection automatically and set up FFmpeg on their own — with no second key to create or paste.
+After installing, you sign in to Tokentide once. All three video skills link their scripts to that connection
+and set up FFmpeg automatically. Choose `professional-video` for a full production, `motion-graphics` for animated
+layouts or [`reference-video`](plugins/tokentide/skills/reference-video/SKILL.md) for a prompt and supplied stills,
+voices or music across one shot or a sequence. Install the whole plugin for `reference-video` so it can use the
+shared video tools. See the [installation and two-shot example](https://tokentide.app/docs/reference-video).
 
 Step-by-step instructions: https://tokentide.app/docs/mcp (all apps & coding agents), https://tokentide.app/claude
 (Claude) and https://tokentide.app/chatgpt (ChatGPT and Codex).
 
 ## Update the plugin
 
-The video skill ships inside the plugin, so updating the plugin updates the skill: there is nothing else to
-install. Every release raises the plugin version, which is how your app notices it, and the skill's
-`doctor.py` checks the published version and tells your agent when a newer one is out.
+Updating the plugin updates all three video skills together. Each release raises the plugin version so your app
+can detect it. The shared `doctor.py` checks the published version and tells your agent when a newer one is out.
 
 Claude Code:
 

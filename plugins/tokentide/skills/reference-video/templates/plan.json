@@ -1,0 +1,34 @@
+{
+  "id": "lighthouse",
+  "prompt": "Two shots, eight seconds. At dusk the keeper raises the copper lantern, then closes the shutter with her left hand. Keep the same keeper and lighthouse. She whispers ‘Home’ once in the voice sample. Use the supplied surf throughout. No music or titles.",
+  "canvas": {"width": 1280, "height": 720, "fps": 24},
+  "model": "muse-video-2-reference-to-video",
+  "resolution": "720p",
+  "assets": {
+    "keeper": {"image": "refs/keeper.png", "role": "the keeper, including the green coat and short curls"},
+    "tower": {"image": "refs/tower.png", "role": "the lighthouse, with the shutter on screen right"},
+    "voice": {"audio": "refs/voice.wav", "role": "the keeper's speaking voice, accent and timbre only"},
+    "surf": {"audio": "refs/surf.wav", "role": "continuous original surf recording"}
+  },
+  "anchors": ["keeper", "tower"],
+  "rules": {
+    "world": "Blue dusk, cool light from screen left. Preserve the coat and copper lantern. No titles or music. Only the specified speech, no ambient sound.",
+    "lift": "She raises the lantern with her right hand in silence.",
+    "line": "She closes the shutter with her left hand, then whispers only ‘Home’ once."
+  },
+  "always": ["world"],
+  "tracks": [{"asset": "surf", "at": 0, "gain": 0.3}],
+  "shots": [
+    {
+      "id": "wide", "duration": "5s", "out": 4, "beats": ["lift"],
+      "direction": "Locked medium wide. The keeper stands left, facing right. Her fingers close around the handle before the lantern lifts. Its weight settles at shoulder height. Her eyes move to the shutter.",
+      "end_state": "Lantern at her right shoulder, left hand resting on the open shutter."
+    },
+    {
+      "id": "close", "duration": "5s", "out": 4, "beats": ["line"],
+      "refs": ["voice"], "native_audio": true, "carry": true,
+      "direction": "Cut closer on the same axis. Start with the lamp already raised, no second lift. The left palm stays on the wood as the shutter swings shut by 2s. After it settles she whispers in one breath, finishing by 3.5s. Fingers relax, gaze stays on the latch.",
+      "end_state": "Shutter closed. Lantern steady in her right hand, lips at rest."
+    }
+  ]
+}

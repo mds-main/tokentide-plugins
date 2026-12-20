@@ -20,11 +20,9 @@ provides a structured second opinion for batch runs.
 ### 1B. Additional checks for identifiable real beings (`qa.py vision --mode people`)
 - **Facial / subject likeness (≥4 required):** unmistakable match to each reference photo (eyes, nose,
   jawline, hair, age, skin tone, or pet markings).
-- **Human naturalism & emotional restraint (≥4 required — zero AI slop):** relaxed everyday micro-expressions,
-  restrained "holding it back" emotion (dry natural cheeks, zero thick glossy tear streaks or swollen red
-  crying faces — remember `@i2v` amplifies frame-1 intensity!), and natural asymmetric spacing; reject
-  cartoon pouts, wide-open stock-photo screaming laughs, scrunched-nose caricatures, dramatic ceiling gazes,
-  or sardine-packed collage framing BEFORE animating!
+- **Human naturalism (≥4):** judge expression, intensity and spacing against the brief and originals. Reject
+  stock reactions, cloned faces, inconsistent eye direction, synthetic tear trails and airbrushed identity
+  changes. Preserve intentional stylization, intense performances and direct address.
 - **Group proportions & rapport (≥4):** relative height, build, 180° seating continuity, and natural posture
   match real photos.
 - **Unmistakable props (≥4):** every handheld or featured prop reads instantaneously at mobile cut speed
@@ -61,7 +59,9 @@ chaining (`[original_ref, wave1_winner]`) BEFORE spending on video animation! Af
 strategy (different edit model, better reference photo, simpler scene, or real photo/footage).
 
 ## 2. Generated clip rubric (`qa.py frames clip.mp4 --every 0.5` + mandatory watch-and-listen gate)
-Same criteria per frame, plus:
+Follow [the shared performance checks](performance.md) and evaluate against the intended style, timing,
+framing and sound. Apply the keyframe criteria and the following checks.
+
 | Criterion | Reject if |
 |---|---|
 | Temporal & identity stability | face/character drifts, product/architecture morphs, flicker or popping |
@@ -70,20 +70,17 @@ Same criteria per frame, plus:
 | Vocal humanity & room acoustics *(dialogue clips)* | robotic/monotone TTS-like cadence, choppy slow syllables, wrong regional accent, dry studio tone mismatched to the room, or a **hallucinated disembodied canned laugh track** |
 | Motion matches direction | awkward gesture, wrong camera move, or unnatural speed |
 | Physics & naturalism | impossible hair/liquid/hand/cloth motion or stiff uncanny animation |
-| Usable clean window | fewer than ~1.8–2 clean seconds to cut from |
+| Usable clean window | trimming defects would lose a requested beat, line or required hold |
 
 **Mandatory Watch-and-Listen Gate (NEVER skip for human-acting or native-dialogue takes!):**
 Still contact sheets (`qa.py frames`) and ASR word transcripts (`audio.py transcribe`) alone are **NOT
 sufficient**: a dialogue clip can score 100% verbatim in ASR and look fine in 6 stills while sounding
 robotic, freezing like a mannequin after its line, or injecting a fake laugh track.
-1. Run `audio.py transcribe` on every native-dialogue take to verify exact spoken words, accent fidelity, and
-   exact millisecond word timestamps (for synced dialogue subtitles).
-2. **Directly watch AND listen to the candidate MP4(s)** (using multimodal video/audio reading on the clip
-   file when your environment supports it) before locking any winner. Compare all takes on vocal warmth,
-   conversational pace, matching room acoustics across cuts of the same scene, natural breathing/blinking,
-   and authentic in-frame listener reactions.
-3. Pick the take with the cleanest, most human 1.8–4.5 s window (`video.py select --shot sN --take K`) and
-   trim `edit.in/out` tightly to cut off opening settle and any late drift.
+1. Verify the spoken words and speaker directly. Use `audio.py transcribe` for word timings if approved.
+2. Watch and listen, review silently, listen without picture, then verify sync. Run `qa.py motion clip.mp4
+   --at 1.25,2.4` with actual times for contact, occlusion or mouth closure. Inspect the strips and record
+   timestamped findings for action, cast, voice and cut. If playback is unavailable, report the gap.
+3. Pick the strongest compliant take. Preserve the complete required performance when trimming the edges.
 
 ## 3. Final render checks (mandatory gate before delivery)
 1. `qa.py check renders/<vid>_master.mp4 --spec briefs/<vid>.json` → **zero FAIL**: exact target canvas
@@ -106,16 +103,10 @@ problem in reference / capture? ── yes ─▶ re-capture cleanly (fix zoom/c
         │ no
 problem in keyframe? ── yes ─▶ fix keyframe first (cheapest: refine prompt, add reference angle, switch edit model)
         │ no
-overacted faces / exaggerated tears / ─▶ tone down frame-1 intensity in keyframe edit FIRST (dry cheeks, no shiny
-"AI slop" look                           tear streaks; @i2v amplifies frame 1), then direct restrained "holding it
-                                         back" micro-expressions + anti-overacting negative prompt (prompting.md §6);
-                                         trim to cleanest 1.8–4.5 s window
-robotic dialogue / mannequin freeze / ─▶ NEVER blindly re-roll a tight solo close-up! Widen to candid medium /
-canned laugh track                       two-shot with live in-frame listeners, add a grounded physical beat,
-                                         direct warm conversational regional cadence (never "flat/monotone"),
-                                         and watch+listen to 2–4 takes directly before selecting (prompting.md §9)
-ambiguous prop misreads at fast cut ──▶ swap generic blank white object for distinct color/silhouette/handle
-                                        with zero text; chain winning prior keyframe into multi-edit for continuity
+unwanted overacting ─────▶ match the original starting expression and time a reaction to a concrete cue
+robotic speech or frozen face ─▶ direct the speaker's task, breath and focus through the line ending
+                                 keep requested framing and cast, compare sound with the original
+ambiguous prop ──────────▶ show the real silhouette and grip from a better angle, keep its actual design
 identity / subject / prop drifts ───▶ chain [original_ref, wave1_winner] in Two-Wave multi-edit (explicit image
 across cuts                           numbers + canonical prop descriptor + zero background clones); pass §1E
                                       Continuity Strip Audit; split big body transitions into two 2–5 s anchored

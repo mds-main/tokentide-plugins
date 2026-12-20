@@ -3,6 +3,7 @@
 
   check     specs, black/frozen frames, loudness, platform limits on a render (exit 1 on FAIL)
   frames    extract frames + a labelled contact sheet so you can LOOK at a clip or render
+  motion    check short holds and flashes, inspect consecutive frames at events or edit points
   sheet     contact sheet from still images (e.g. keyframe candidates)
   safezone  a frame with the platform UI zones shaded: check text/logo/hook placement
   vision    optional batch scoring with a vision model (via Tokentide) vs product reference photos (JSON)
@@ -13,6 +14,7 @@ references/qa-rubric.md. `vision` is for headless runs or a second opinion.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 import json
 import math
 import re
@@ -103,6 +105,92 @@ def cmd_frames(a):
     sheet = make_sheet(paths, out_dir.parent / f"{src.stem}_sheet.jpg", cols=a.cols,
                        labels=[f"{float(p.stem.split('_')[1][:-1]):.1f}s" for p in paths])
     print(f"{len(paths)} frames -> {out_dir}\nsheet: {sheet}")
+
+
+def motion_report(src, out, timeline=(), at=()):
+    """Local review aids, never a verdict on acting or a reason to spend on another take."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    if not all(common.has_filter(name) for name in ("signalstats", "metadata")):
+        print("Motion scan unavailable on this FFmpeg. Step through each action and cut manually.")
+        return None
+    # Use decoded picture timestamps, not the container duration (which can include audio padding).
+    vf = ("setpts=PTS-STARTPTS,scale=96:-2,format=yuv420p,signalstats,"
+          "metadata=print:key=lavfi.signalstats.YDIF:file=-")
+    raw = common.ffmpeg(["-i", src, "-map", "0:v:0", "-vf", vf, "-an", "-f", "null", "-"]).stdout
+    pairs = re.findall(r"pts_time:([0-9.eE+-]+)\s+lavfi\.signalstats\.YDIF=([0-9.eE+-]+)", raw)
+    if not pairs:
+        common.die("No video frames measured. Inspect the clip and FFmpeg filters.")
+    times, diffs = zip(*[(float(t), float(d)) for t, d in pairs])
+    n = len(times)
+    # Flag an isolated out-and-back jump in mean absolute luma change. A sustained cut
+    # has only one large difference. Strobes and deliberate holds need human judgment.
+    flashes = [i for i in range(1, n - 1)
+               if min(diffs[i], diffs[i+1]) > max(18, 4 * diffs[i-1], 4 * (diffs[i+2] if i+2 < n else 0))]
+    holds = []
+    start = 0
+    for i in range(1, n + 1):
+        if i == n or diffs[i] > 0.35:
+            if times[i-1] - times[start] >= 0.45:
+                holds.append([times[start], times[i-1]])
+            start = i
+
+    # For cuts, show the last three frames of the outgoing shot above the first three of
+    # the incoming shot. Also check the midpoint of blends for doubled faces or ghosting.
+    points = {}
+    def mark(t, reason):
+        if not math.isfinite(t) or t < 0:
+            common.die("Motion review times must be finite and nonnegative.")
+        # Render reports round to milliseconds. Snap a rounded time back to its frame.
+        index = bisect_left(times, t - 0.00051)
+        if index == n:
+            common.die(f"No picture at {t:g}s. Last frame starts at {times[-1]:g}s.")
+        points.setdefault(index, []).append(reason)
+
+    for t in at:
+        mark(t, "event")
+    for prev, shot in zip(timeline, timeline[1:]):
+        t = shot["start"]
+        end = prev["end"] if "end" in prev else prev["start"] + prev["dur"]
+        if end - t > 0.002:
+            mark((t + end) / 2, "blend")
+        else:
+            mark(t, "cut")
+    for index in flashes:
+        points.setdefault(index, []).append("brief change")
+
+    rows = []
+    if points:
+        # Decode once for all events. Preserve the source frame order even for variable frame rates.
+        spans = {i: (max(0, i-3), min(n, i+3)) for i in sorted(points)}
+        wanted = sorted({j for lo, hi in spans.values() for j in range(lo, hi)})
+        offsets = {j: k for k, j in enumerate(wanted)}
+        select = "+".join(f"between(n,{lo},{hi-1})" for lo, hi in spans.values())
+        with tempfile.TemporaryDirectory() as td:
+            pattern = Path(td) / "%08d.jpg"
+            common.ffmpeg(["-y", "-i", src, "-map", "0:v:0", "-vf",
+                           f"select='{select}',scale=480:-2", "-vsync", "0", "-q:v", "2",
+                           "-start_number", "0", pattern])
+            for i, (lo, hi) in spans.items():
+                sheet = out / f"frame_{i:06d}.jpg"
+                common.ffmpeg(["-y", "-start_number", offsets[lo], "-i", pattern,
+                               "-vf", f"tile=3x2:nb_frames={hi-lo}:padding=4", "-frames:v", "1",
+                               "-q:v", "2", sheet])
+                rows.append({"frame": i, "time": times[i], "reasons": points[i], "sheet": sheet.name,
+                             "frame_times": times[lo:hi]})
+    report = {"frames": n, "brief_changes": [times[i] for i in flashes], "near_still": holds, "events": rows}
+    common.save_json(out / "motion.json", report)
+    print(f"Brief changes: {len(flashes)}, near-still ranges: {len(holds)}, frame strips: {len(rows)}. "
+          f"Review {out / 'motion.json'} and play with sound.")
+    return report
+
+
+def cmd_motion(a):
+    src = Path(a.file)
+    root = common.find_project_root(src.resolve().parent)
+    out = Path(a.out) if a.out else (root / "qa" if root else src.parent) / f"{src.stem}_motion"
+    timeline = common.load_json(a.timeline)["timeline"] if a.timeline else []
+    motion_report(src, out, timeline, [float(t) for t in a.at.split(",")] if a.at else [])
 
 
 def cmd_sheet(a):
@@ -232,6 +320,10 @@ def cmd_check(a):
         print(f"{r['level']:<5} {r['check']:<{width}}  {r['detail']}")
     if root:
         common.save_json(root / "qa" / f"{path.stem}_auto.json", {"file": str(path), "checks": res, "probe": info})
+    if spec and path.name == f"{spec.vid}_master.mp4":
+        timeline = path.with_name(f"{spec.vid}_render.json")
+        if timeline.is_file():
+            motion_report(path, spec.root / "qa" / f"{path.stem}_motion", common.load_json(timeline)["timeline"])
     fails = [r for r in res if r["level"] == "FAIL"]
     print(f"\n{'FAIL' if fails else 'OK'}: {len(fails)} fail, {sum(r['level'] == 'WARN' for r in res)} warn. "
           "Automated checks don't replace looking at the frames (qa.py frames / safezone).")
@@ -356,6 +448,11 @@ def main():
     f.add_argument("--at", help="comma list of seconds, 'mid', 'end'")
     f.add_argument("--cols", type=int)
     f.add_argument("--out")
+    m = sub.add_parser("motion")
+    m.add_argument("file")
+    m.add_argument("--at", help="comma-separated seconds of contacts, gestures or syllables to inspect")
+    m.add_argument("--timeline", help="professional-video *_render.json or reference-video review.json")
+    m.add_argument("--out")
     s = sub.add_parser("sheet")
     s.add_argument("images", nargs="+")
     s.add_argument("--out", required=True)
@@ -375,7 +472,8 @@ def main():
     v.add_argument("--context", help="what the shot should show")
     v.add_argument("--out")
     a = ap.parse_args()
-    {"check": cmd_check, "frames": cmd_frames, "sheet": cmd_sheet, "safezone": cmd_safezone, "vision": cmd_vision}[a.cmd](a)
+    {"check": cmd_check, "frames": cmd_frames, "motion": cmd_motion, "sheet": cmd_sheet,
+     "safezone": cmd_safezone, "vision": cmd_vision}[a.cmd](a)
 
 
 if __name__ == "__main__":
