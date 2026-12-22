@@ -19,8 +19,8 @@ made. Specs then refer to the choice by alias (`@i2v`, `@keyframe`, …).
 11. Fallback snapshot (Nov 2026) — only if the API is unreachable
 
 ## 1. Default Pro tier, flagship Max concierge & the first question
-Unless the user explicitly states different models or another tier in their request, **ALWAYS propose the
-`Pro` tier by default**:
+Unless the user explicitly states different models or another tier in their request, propose the **Pro**
+tier by default:
 - **Video (Pro):** **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, native `720p` clips
   with optional native sound, assembled into a crisp `1080p` master; `seedance-2-5-flash-reference-to-video-basic`
   for R2V)
@@ -62,10 +62,7 @@ model jargon):
 - Skip the question when the user already explicitly named models or a level in the request (follow their
   exact choice, filling any unnamed jobs from the Pro default stack), or when the request is research/strategy
   only (ask and quote before production starts).
-- User away (said to proceed without them): use `--tier pro` (Seedance 2.5 Flash + ElevenLabs v4 Turbo)
-  if its total fits the budget cap, else Essential, and say so in one line.
-- **Hard gate:** NEVER run any paid image, video, voice-over, or music generation until you have shown the
-  user the full itemized estimated quote for the whole video (§5) and received confirmation!
+- User away: *Spending approval* in `SKILL.md` says whether you may spend and which level to use.
 
 ## 2. Path A: the user names the models
 1. Find each name in the live catalog (names as the user wrote them, any spelling):
@@ -86,8 +83,7 @@ model jargon):
 4. `python3 SKILL_DIR/scripts/models.py choose --project P --tier pro <user_overrides...>`
    (`--tier default` is an exact alias; `i2v_audio`, for shots with real sound, defaults to the video model
    when it makes sound — Seedance 2.5 Flash includes native audio).
-5. Show the **complete itemized estimated quote for the whole video** (§5: video + images + voice-over +
-   music + SFX = total) and wait for an OK before the first paid step.
+5. Show the itemized quote for the whole video (§5) and get it approved.
 
 ## 3. Path B: recommended levels: Arena ratings and the skill's estimate
 ```bash
@@ -151,8 +147,7 @@ Make **Max** feel like working with a boutique creative director — elevated, t
    Style Master look, voice tone & language, music mood/key/BPM & soundscape plan, and show the keyframe
    contact sheets side by side so the user approves the exact look of every hero frame before paying for
    `1080p`/`4K` video generation.
-3. Always show the exact updated itemized quote (`models.py cost --project P --resolution <1080p|4k> ...`)
-   before running any paid generation.
+3. Re-quote with the chosen models and resolution (`models.py cost --project P --resolution <1080p|4k> ...`).
 > Which level would you like?
 
 - Write "Quote: $X" when the table says quote, and "About $X (estimate)" when it says estimate (§5).
@@ -189,9 +184,8 @@ what the data supports (its rating, sound included, price), then the total from 
 
 (The models and prices in these examples are illustrative; use the ones in `model_tiers.md` and `cost`.)
 
-## 5. Mandatory whole-video estimated quote (ALWAYS before any generation!)
-**NEVER start paid generation (keyframes, video clips, voice-over, music, or SFX) without first showing
-the user the itemized estimated quote for the WHOLE video and getting confirmation.** Run:
+## 5. The total price: quote or estimate
+The user approves this price before any paid step (*Spending approval* in `SKILL.md`). Run:
 ```bash
 python3 SKILL_DIR/scripts/models.py cost --project P --videos <n>          # the chosen models
 python3 SKILL_DIR/scripts/models.py cost --project P --tier default --videos <n>   # default stack before choosing

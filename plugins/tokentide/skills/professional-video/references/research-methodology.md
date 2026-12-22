@@ -198,6 +198,6 @@ contradictions and gaps before synthesizing. Without subagents, do the phases se
 - [ ] Every claim planned for videos exists in the proof inventory.
 
 **Gate:** before paid generation, show the user one screen: positioning line, top 3 angles, top 10
-hooks, the series ideas, the first 3–6 concepts with estimated cost — and get a go-ahead (unless
-they already said to proceed autonomously). Deliver the research and strategy as documents they
-can keep (the environment's document/artifact facilities if present, otherwise the markdown files).
+hooks, the series ideas, the first 3–6 concepts with estimated cost — and get a go-ahead (user away:
+*Spending approval* in `SKILL.md`). Deliver the research and strategy as documents they can keep
+(the environment's document/artifact facilities if present, otherwise the markdown files).

@@ -123,6 +123,7 @@ wrong motion ─▶ rewrite motion prompt with timed beats (0–2s / 2–4s); ad
 - Quote first (`video.py run --dry-run`); aborts above `budget_usd` or project cap.
 - Real captures, authentic photos and crisp custom graphics animated with `assemble.py` cost **$0** in
   visual generation — invest budget where generative cinema genuinely adds magic!
-- Spend per generative shot ≤ 3× its quoted price; beyond that, change strategy or ask the user.
+- Spend per generative shot ≤ 3× its quoted price, within the approved total; beyond either, change
+  strategy or ask the user.
 - Batch non-urgent work late in the UTC day or with `--lane lowtide`; always finish polling retrieved jobs.
 - `budget.py --project P` reports exact spend vs. cap.

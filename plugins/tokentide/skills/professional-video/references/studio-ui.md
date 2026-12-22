@@ -71,7 +71,7 @@ python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1
   - Drag-and-drop visual grounding references straight into `P/assets/{people,product,brand,captures,references,footage}/`.
   - Compare **Essential**, **Pro (Recommended)**, and **Max (Flagship 1080p/4K)** side by side, and customize
     live SOTA `1080p`/`4K` video, music, SFX, image, and voice engines with instant real-time re-quoting.
-  - Review the mandatory itemized whole-video quote + Tokentide Tide savings and click **Approve Quote & Start Production**.
+  - Review the itemized whole-video quote + Tokentide Tide savings and click **Approve Quote & Start Production**.
 - The moment they click Approve, `studio.py` automatically writes their chosen `@model` aliases, resolution,
   canvas, platforms, budget cap, and `cost_quote.json` into `P/`, switches the browser UI to **Act 04 · Live
   Production**, and unblocks `studio.py wait` with the structured JSON selections!
@@ -86,8 +86,9 @@ python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1
       Do **not** ask the user to manually upload screenshots they just asked you to capture!
   - `"fallback_to_agent"` (or `"fallback_to_agent": true`, e.g., user closed the browser tab, a UI error occurred,
     no browser connected within `--connect-timeout`, or the local server exited): **immediately take back session
-    control in the coding agent UI**, tell the user briefly you're continuing right in chat, and complete the
-    entire remaining workflow (Phases 0–11) smoothly in chat — never abort the video!
+    control in the coding agent UI**, tell the user briefly you're continuing right in chat, and carry on with
+    the remaining workflow (Phases 0–11) there instead of aborting the video. If the quote wasn't approved
+    in Studio yet, get it approved in chat before any paid step (*Spending approval* in `SKILL.md`).
 
 ## 3. Continuous updates & interactive checkpoints (Phases 1–10)
 
@@ -152,13 +153,15 @@ python3 SKILL_DIR/scripts/studio.py complete --project P \
   - If the browser never opens/connects within `--connect-timeout` (default 90 s) or the local server stops
     unexpectedly, `studio.py wait` exits cleanly with `{"event": "fallback_to_agent", "reason": "browser_not_connected" | "server_unavailable"}`.
   - Whenever ANY `studio.py` command returns `"fallback_to_agent": true` or fails to start, simply take back
-    session control in the coding agent UI and finish the full video production in chat until Phase 11 delivery!
+    session control in the coding agent UI and carry the production on in chat until Phase 11 delivery (with
+    the quote approved in chat first, if it wasn't in Studio).
 
 ## 5. When to skip or fall back to chat
 
 - **User away / autonomous run** ("make it while I'm away"), **explicit CLI-only preference** ("skip the browser UI"),
   **research/strategy-only requests**, or **headless / no-shell environments** (claude.ai, ChatGPT without local
-  browser): use the standard chat-native flow in `SKILL.md` and `references/models.md`.
+  browser): use the standard chat-native flow in `SKILL.md` and `references/models.md`. For the user-away case,
+  *Spending approval* in `SKILL.md` says whether you may spend.
 - Even in headless sandboxes where a local browser can't open automatically, you can still run
   `studio.py export --project P` at Phase 11 to generate the standalone offline `P/studio_premiere.html` guide!
 

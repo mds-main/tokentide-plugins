@@ -4,7 +4,7 @@ description: Plan, direct and produce complete videos — cinematic films, perso
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
 metadata:
   internal: true
-  version: 1.8.1
+  version: 1.8.2
 ---
 
 # Professional Video Studio (Tokentide)
@@ -65,9 +65,8 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 - **Right-size pre-production to the request.** Full market/VOC/competitor research for growth campaigns;
   verified workflow/fact storyboard for tutorials, explainers and documentaries; creative treatment and
   visual bible for personal, narrative, artistic, event or commercial films. Never force irrelevant steps.
-- **Default Pro tier, concierge Max tier & mandatory up-front whole-video quote.** Unless the user
-  explicitly requests other models or another tier, ALWAYS propose **Pro (Recommended)** by default —
-  **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p` clips → `1080p` master) for
+- **Default Pro tier and concierge Max tier.** Unless the user explicitly requests other models or
+  another tier, propose **Pro (Recommended)** by default — **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p` clips → `1080p` master) for
   video, **ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro**
   (`lyria-3-pro`) for original music, and **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`)
   for sound effects, paired with live Tokentide Pareto-frontier Pro image models (backed by `/v1/models/pareto`
@@ -77,21 +76,39 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
   & **ElevenLabs Sound Effects v2**, plus live dynamically fetched SOTA `1080p`/`4K` video and SOTA
   music/SFX menus — including **ElevenLabs Music v2.5** for continuous 3–600 s tracks with native
   `force_instrumental` — with a white-glove interactive studio workflow).
-  **NEVER start paid generation without first showing the itemized estimated quote (price in USD) for
-  the WHOLE video** — video clips, images/keyframes, voice-over, music (if any), and SFX — and getting
-  the user's OK. Specs use aliases (`@i2v`, `@tts`, `@music`, `@sfx`), never hard-coded ids.
+  Specs use aliases (`@i2v`, `@tts`, `@music`, `@sfx`), never hard-coded ids.
 - **Honest, lawful craft.** Disclose realistic AI when publishing, confirm consent for real people, prove
   factual claims, never leak secrets/PII in captures (`references/compliance.md`).
 - **Interactive Tokentide Cinema Studio UI (`references/studio-ui.md`).** On any local machine with a
   browser (Claude Code, Codex, Antigravity), launch **`scripts/studio.py`** right after `models.py tiers`
   so the user gets a visual, Tokentide-branded HTML Studio guiding them through Brief & Canvas, reference
-  drag-and-drop, Essential / Pro / Max tier + live SOTA pickers, and the mandatory up-front whole-video
+  drag-and-drop, Essential / Pro / Max tier + live SOTA pickers, and the up-front whole-video
   quote — then stay continuously synced via SSE (`studio.py update` + live file watcher) through every
   production phase and interactive checkpoint, culminating in a Cinema Premiere & Asset Vault that explains
   every produced file, opens the output folder natively, and hands control cleanly back to the coding agent
   UI when the user closes Studio. (Fall back cleanly to chat if headless, away, or user prefers CLI-only.)
-- **Spend deliberately.** Quote before queueing, respect budget caps, batch non-urgent generation late in
-  the UTC day or with `--lane lowtide`.
+- **Spend deliberately.** Paid steps wait for an approved price (*Spending approval*, next). Respect budget
+  caps and batch non-urgent generation late in the UTC day or with `--lane lowtide`.
+
+## Spending approval
+Images, video clips, voice-over, music, sound effects, cut-outs, transcription and vision checks cost the
+user money. Captures, research, writing, specs, quotes and FFmpeg edits don't. This section decides when paid
+steps may start; the phases and reference files only point here.
+
+1. **Quote:** show the itemized total for the whole video from `models.py cost` (`references/models.md` §5).
+2. **Approval:** wait for a clear yes in chat, or for **Approve & Start Production** in Studio. A Studio
+   timeout, closed tab or error is not an approval: ask in chat instead.
+3. **Limit:** the approval covers this plan up to the total you showed. Ask again before going over it, for
+   example when the final shot list costs more or a shot needs extra retakes.
+
+**When the user is away,** silence is not an approval, and neither is the project's budget cap (it is only a
+ceiling). Spend only if they told you beforehand to go ahead without them **and** named the most they want to
+spend:
+- **They did both:** use the models or level they chose; if they chose none, Pro when its quote fits that
+  amount, else Essential. Tell them the choice and the quoted total in one line. This also covers the plan
+  approval in Phase 4 and the creative checkpoints: decide those yourself and list what you decided.
+- **They didn't, or nothing fits the amount:** finish the free work (captures, research, treatment or
+  storyboard, specs, quote), stop before the first paid step, and leave the plan and its price ready to approve.
 
 ## Choose the workflow depth (universal router)
 
@@ -109,7 +126,7 @@ use the dedicated [reference-video workflow](../reference-video/SKILL.md).
 
 ## Master checklist (copy into your task list and adapt to the chosen workflow)
 ```
-[ ] 0  Setup & Studio UI: doctor --fix · link scripts · init project (--canvas, --type) · models.py tiers → launch interactive Tokentide Studio (`studio.py start` + `studio.py wait --for selection`) OR confirm tier & full itemized whole-video quote in chat BEFORE any generation!
+[ ] 0  Setup & Studio UI: doctor --fix · link scripts · init project (--canvas, --type) · models.py tiers → launch interactive Tokentide Studio (`studio.py start` + `studio.py wait --for selection`) OR confirm tier & whole-video quote in chat (Spending approval)
 [ ] 1  Visual Grounding: complete Reality Inventory → capture autonomously (browser/computer use, pausing at login if gated) AND/OR gather user references (or use Studio dropzone uploads) AND/OR lock Style Master → inspect every anchor! (`studio.py update --phase 1`)
 [ ] 2  Direction / Research: Creative Treatment & Storyboard (OR Full Research & Virality Strategy for marketing campaigns) → approval gate (plan + cost)
 [ ] 5  Video specs (briefs/vNN.json — best visual modality per shot)
@@ -128,15 +145,14 @@ For full production use Python 3.8+, FFmpeg and a shell with access to `api.toke
 `datasets-server.huggingface.co` for model ratings. Use web search and browser or computer tools when capturing
 a site or app. The connector links the scripts at sign-in. Without a shell, use its image, video and music tools
 for planning and generation. Local editing and frame inspection require the full plugin.
-0. **Model proposal, before any paid generation** (`references/models.md` §1): in the user's language,
-   with the multiple-choice question tool when available, ALWAYS propose the **Pro** tier by default
-   unless the user already named different models or another tier:
+0. **Model proposal** (`references/models.md` §1): in the user's language, with the multiple-choice
+   question tool when available, propose the **Pro** tier by default unless the user already named
+   different models or another tier:
    - **"Pro (Recommended)"**: **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p`
      native clips assembled into a crisp `1080p` master) for video, **ElevenLabs TTS v4 Turbo**
      (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro** (`lyria-3-pro`) for original music, and
      **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`) for SFX, paired with Tokentide's live
-     Arena-rated Pro image models — and we show the full itemized price quote for the whole video before
-     generating anything.
+     Arena-rated Pro image models.
    - **"Max (Flagship 1080p / 4K studio experience)"**: defaults to **Seedance 2.5**
      (`seedance-2-5-image-to-video-basic`) at `1080p` (or `4K`) + **ElevenLabs TTS v4 Turbo** + **Lyria 3 Pro**
      music + **ElevenLabs Sound Effects v2** + top flagship image models, AND lets you choose among
@@ -146,13 +162,11 @@ for planning and generation. Local editing and frame inspection require the full
    - **"Compare Essential / Pro / Max levels"**: compare the newest Tokentide models (Arena leaderboard
      ratings for video and images; skill's estimate for voice and music) across all three price/quality
      tiers.
-   - **"I'll choose my own models"**: the user names specific models; you verify Tokentide availability
-     and show the full itemized quote first.
+   - **"I'll choose my own models"**: the user names specific models; you verify Tokentide availability.
    For a new batch in an existing project, add "keep the same models as last time". Skip when the request
-   is research/strategy only. User away → use `--tier pro` (Seedance 2.5 Flash + ElevenLabs v4 Turbo)
-   if within budget, else Essential, and state the choice in one line. (When a video uses mostly real
-   captures/footage with zero or few AI clips, note plainly that real visuals cost `$0` to generate and
-   only audio plus any generative shots incur model spend.)
+   is research/strategy only. If the user is away, *Spending approval* says which level to use and whether
+   you may spend. (When a video uses mostly real captures/footage with zero or few AI clips, note plainly
+   that real visuals cost `$0` to generate and only audio plus any generative shots incur model spend.)
 1. **Environment — sign in once, fix everything yourself** (user approves in browser at most once):
    - `python3 SKILL_DIR/scripts/doctor.py --fix`: verifies Python, FFmpeg filters, fonts, key and network,
      and installs a pinned, checksum-verified FFmpeg (libass, freetype, fontconfig, libx264) automatically
@@ -178,8 +192,8 @@ for planning and generation. Local editing and frame inspection require the full
 2. **Smart brief** — ask once, in one concise message, ONLY for what isn't stated and cannot be discovered
    yourself: core intent/tone, canvas (`16:9` / `9:16` / `1:1`), target length, language & voice/music
    preference, destination(s), budget cap (default $50), and any **real visual references only the user
-   possesses** (from your Reality Inventory in Phase 1). If the user is away, proceed with sensible
-   defaults and list them.
+   possesses** (from your Reality Inventory in Phase 1). If the user is away, choose sensible defaults for
+   the brief and list them; paid steps still follow *Spending approval*.
 3. **Project:** `python3 SKILL_DIR/scripts/init_project.py "<Title>" --type <general|campaign|guide|personal|commercial|explainer|story> --canvas <16:9|9:16|1:1> --platforms <...> --budget-usd 50 --languages en`
    creates `P = projects/<slug>/` with `assets/{people,captures,product,brand,fonts,references,footage,scenes,music,sfx}/`.
 4. **Interactive Tokentide Studio UI (RECOMMENDED on local machines — `references/studio-ui.md`) OR chat quote gate:**
@@ -188,7 +202,7 @@ for planning and generation. Local editing and frame inspection require the full
      2. Launch Studio: `python3 SKILL_DIR/scripts/studio.py start --project P --step brief` (opens the Tokentide-branded
         HTML Studio in the user's browser; share the printed `http://127.0.0.1:...` link in chat too).
      3. Wait cleanly for the user's visual configuration, tier/model selection, optional reference uploads (or
-        **Agent Auto-Capture** toggle), and mandatory whole-video quote approval:
+        **Agent Auto-Capture** toggle), and whole-video quote approval:
         `python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1800`
         The moment the user clicks **Approve & Start Production**, `studio.py` writes their chosen models,
         canvas, platforms, budget cap, `auto_capture`, and `cost_quote.json` to `P/`, transitions the browser
@@ -202,10 +216,10 @@ for planning and generation. Local editing and frame inspection require the full
      5. **Automatic fallback to coding agent UI (never block or abort):** if `studio.py start`, `wait`, or `update`
         fails or returns `"fallback_to_agent": true` / `"event": "fallback_to_agent"` (for example, the user closed
         the browser tab on any step, a browser failed to connect, or the HTML hit an error), stop calling `studio.py`,
-        immediately resume session control in the coding agent UI, and finish the entire video production smoothly
-        in chat through Phase 11!
+        immediately resume session control in the coding agent UI, and carry the production on in chat through
+        Phase 11. If the quote wasn't approved in Studio yet, get it approved in chat first.
    - **Chat-native / headless / user-away path (`references/models.md`):**
-     - **Pro default (ALWAYS proposed first unless the user specifies otherwise):** run
+     - **Pro default (unless the user specifies otherwise):** run
        `models.py tiers --project P --videos <n>` then `models.py choose --project P --tier pro` (`--tier default`
        is an exact alias; sets `@i2v`/`@i2v_audio` = **Seedance 2.5 Flash**
        `seedance-2-5-flash-image-to-video-basic`, `@r2v` = `seedance-2-5-flash-reference-to-video-basic`,
@@ -225,13 +239,11 @@ for planning and generation. Local editing and frame inspection require the full
        them pick their preferred video model, resolution (`1080p` vs `4K`), and score engine, and include
        concierge creative checkpoints (Visual Bible / Style Master preview, voice & score mood confirmation,
        and side-by-side keyframe review) before animating clips.
-     - **MANDATORY whole-video estimated quote gate (§5 — NEVER skip!):** run
-       `models.py cost --project P --videos <n> ...` with the real counts for the planned video(s) and show
-       the user the **complete itemized price breakdown covering the entire video** (video clips, keyframes &
-       scenes, voice-over, music if any, SFX, and total: `"Quote: $X"` or `"Estimated total: ~$X"` plus Low
-       Tide price if cheaper), crediting Arena for image/video ratings. **Wait for the user's explicit OK
-       before running ANY paid image, video, voice-over, or music generation** (re-quote at the Phase 4
-       approval gate once exact shot counts and script/music length are finalized!).
+     - **Whole-video quote (§5):** run `models.py cost --project P --videos <n> ...` with the real counts for
+       the planned video(s) and show the user the itemized breakdown (video clips, keyframes & scenes,
+       voice-over, music if any, SFX, and total: `"Quote: $X"` or `"Estimated total: ~$X"` plus Low Tide
+       price if cheaper), crediting Arena for image/video ratings. Then follow *Spending approval*, and
+       re-quote in Phase 4 once shot counts and script/music length are final.
    - **Capability notes (`references/models.md` §9):**
      - **Multi-reference compositing:** verify `maxInputImages` (`models.py show <id>`) when combining ≥3 inputs.
      - **Upstream 409 on person-bearing Seedance `-basic` shots:** if a specific shot with real faces
@@ -287,12 +299,11 @@ Pass the **Grounding Readiness Gate** (`visual-grounding.md` §9) before Phase 5
   with the emotional/visual arc, shot-by-shot cinematography (shot size, camera move, lighting/palette,
   visual anchor per shot), optional narration or minimal title cards, and musical energy curve.
 
-**Approval gate (MANDATORY before any paid generation):** present one concise screen with the creative
+**Approval gate:** present one concise screen with the creative
 direction/storyboard, visual anchor map, script/beat outline, chosen models (defaulting to **Seedance 2.5
 Flash** for video, **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for music, and **ElevenLabs
-Sound Effects v2** for SFX unless the user chose otherwise), and the **full itemized estimated quote for the
-whole video** from `models.py cost` (video clips + images/keyframes + voice-over + music if any + SFX =
-total USD). Do NOT start paid generation until the user approves the plan and total price.
+Sound Effects v2** for SFX unless the user chose otherwise), and the final itemized quote from
+`models.py cost`. Continue once the user approves the plan and its price (*Spending approval*).
 
 ## Phase 5 — Video specs (`P/briefs/vNN.json`)
 Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycraft & formats:
