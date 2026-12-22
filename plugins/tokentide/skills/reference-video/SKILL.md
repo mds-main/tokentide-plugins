@@ -4,7 +4,7 @@ description: Generate a video from a specific prompt and supplied reference asse
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
 metadata:
   internal: true
-  version: 1.8.0
+  version: 1.8.1
 ---
 
 # Reference video
@@ -82,8 +82,9 @@ python3 -B S/qa.py frames P/output/ID/clips/wide_t1.mp4 --every 0.5
 python3 -B S/qa.py motion P/output/ID/clips/wide_t1.mp4 --at 1.25,2.4
 ```
 
-- Poll again on exit 2. Never submit again to retrieve. On an uncertain submission, reconcile the job and account
-  usage before any further spend. A rejected reference requires fixing the plan, never quietly dropping the input.
+- Poll again on exit 2. Never submit again to retrieve. When `run` says a take is not confirmed, run the same shot
+  and take again. It keeps its key and is never paid twice. A `lost` take was charged and needs approval to
+  replace. A rejected reference requires fixing the plan, never quietly dropping the input.
 - Replace the example seconds with actual contacts, occlusions or syllables. Inspect the strips and flagged
   times in `motion.json`. Watch at normal speed and muted, listen separately, then check sync with picture.
   Open the sheet alongside the originals. Apply the

@@ -71,13 +71,14 @@ or a `SIGN-IN-WITH-X` header. Bodies are Venice's (OpenAI-compatible where appli
 |              | `POST` | `/v1/video/retrieve`, `/v1/audio/retrieve`              | Poll (at most every 2 s): JSON status, then the file (`video/mp4`; `audio/mpeg`, `audio/wav`, `audio/flac`) | Free               | Key                                     |
 |              | `POST` | `/v1/video/complete`, `/v1/audio/complete`              | Delete the media; needed only after retrieving with `delete_media_on_completion: false`                   | Free                 | Key                                     |
 | Models       | `GET`  | `/v1/models`                                            | Catalog with Venice list prices and live Tokentide prices; filter with `?type=`                           | Free                 | Public; a key filters the list          |
+|              | `GET`  | `/v1/models/{model}`                                    | One model's catalog entry, by id or by an alias such as `gpt-4o` (`models.retrieve()`)                    | Free                 | Public; a key's privacy mode applies    |
 |              | `GET`  | `/v1/models/traits`, `/v1/models/compatibility_mapping` | Suggested model per role (trait → model id); model names other APIs use → catalog ids                     | Free                 | Public                                  |
 |              | `GET`  | `/v1/models/pareto`                                     | Daily Pareto frontier (quality/intelligence vs. live cost) over callable Tokentide models (`?category=text|image|image_edit|video_i2v|video_t2v|tts|music`) | Free | Key |
 | Market       | `GET`  | `/v1/market`                                            | Live multipliers, Low Tide status, state of the day, tide tables                                          | Free                 | Public                                  |
 |              | `GET`  | `/v1/market/stream`                                     | SSE snapshot of `/v1/market` every 15 s                                                                   | Free                 | Public                                  |
 |              | `GET`  | `/v1/market/rules`                                      | Every pricing rule with live values (JSON, or `?format=markdown`)                                         | Free                 | Public                                  |
 |              | `GET`  | `/v1/market/estimate`                                   | Cost of one request now, at each remaining hour, at tomorrow's opening                                    | Free                 | Public                                  |
-|              | `POST` | `/v1/market/quote`                                      | The multiplier an admission would lock now, held 60 s                                                     | Free                 | Key                                     |
+|              | `POST` | `/v1/market/quote`                                      | The multiplier an admission would lock now, valid 60 s; reserves nothing                                  | Free                 | Key                                     |
 | Account      | `GET`  | `/v1/account`, `/v1/account/usage`                      | Balance, spend today, tier, limits, spend caps, Low Tide allowance; request metadata (never content)      | Free                 | Key                                     |
 | Payments     | `POST` | `/v1/x402/top-up`                                       | USDC top-up over x402 v2: a `402` challenge, then the same call with `PAYMENT-SIGNATURE`                  | Adds credit          | Public; a key or SIWX picks the account |
 |              | `GET`  | `/v1/x402/balance`                                      | Balance of the wallet that signed the `SIGN-IN-WITH-X` header                                             | Free                 | SIWX                                    |
@@ -153,7 +154,7 @@ raw = client.chat.completions.with_raw_response.create(
     model="deepseek-v4-1-flash",
     messages=[{"role": "user", "content": "Explain the tides in one sentence."}],
     max_completion_tokens=200,
-    extra_headers={"X-Tokentide-Max-Multiplier": "0.70"},  # refuse rather than pay more than 0.70 x list
+    extra_headers={"X-Tokentide-Max-Multiplier": "0.80"},  # refuse rather than pay more than 0.80 x list
 )
 print(raw.parse().choices[0].message.content)  # parse() returns the usual ChatCompletion
 charge = Decimal(raw.headers.get("x-tokentide-charge-usd") or "0")  # decimal strings: keep them exact
@@ -227,6 +228,8 @@ In TypeScript, read `response.headers.get('x-tokentide-charge-usd')` after
 - `GET /v1/models/traits` suggests a model per role (`most_intelligent`, `default_reasoning`, `default_code`,
   `default_vision`, `fastest`, …): explore, then pin explicit ids, as a trait can move to another model.
   `GET /v1/models/compatibility_mapping` maps model names other APIs use to catalog ids.
+- `GET /v1/models/{model}` returns one entry by id or alias; its `id` is the model that runs. An unknown model is
+  `404 not_found`; one your key's privacy mode does not allow is `403 model_not_allowed`.
 
 ## Market API
 
@@ -237,7 +240,7 @@ twin (parts per million: `1000000` = the Venice list price). Times are ISO 8601,
 curl https://api.tokentide.app/v1/market                          # CDN-cached 5 s
 curl -N https://api.tokentide.app/v1/market/stream                # SSE
 curl "https://api.tokentide.app/v1/market/rules?format=markdown"  # CDN-cached 15 s; JSON without format
-curl "https://api.tokentide.app/v1/market/estimate?model=zai-org-glm-5-2&input_tokens=1200&output_tokens=800&at=2026-11-02T22:00:00Z"
+curl "https://api.tokentide.app/v1/market/estimate?model=zai-org-glm-5-2&input_tokens=1200&output_tokens=800&at=$(date -u +%F)T22:00:00Z"
 ```
 
 ### `GET /v1/market`
@@ -257,14 +260,15 @@ curl "https://api.tokentide.app/v1/market/estimate?model=zai-org-glm-5-2&input_t
 - `GET /v1/market/rules`: every rule that decides a price, with live values (`charge`, `standard`, `surge`,
   `lowtide`, `quotes`, `queued_jobs` cut-offs, …). `?format=markdown` gives the same as `text/markdown`, ready
   for a model that must reason about prices.
-- `GET /v1/market/estimate` (CDN-cached 5 s) prices one request with the billing arithmetic. Pass `model` (id or
-  alias) and `input_tokens` and/or `output_tokens` (integers; reasoning tokens count as output), or `units` for
-  per-unit models (a decimal string in `tokentide.standard.unit`: images, edits, upscales, seconds of audio, or
-  millions of characters: 3,500 characters = `0.0035`). Optional `at`: an ISO 8601 time later than now, today or
-  tomorrow once its table is published. Errors: `400 invalid_request` with the field in `error.param` (unknown
-  model, no quantity, tokens for a per-unit model, `at` outside the tables); `403 model_not_allowed` (a model
-  Tokentide does not offer). `now` is live; `schedule` (each remaining UTC hour), `last_same_day` and
-  `tomorrow_open` come from the published tables, which surges can only raise. Excerpt (illustrative values):
+- `GET /v1/market/estimate` (CDN-cached 5 s) prices one request with the billing arithmetic. Pass `model` (id or alias)
+  and `input_tokens` and/or `output_tokens` (integers; reasoning tokens count as output), or `units` for per-unit models
+  (a decimal string in `tokentide.standard.unit`: images, edits, upscales, seconds of audio, or millions of characters:
+  3,500 characters = `0.0035`). Optional `at`: an ISO 8601 time later than now, today or tomorrow once its table is
+  published. Errors: `400 invalid_request` with the field in `error.param` (unknown model, no quantity, tokens for a
+  per-unit model, `at` outside the tables); `403 model_not_allowed` (a model Tokentide does not offer). `now` is live;
+  `schedule` (each remaining UTC hour), `last_same_day` (the last moment a request this long is sure to finish before
+  the reset; `null` once it has passed) and `tomorrow_open` come from the published tables, which surges can only raise.
+  Excerpt (illustrative values):
 
 ```json
 {
@@ -279,7 +283,8 @@ curl "https://api.tokentide.app/v1/market/estimate?model=zai-org-glm-5-2&input_t
 }
 ```
 
-`POST /v1/market/quote` returns the multiplier an admission would lock now, held 60 s, never past the reset.
+`POST /v1/market/quote` returns the multiplier an admission would lock now, valid 60 s, never past the reset. It
+reserves nothing: send it as `X-Tokentide-Max-Multiplier`, and a request that would cost more is refused.
 Optional body `{"lane": "standard"}` (default) or `{"lane": "lowtide"}`, else `400 invalid_request`; during
 the reset `503 epoch_rollover` (retry in about 30 s); Low Tide while closed `409 lowtide_closed`. Each request
 is still priced at its own admission: cap it with `X-Tokentide-Max-Multiplier`.
@@ -334,7 +339,8 @@ Request metadata, newest first, kept 90 days; a key sees its own requests, a SIW
 Each row is one request's metadata (`request_id`, times, `endpoint`, `model_id`, `lane`, `status_code`, token
 counts, `epoch_id` as a timestamp at 00:00 UTC, …) and cost: `list_cost_usd`, `charge_usd` (exact decimal USD
 strings), `list_cost_micros`, `charge_micros` (integer micro-USD strings; all `0` when Venice did not bill),
-`multiplier_ppm` (`655078` = `0.655078`), `settlement` (`final`, or `provisional` while reconciled). Page with
+`multiplier_ppm` (`655078` = `0.655078`), `settlement` (`final`, or `provisional` while reconciled).
+`upstream_request_id` is Venice's id; for a queued job (`video_queue`, `audio_queue`) it is the `queue_id`. Page with
 `next_before` until `has_more` is `false`. A CSV answer is one page without them: when it has `limit` rows,
 request the next page with `before` set to its last `request_id`.
 

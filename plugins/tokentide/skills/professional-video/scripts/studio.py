@@ -660,7 +660,7 @@ def infer_auto_phases(st: dict, specs: list[dict], jobs: list[dict], assets: lis
     if "keyframes" in folders:
         mark_if_pending(6, "done" if ("clips" in folders or "renders" in folders) else "active")
     if jobs or "clips" in folders:
-        any_pending = any(j.get("status") in ("queued", "processing", "planned") for j in jobs if j.get("kind") == "video")
+        any_pending = any(j.get("status") in ("queued", "processing", "planned", "submitting") for j in jobs if j.get("kind") == "video")
         mark_if_pending(7, "active" if any_pending else "done")
     if "audio" in folders:
         mark_if_pending(8, "done" if "renders" in folders else "active")

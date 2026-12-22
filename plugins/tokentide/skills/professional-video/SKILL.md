@@ -4,7 +4,7 @@ description: Plan, direct and produce complete videos — cinematic films, perso
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
 metadata:
   internal: true
-  version: 1.8.0
+  version: 1.8.1
 ---
 
 # Professional Video Studio (Tokentide)
@@ -329,7 +329,9 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
 ## Phase 7 — Video takes (generative shots only; skipped for real still/clip shots)
 1. `python3 SKILL_DIR/scripts/video.py run --spec P/briefs/vNN.json --dry-run` → live quote & budget check.
 2. `video.py run --spec P/briefs/vNN.json` → queues up to 6 takes (≤8 unfinished jobs/account; rest wait
-   as "planned") and polls up to 240 s. Resume safely with `video.py poll --jobs P/logs/vNN_video_jobs.json`.
+   as "planned") and polls up to 240 s. Resume safely with `video.py poll --jobs P/logs/vNN_video_jobs.json`,
+   also after a stopped command, a network failure or a new key: it never pays for a take twice. A take marked
+   `lost` was charged but can't be collected; ask the user before replacing it with `run --force`.
    Add `--lane lowtide` for cheaper non-urgent batches. Daily cutoff ~23:14 UTC until 00:00 UTC (music
    ~23:39 UTC); failed jobs refund automatically.
 3. **Inspect AND listen to** every take: run `qa.py frames P/clips/<take>.mp4 --every 0.5`, AND for every

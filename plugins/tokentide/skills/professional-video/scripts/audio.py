@@ -130,7 +130,8 @@ def _tts_queued(a, model, text, voice, speed, entry, out, root, spec, vo):
     rec = [r for r in data["jobs"] if r.get("key") == out.stem][-1]
     if rec.get("status") != "done":
         common.log("The voice-over is still being generated (or failed; see above). When `video.py poll` collects it, "
-                   "the spec's voiceover.file is set; never re-run tts for it (that queues and pays again).")
+                   "the spec's voiceover.file is set. Running tts again with the same text while it is unfinished only "
+                   "collects it; with another text, or once it is done, tts queues and pays a new one.")
         sys.exit(rc or 1)
     done = Path(rec["out"]) if Path(rec["out"]).is_absolute() else Path(data.get("root") or path.parent.parent) / rec["out"]
     api.write_sidecar(done, "/audio/queue", body, None, queue_id=rec.get("queue_id"), quote_usd=rec.get("quote_usd"))
@@ -1049,7 +1050,6 @@ def _run_gen(a, kind_label):
               + (f" (list ${q['list_usd']:.2f})" if q.get("list_usd") else ""))
         if a.dry_run:
             continue
-        video.check_queue_open([q])
         dest = (root / out) if not Path(out).is_absolute() else Path(out)
         path = video.adhoc_submit(body, dest, a.jobs or (root / "logs" / (f"{spec.vid}_audio_jobs.json" if spec else
                                                                          "audio_jobs.json")),

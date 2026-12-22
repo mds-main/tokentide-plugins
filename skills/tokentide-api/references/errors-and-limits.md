@@ -157,9 +157,10 @@ cleanly with Tokentide's own error in the same shape (`code` `upstream_unavailab
   disconnect) is charged provisionally at its worst case, never more than was reserved, then checked against
   Venice's records: anything Venice did not bill is credited back automatically.
 - The same applies to a non-streaming response that Venice answered but that could not be delivered
-  (connection cut, out of time, over 64 MB): charged provisionally, corrected to what Venice billed when the
+  (connection to Venice cut, out of time, over 64 MB): charged provisionally, corrected to what Venice billed when the
   response carries Venice's id (chat completions and responses). It keeps its `Idempotency-Key`: a retry with
   that key gets `409 duplicate_request`.
+- Leaving doesn't stop a request that isn't streamed: it keeps running and is charged at its actual cost.
 
 ## Retry-After
 
@@ -251,9 +252,10 @@ and trust tier, never those of a Venice key. Venice's rate-limit headers never r
   a minute. New wallet accounts are limited per network and per day (`429 rate_limited`); a wallet that already has
   an account is not affected. Many content-policy refusals in a day suspend an account that never paid
   ([details](https://tokentide.app/docs/rate-limits#accounts-without-credit)).
-- **Requests cancelled before they start.** A request cancelled before its response starts costs nothing, but more
+- **Requests cancelled before they start.** Only a stream stops when its client disconnects; any other request runs
+  to its end and is charged. A stream cancelled before its response starts costs nothing, but more
   than **30 of them within 10 minutes** pause the account's requests with `429 rate_limited` and `Retry-After` for 10
-  minutes. Keep requests open until the response starts; set client timeouts that leave the model time to answer.
+  minutes. Keep requests open until the response arrives; set client timeouts that leave the model time to answer.
 - **Limited beta** (until general availability): one API key per account (keys the Tokentide plugin links for
   its local scripts don't count) and a daily spend limit across all keys and wallets, reported in
   `limits.account_daily_cap_usd`. Over it: `402 spend_limit_reached` with a `Retry-After` that counts down to

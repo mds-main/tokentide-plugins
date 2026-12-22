@@ -7,7 +7,8 @@ download URL (file returned by retrieve, deleted after delivery unless delete_me
 /complete taking only queue_id, queued music/SFX, /account, /market, /status, quotes that reject values a
 model doesn't list (naming the parameter and the accepted values), and the plugin sign-in endpoints
 (/api/plugin/*: link-code exchange, device flow, rotate, revoke) with keys grouped under a connection, so
-revoking the connection ends the scripts key. The run starts with no key at all and links one the way an
+revoking the connection ends the scripts key. A queue request is checked before its Idempotency-Key: a refused one
+leaves the key free, an accepted one holds it (then 409, never a replay), even when its answer is lost. The run starts with no key at all and links one the way an
 agent does (`link_local_scripts` → `auth.py exchange`), in a throwaway config folder.
 
   selftest.py [--keep] [--workdir DIR]
@@ -16,12 +17,15 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import datetime as _dt
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -30,6 +34,7 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -41,7 +46,11 @@ STATE = {"jobs": {}, "queue_calls": 0, "image_calls": 0, "idem": set(), "spent":
          # device-flow requests.
          "codes": {}, "keys": {}, "revoked_connections": set(), "devices": {},
          # Large Payload Lane mock slots, blobs, and captured image/audio requests.
-         "uploads": {}, "blobs": {}, "lpl_used": [], "lpl_disabled": False, "image_bodies": [], "audio_bodies": []}
+         "uploads": {}, "blobs": {}, "lpl_used": [], "lpl_disabled": False, "image_bodies": [], "audio_bodies": [],
+         # What the next queue requests meet: "drop" (the connection fails before Tokentide has the request), "cut"
+         # (accepted, the answer is lost) or "hold" (accepted, no answer until `release` is set); None = answered.
+         "queue_faults": [], "release": threading.Event(), "keys_sent": [], "refused_field": None,
+         "retrieve_down": False, "quote": None}
 
 
 def mint_link_code(connection="conn_1") -> str:
@@ -51,9 +60,13 @@ def mint_link_code(connection="conn_1") -> str:
     return code
 
 
-def issue_key(connection, origin) -> dict:
+def issue_key(connection, origin, machine) -> dict:
+    """A key for one installation (its id, or the hostname when the script sent none); its earlier key ends."""
     key = "tt_test_" + uuid.uuid4().hex + uuid.uuid4().hex[:8]
-    STATE["keys"][key] = {"connection": connection, "origin": origin}
+    row = {"connection": connection, "origin": origin, "machine": machine}
+    for k in [k for k, v in STATE["keys"].items() if v == row]:
+        del STATE["keys"][k]
+    STATE["keys"][key] = row
     return {"object": "plugin_key", "key": key, "key_id": uuid.uuid4().hex[:12], "masked": "tt_test_…" + key[-4:],
             "name": "Local scripts (plugin) · Claude Code · selftest", "privacy_mode": "all", "daily_cap_usd": "40",
             "origin": origin}
@@ -291,6 +304,12 @@ class Mock(BaseHTTPRequestHandler):
         self._send(http, {"error": {"message": msg, "type": "tokentide_error", "code": code, "param": param,
                                     "request_id": "req_x"}}, headers=headers)
 
+    def _hang_up(self):
+        """The connection ends without an answer."""
+        self.close_connection = True
+        with contextlib.suppress(OSError):
+            self.connection.shutdown(socket.SHUT_RDWR)
+
     def _path(self):
         p = self.path
         for pre in ("/api/v1", "/v1"):
@@ -317,10 +336,10 @@ class Mock(BaseHTTPRequestHandler):
                 return self._send(400, {"error": "invalid_code", "message": "This link code was already used or has expired."})
             if c["connection"] in STATE["revoked_connections"]:
                 return self._send(403, {"error": "connection_revoked", "message": "The connection was revoked."})
-            return self._send(200, issue_key(c["connection"], "plugin_scripts"), headers={"Cache-Control": "no-store"})
+            return self._send(200, issue_key(c["connection"], "plugin_scripts", b.get("install_id") or b["hostname"]), headers={"Cache-Control": "no-store"})
         if p == "/api/plugin/device":
             dc, uc = "ttdev_" + uuid.uuid4().hex + uuid.uuid4().hex[:11], "BCDF-GHJK"
-            STATE["devices"][dc] = {"polls": 0}
+            STATE["devices"][dc] = {"polls": 0, "hostname": b["hostname"]}
             return self._send(200, {"device_code": dc, "user_code": uc, "verification_uri": f"http://127.0.0.1/link",
                                     "verification_uri_complete": f"http://127.0.0.1/link?code={uc}",
                                     "expires_in": 600, "interval": 1})
@@ -332,7 +351,7 @@ class Mock(BaseHTTPRequestHandler):
             if d["polls"] < 2:  # the user approves on the website between the first and second poll
                 return self._send(400, {"error": "authorization_pending", "message": "Waiting for the approval."})
             del STATE["devices"][b["device_code"]]
-            return self._send(200, issue_key("device_1", "plugin_device"))
+            return self._send(200, issue_key("device_1", "plugin_device", b.get("install_id") or d["hostname"]))
         if p in ("/api/plugin/keys/rotate", "/api/plugin/keys/revoke"):
             k = STATE["keys"].get(bearer)
             if not k:
@@ -340,7 +359,7 @@ class Mock(BaseHTTPRequestHandler):
             del STATE["keys"][bearer]
             if p.endswith("/revoke"):
                 return self._send(200, {"object": "plugin_key", "revoked": True})
-            return self._send(200, issue_key(k["connection"], k["origin"]))
+            return self._send(200, issue_key(k["connection"], k["origin"], k["machine"]))
         return self._send(404, {"error": "not_found", "message": p})
 
     def _charge(self, list_usd):
@@ -581,6 +600,8 @@ class Mock(BaseHTTPRequestHandler):
                                         "details": {"_errors": [f"Unrecognized key(s) in object: {extra}"]},
                                         "issues": [{"code": "unrecognized_keys", "keys": extra, "path": [],
                                                     "message": "Unrecognized key(s) in object"}]})
+            if STATE["quote"] is not None:
+                return self._send(*STATE["quote"])
             lp = list_price(b, kind)
             ch = self._charge(lp)[0]
             return self._send(200, {"quote": ch, "tokentide": {"list_cost_usd": lp, "charge_usd": ch,
@@ -590,32 +611,45 @@ class Mock(BaseHTTPRequestHandler):
         if p in ("/video/queue", "/audio/queue"):
             kind = p.split("/")[1]
             key = self.headers.get("Idempotency-Key")
+            STATE["keys_sent"].append(key)
+            fault = STATE["queue_faults"].pop(0) if STATE["queue_faults"] else None
+            if fault == "drop":
+                return self._hang_up()
+            allowed = {"model", "prompt", "negative_prompt", "duration", "resolution", "aspect_ratio", "audio",
+                       "image_url", "end_image_url", "reference_image_urls", "elements", "seed", "duration_seconds",
+                       "force_instrumental", "loop", "lyrics_prompt", "lyrics_optimizer", "voice"} - {STATE["refused_field"]}
+            bad = sorted(set(b) - allowed)
+            if bad:
+                return self._err(400, "invalid_request", f"Unknown field {bad[0]}", param=bad[0])
             if key in STATE["idem"]:
-                return self._err(409, "duplicate_request", "Idempotency-Key already used")
+                return self._err(409, "duplicate_request", "A request with this Idempotency-Key was already accepted in "
+                                 "the last 24 hours. Results are never replayed.")
             STATE["queue_calls"] += 1
             if STATE["queue_calls"] == 1:  # like Tokentide's spend velocity: the minute is full, the next one admits it
                 return self._err(429, "rate_limited", "Spend velocity limit reached: this account's requests that finished "
                                  "this minute cost $0.72 at the Venice list price, whatever they were charged, and the limit "
                                  "is $0.69 per minute. Retry in 1 s, when the next minute starts.", headers={"Retry-After": "1"})
-            if key:
-                STATE["idem"].add(key)
-            allowed = {"model", "prompt", "negative_prompt", "duration", "resolution", "aspect_ratio", "audio",
-                       "image_url", "end_image_url", "reference_image_urls", "elements", "seed", "duration_seconds",
-                       "force_instrumental", "loop", "lyrics_prompt", "lyrics_optimizer", "voice"}
-            bad = sorted(set(b) - allowed)
-            if bad:
-                return self._err(400, "invalid_request", f"Unknown field {bad[0]}", param=bad[0])
-            if kind == "audio":
-                STATE["audio_bodies"].append(dict(b))
             unfinished = [j for j in STATE["jobs"].values() if not j["gone"]]
             if len(unfinished) >= 8:
                 return self._err(429, "rate_limited", "Too many unfinished jobs", headers={"Retry-After": "2"})
+            if key:
+                STATE["idem"].add(key)  # only now: a request refused above leaves its key free
+            if kind == "audio":
+                STATE["audio_bodies"].append(dict(b))
             qid = uuid.uuid4().hex[:10]
             STATE["jobs"][qid] = {"n": 0, "kind": kind, "gone": False, "model": b["model"]}
+            if fault:  # accepted, so it runs and is charged, but this client never learns its id
+                STATE["jobs"][qid]["gone"] = True
+                STATE["spent"] += self._charge(list_price(b, kind))[0]
+                if fault == "hold":
+                    STATE["release"].wait(60)
+                return self._hang_up()
             return self._send(200, {"model": b["model"], "queue_id": qid} if kind == "video" else
                               {"model": b["model"], "queue_id": qid, "status": "QUEUED"},
                               charge=self._charge(list_price(b, kind)))
         if p in ("/video/retrieve", "/audio/retrieve"):
+            if STATE["retrieve_down"]:
+                return self._hang_up()
             job = STATE["jobs"].get(b.get("queue_id"))
             if not job or job["gone"]:
                 return self._err(404, "not_found", "Unknown queue_id")
@@ -743,6 +777,182 @@ SPEC = {
 }
 
 
+def check_paid_jobs(run, check, env, work, root):
+    """A paid job is never paid twice nor dropped: the command is killed, the network fails, the key is revoked, an
+    older version left the jobs file, or the same single job is asked for again."""
+    import audio
+    import video as V
+
+    proj = work / "projects" / "selftest-jobs"
+    shutil.copytree(root, proj, ignore=shutil.ignore_patterns("logs", "clips", "renders", "remotion", "studio"))
+    spec, jobs = proj / "briefs/v01.json", proj / "logs/v01_video_jobs.json"
+    data = common.load_json(spec)
+    for shot in data["shots"]:
+        shot["video"] = {k: v for k, v in shot["video"].items() if k not in ("selected", "candidates")}
+    common.save_json(spec, data)
+
+    def states(path=jobs):
+        return [j["status"] for j in common.load_json(path, default={"jobs": []})["jobs"]]
+
+    def last(path=jobs):
+        return (common.load_json(path, default={"jobs": []})["jobs"] or [{}])[-1]
+
+    def call(module, *args, waits=(0,)):
+        """Run a script in this process, without its waits. Returns (exit code, output, jobs Tokentide accepted)."""
+        out, before, sleep = io.StringIO(), len(STATE["jobs"]), time.sleep
+        with patch.dict(os.environ, env, clear=True), patch.object(sys, "argv", [module.__file__, *map(str, args)]), \
+                patch.object(time, "sleep", lambda s: sleep(min(s, 0.02))), \
+                patch.object(V, "DUPLICATE_WAITS", waits, create=True), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            try:
+                module.main()
+                code = 0
+            except SystemExit as e:
+                code = e.code or 0
+            except module.api.APIError as e:
+                code = 1
+                print(e)
+        return code, out.getvalue(), len(STATE["jobs"]) - before
+
+    def new_takes(*extra, n=1):
+        """`run --force` with n more takes of s2, whose earlier takes are left alone."""
+        return call(V, "run", "--spec", spec, "--shots", "s2", "--takes", n, "--force", "--poll-seconds", "2", *extra)
+
+    # 1. The command is killed while it queues (an agent's command timeout): two takes answered, two on their way.
+    before = len(STATE["jobs"])
+    STATE["release"].clear()
+    STATE["queue_faults"] = [None, None, "hold", "hold"]
+    p = subprocess.Popen([sys.executable, str(HERE / "video.py"), "run", "--spec", str(spec), "--shots", "s1", "--takes",
+                          "4"], env=env, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline and (len(STATE["jobs"]) < before + 4 or states().count("queued") < 2):
+        if len(STATE["jobs"]) >= before + 4 and not jobs.exists():
+            time.sleep(1)
+            break
+        time.sleep(0.1)
+    p.kill()
+    p.wait()
+    STATE["release"].set()
+    check("a killed run leaves every take in the jobs file",
+          sorted(states()) == ["queued", "queued", "submitting", "submitting"], str(states()))
+    if jobs.exists():
+        code, out, new = call(V, "poll", "--jobs", jobs)
+        check("poll after a kill collects the answered takes and pays for none again",
+              new == 0 and sorted(states()) == ["done", "done", "lost", "lost"] and "can't be collected" in out,
+              f"new={new} {states()} {out[-600:]}")
+    code, out, new = call(V, "run", "--spec", spec, "--shots", "s1", "--takes", "4", "--poll-seconds", "2")
+    check("run after a kill pays for no take again without --force", new == 0 and "2 lost" in out, f"new={new} {out[-400:]}")
+    check("a lost take counts in the project's spend",
+          sum(bool(e.get("lost")) and e["usd"] > 0 for e in common.ledger_entries(proj)) == 2)
+
+    # 2. The network fails while queueing.
+    STATE["queue_faults"] = ["drop"] * 7
+    code, out, new = new_takes()
+    check("a take whose request never arrived is sent again with its key and paid once",
+          code == 0 and new == 1 and last().get("status") == "done" and "not confirmed" in out
+          and len(set(STATE["keys_sent"][-8:])) == 1, f"code={code} new={new} {last()} {out[-500:]}")
+    STATE["queue_faults"] = ["cut"]
+    code, out, new = new_takes()
+    check("a take whose answer is lost is kept as lost, not bought again", new == 1 and last().get("status") == "lost",
+          f"new={new} {last()}")
+    STATE["refused_field"], data["shots"][1]["video"]["negative_prompt"] = "negative_prompt", "blur"
+    common.save_json(spec, data)
+    code, out, new = new_takes()
+    STATE["refused_field"] = None
+    check("a take keeps its saved key when a refused optional field is dropped",
+          new == 1 and last().get("status") == "done" and STATE["keys_sent"][-2:] == [last().get("idempotency_key")] * 2,
+          f"new={new} {STATE['keys_sent'][-2:]} {last()}")
+
+    # 3. An outage or a revoked key while jobs run says nothing about the jobs.
+    def running(**fields):
+        """A jobs file with one running, paid take."""
+        qid = uuid.uuid4().hex[:10]
+        STATE["jobs"][qid] = {"n": 0, "kind": "video", "gone": False, "model": "m"}
+        rec = {"key": "s1_t1", "kind": "video", "shot": "s1", "take": 1, "model": "m", "spec": "briefs/v01.json",
+               "out": "clips/v01_s1_t1.mp4", "quote_usd": 0.2, "queue_id": qid, "charge_usd": 0.2, "status": "queued",
+               "idempotency_key": uuid.uuid4().hex, **fields}
+        common.save_json(jobs, {"spec": "briefs/v01.json", "root": str(proj),
+                                "jobs": [{k: v for k, v in rec.items() if v is not None}]})
+
+    running()
+    STATE["retrieve_down"] = True
+    code, out, new = call(V, "poll", "--jobs", jobs, "--max-seconds", "2")
+    check("an outage while polling keeps a running job", code == 2 and states() == ["queued"] and last()["errors"] > 6
+          and "last answer" in out, f"code={code} {last()} {out[-400:]}")
+    STATE["retrieve_down"] = False
+    code, out, new = call(V, "poll", "--jobs", jobs, "--max-seconds", "5")
+    check("the job is collected once the network is back", code == 0 and states() == ["done"] and new == 0, str(last()))
+    running()
+    keys, STATE["keys"] = STATE["keys"], {}
+    code, out, new = call(V, "poll", "--jobs", jobs, "--max-seconds", "5")
+    STATE["keys"] = keys
+    check("a revoked key stops the poll with how to link again, and keeps the job",
+          code == 1 and states() == ["queued"] and "link_local_scripts" in out, f"code={code} {last()} {out[-300:]}")
+    code, out, new = call(V, "poll", "--jobs", jobs, "--max-seconds", "5")
+    check("after linking again the job is collected", code == 0 and states() == ["done"] and new == 0, str(last()))
+
+    # 4. Jobs files of plugin 1.8.0.
+    running(status="failed", errors=6, last_error="HTTP 0 : Network error: timed out. Is … reachable")
+    code, out, new = call(V, "run", "--spec", spec, "--shots", "s1", "--takes", "1", "--poll-seconds", "2")
+    check("run doesn't pay again for a job an older version gave up on", new == 0 and "poll --jobs" in out, f"new={new} {out}")
+    code, out, new = call(V, "poll", "--jobs", jobs, "--max-seconds", "5")
+    check("poll collects a job an older version gave up on", code == 0 and states() == ["done"], str(last()))
+    running(status="failed", last_error="job not found — Tokentide refunds failed jobs automatically (then 404)")
+    call(V, "poll", "--jobs", jobs, "--max-seconds", "5")
+    check("a job that really failed stays failed", states() == ["failed"])
+    running(status="planned", queue_id=None, charge_usd=None, idempotency_key=None)
+    code, out, new = call(V, "poll", "--jobs", jobs, "--max-seconds", "5")
+    check("poll queues an older version's planned take", code == 0 and new == 1 and states() == ["done"], f"{last()} {out[-300:]}")
+    running(status="submitting", queue_id=None, charge_usd=None, sent_at="2026-01-01T00:00:00+00:00")
+    code, out, new = call(V, "poll", "--jobs", jobs, "--max-seconds", "5")
+    check("a request older than its key's 24 hours is never sent again", new == 0 and states() == ["lost"], f"{new} {last()}")
+
+    # 5. `poll` asks again for a take that a `run` still going has just queued: it takes the id that run saved.
+    running()
+    saved = last()
+    STATE["idem"].add(saved["idempotency_key"])
+    with patch.dict(os.environ, env, clear=True), patch.object(V, "DUPLICATE_WAITS", ()):
+        rec = {**saved, "status": "submitting", "queue_id": None, "sent_at": common.now_iso()}
+        try:
+            V.submit(rec, {"model": "m", "prompt": "x", "duration": "5s"}, V.JobLog(jobs, {"jobs": [saved]}))
+        except (AttributeError, TypeError, V.api.APIError) as e:
+            rec["error"] = repr(e)
+    check("a take another command queued keeps the id it saved", rec["queue_id"] == saved["queue_id"], str(rec))
+
+    # 6. Single jobs (submit, upscale, audio.py).
+    clip = proj / "clips/single.mp4"
+    adhoc = proj / "logs/adhoc_video_jobs.json"
+    single = ("submit", "--model", "seedance-2-5-image-to-video-basic", "--prompt", "rain", "--out", clip, "--poll-seconds", "0")
+    STATE["quote"] = (400, {"error": {"code": "invalid_request", "message": "No price for these parameters"}})
+    code, out, new = call(V, *single)
+    check("a single job isn't queued when its quote fails", code == 1 and new == 0 and not adhoc.exists(), f"{code} {new} {out}")
+    STATE["quote"] = (200, {"quote": None})
+    code, out, new = call(V, *single)
+    STATE["quote"] = None
+    check("a single job isn't queued without a price to cap it", code == 1 and new == 0 and "gave no price" in out, out)
+    meta = common.load_json(proj / "project.json")
+    common.save_json(proj / "project.json", {**meta, "budget_usd": 0.01})
+    code, out, new = call(V, *single)
+    music = ("music", "--model", "elevenlabs-music-v2-5", "--prompt", "soft piano", "--duration", "10", "--out",
+             proj / "assets/music/single.mp3", "--poll-seconds", "0")
+    code2, out2, new2 = call(audio, *music)
+    common.save_json(proj / "project.json", meta)
+    check("single jobs stop at the project's budget", code == code2 == 3 and new == new2 == 0 and "project budget" in out,
+          f"{code} {code2} {new} {new2} {out2[-300:]}")
+    STATE["queue_faults"] = ["drop"] * 5
+    code, out, new = call(V, *single)
+    code2, out2, new2 = call(V, *single)
+    check("an unanswered single job is sent again with its key by the same command",
+          code == 1 and "Run this command again" in out and new == 0 and code2 == 2 and new2 == 1
+          and len(set(STATE["keys_sent"][-6:])) == 1, f"{code} {new} {code2} {new2} {out[-300:]} {out2[-300:]}")
+    code, out, new = call(V, *single)
+    check("asking for a running single job again collects it", new == 0 and "not paying again" in out, f"{new} {out}")
+    code, out, new = call(V, *("wind" if a == "rain" else a for a in single))
+    check("another request for the same file is a new job", new == 1, f"{new} {out}")
+    results = [call(audio, *music) for _ in range(2)]
+    check("running audio.py music again while it runs pays once", [n for _, _, n in results] == [1, 0], str(results))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--keep", action="store_true", help="keep the temp project for inspection")
@@ -803,6 +1013,14 @@ def main():
         expect=("already used or has expired", "link_local_scripts"))
     run("auth status (masked key, accepted)", "auth.py", "status", expect=(f"key …{linked[-4:]}", "accepted"),
         absent=(linked,))
+    # Cloud sandboxes share a hostname: linking another one keeps this one's key, linking this one again replaces it.
+    run("another machine with the same hostname links", "auth.py", "exchange", "--code", mint_link_code(),
+        expect=("linked: key …",), extra_env={"TOKENTIDE_CONFIG_DIR": str(work / "_config2")})
+    check("the first machine's key still works", linked in STATE["keys"])
+    run("linking the first machine again", "auth.py", "exchange", "--code", mint_link_code(), expect=("linked: key …",))
+    check("it replaces that machine's key only", linked not in STATE["keys"] and file_key() in STATE["keys"]
+          and len(STATE["keys"]) == 2, str(STATE["keys"]))
+    linked = file_key()
     # A host that answers the sign-in routes with a 308 to another origin of the same site (as api.tokentide.app
     # once did): auth.py re-sends the POST there, over TLS or loopback only, and never to another site.
     redir = ThreadingHTTPServer(("127.0.0.1", 0), SiteRedirect)
@@ -1050,6 +1268,7 @@ def main():
         "--out", root / "audio/custom_voice.mp3", "--interval", "0.3", absent=("is not offered",))
     check("the spec records the voice-over", common.load_json(spec)["voiceover"].get("file", "").endswith("v01_vo.mp3")
           and common.load_json(spec)["voiceover"].get("voice") == "Aria")
+    check_paid_jobs(run, check, env, work, root)
     run("transcribe+align (defaults to elevenlabs/scribe-v2)", "audio.py", "transcribe", "--spec", spec,
         expect=("tokentide:elevenlabs/scribe-v2+script",), absent=("WARNING:",))
 

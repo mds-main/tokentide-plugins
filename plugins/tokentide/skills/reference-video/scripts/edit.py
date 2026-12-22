@@ -145,7 +145,7 @@ def render(plan, selected, reviews):
             assemble.mux(pic, mix, out, {"lufs": -14, "true_peak": -1.5, "lra": 11})
         # A longer audio track can conceal missing picture frames in the container's duration.
         progress = common.ffmpeg(
-            ["-i", out, "-map", "0:v:0", "-c:v", "copy", "-progress", "pipe:1", "-f", "null", "-"]
+            ["-i", out, "-map", "0:v:0", "-progress", "pipe:1", "-f", "null", "-"]  # FFmpeg 6 counts no copied frames
         ).stdout
         counts = re.findall(r"^frame=(\d+)", progress, re.MULTILINE)
         require(counts and int(counts[-1]) == round(plan.duration * fps), "Frame count differs from the edit plan")

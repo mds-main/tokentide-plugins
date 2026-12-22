@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import sys
 import tempfile
-import uuid
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from pathlib import Path
 
@@ -41,7 +40,8 @@ def usd(value):
 
 
 def cost(state):
-    return sum((usd(job["charge"]) for job in state["jobs"] if "charge" in job), Decimal(0))
+    charges = (job.get("charge") or job.get("charge_usd") for job in state["jobs"])
+    return sum((usd(charge) for charge in charges if charge is not None), Decimal(0))
 
 
 def price(body):
@@ -71,7 +71,8 @@ def preflight(plan, state, models, quote):
             rate = price(body)
             rates[sid] = str(rate)
             remaining = shot.get("takes", 1) - sum(
-                j["shot"] == sid and j["take"] <= shot.get("takes", 1) for j in state["jobs"]
+                j["shot"] == sid and j["take"] <= shot.get("takes", 1) and j["status"] != "submitting"
+                for j in state["jobs"]
             )
             total += remaining * rate
             print(f"  {remaining} new take(s) × ${rate} = ${remaining * rate}")
@@ -124,12 +125,12 @@ def run(plan, state, jobs, quote, i, take, cap):
     sid = plan.ids[i]
     require(1 <= take <= plan.shots[i].get("takes", 1), "Take outside quoted plan")
     existing = job_for(state, sid, take)
-    if existing:
+    if existing and existing["status"] != "submitting":
         print(f"{existing['key']} already {existing['status']}. Nothing submitted. Poll or review the saved job.")
         return
     require(
-        all(j["status"] in ("done", "failed") for j in state["jobs"]),
-        "A job is in progress. Poll it first. If submission is uncertain, reconcile usage before continuing.",
+        all(j["status"] in ("done", "failed", "lost") or j is existing for j in state["jobs"]),
+        "A job is in progress. Poll it first. Settle one marked submitting by running its shot and take again.",
     )
     if plan.shots[i].get("carry"):
         first = i - 1
@@ -145,41 +146,31 @@ def run(plan, state, jobs, quote, i, take, cap):
         usd(quote["rates"][s["id"]])
         for s in plan.shots
         for t in range(1, s.get("takes", 1) + 1)
-        if not job_for(state, s["id"], t)
+        if job_for(state, s["id"], t) in (None, existing)
     )
     require(outstanding <= limit, "The remaining plan exceeds the approved total. Requote or reduce takes.")
     key = f"{sid}_t{take}"
-    job = {
-        "key": key,
-        "shot": sid,
-        "take": take,
-        "kind": "video",
-        "model": body["model"],
-        "out": f"clips/{key}.mp4",
-        "request_sha": digest(body),
-        "status": "submitting",
-        "idempotency_key": uuid.uuid4().hex,
-    }
-    state["jobs"].append(job)
-    common.save_json(jobs, state)
-    ceiling = min(limit, rate * limit / outstanding).quantize(Decimal("0.000001"), rounding=ROUND_DOWN)
-    headers = {"Idempotency-Key": job["idempotency_key"], "X-Tokentide-Max-Cost-USD": str(ceiling)}
+    # A take marked submitting got no answer. Its saved key is sent again, so it can never be paid twice.
+    job = existing or {"key": key, "shot": sid, "take": take, "kind": "video", "out": f"clips/{key}.mp4"}
+    job.update(model=body["model"], request_sha=digest(body))
+    if not existing:
+        state["jobs"].append(job)
+    ceiling = str(min(limit, rate * limit / outstanding).quantize(Decimal("0.000001"), rounding=ROUND_DOWN))
+    log = video.JobLog(jobs, state)
     try:
         # Never silently drop audio, references or the canvas on a parameter error.
-        resp = api.post_json("/video/queue", body, headers=headers, retries=0)
+        video.submit(job, body, log, droppable=(), cap=ceiling)
     except api.APIError as exc:
-        if exc.status in (400, 401, 402, 403, 413, 422, 429) or (exc.status == 409 and exc.code != "duplicate_request"):
-            state["jobs"].pop()
-            common.save_json(jobs, state)
+        if job["status"] == "lost":
+            log.note(job, charge=ceiling)
+            sys.exit(f"{key}: {job['last_error']} It counts as spent. Increase takes for an approved replacement.")
+        if job["status"] == "submitting":
+            sys.exit(f"{key} not confirmed: {exc.message} Run this command again. Its saved key is never paid twice.")
+        state["jobs"].remove(job)
+        common.save_json(jobs, state)
         raise
-    job.update(
-        queue_id=text(resp.json()["queue_id"]),
-        status="queued",
-        submitted_at=common.now_iso(),
-        charge=resp.headers.get("x-tokentide-charge-usd") or headers["X-Tokentide-Max-Cost-USD"],
-        charge_usd=resp.charge_usd,
-    )
-    common.save_json(jobs, state)
+    job.pop("request")  # the plan holds it
+    log.note(job, charge=ceiling if job["charge_usd"] is None else str(job["charge_usd"]))
     print(f"Queued {key}. Charged so far ${cost(state)}. Run poll to collect.")
 
 
@@ -247,7 +238,7 @@ def main():
     except FileExistsError:
         sys.exit(f"Project busy. If interrupted, verify no other process is active before removing {lock}.")
     try:
-        state = common.load_json(jobs, default={"jobs": [], "selected": {}})
+        state = video.load_jobs(jobs, default={"jobs": [], "selected": {}})
         if cmd == "poll":
             require(any(j["status"] in video.PENDING for j in state["jobs"]), "No queued jobs to collect")
             sys.exit(video.poll(jobs, max_seconds=args.seconds))
@@ -269,6 +260,8 @@ if __name__ == "__main__":
     try:
         main()
     except api.APIError as e:
+        if e.status == 401:
+            sys.exit(str(e))
         sys.exit(
             f"Tokentide HTTP {e.status}, code {e.code}, parameter {e.param}, request {e.request_id}. "
             "Check the job state before retrying. No reference was dropped."

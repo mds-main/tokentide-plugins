@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True
 import edit
 import reference_video as cli
 from references import Plan, compile_shot
-from shared import api, common
+from shared import api, common, video
 
 MUSE = "muse-video-2-reference-to-video"
 SEED = "seedance-2-5-reference-to-video-basic"
@@ -94,6 +94,8 @@ class TestReferenceVideo(unittest.TestCase):
         self.data["id"] = self._testMethodName
         self.save()
         self.sent = []
+        self.keys = set()
+        self.faults = []
         self.transport = patch.object(api, "request", side_effect=self.mock)
         self.transport.start()
         self.addCleanup(self.transport.stop)
@@ -118,7 +120,16 @@ class TestReferenceVideo(unittest.TestCase):
             self.assertGreaterEqual(float(headers["X-Tokentide-Max-Cost-USD"]), 0.50)
             self.assertNotIn("audio", json_body)
             self.assertLessEqual(len(json.dumps(json_body).encode()), api.MAX_BODY)
+            # Like the API, only an accepted request takes its key, and its result is never replayed.
+            fault = self.faults.pop(0) if self.faults else None
+            if isinstance(fault, api.APIError):
+                raise fault
+            if headers["Idempotency-Key"] in self.keys:
+                raise api.APIError(409, "Results are never replayed.", code="duplicate_request")
+            self.keys.add(headers["Idempotency-Key"])
             self.sent.append(json_body)
+            if fault == "cut":
+                raise api.APIError(0, "Network error: connection reset.", uncertain=True)
             return answer({"model": MUSE, "queue_id": str(len(self.sent))}, "0.500000")
         if path == "/video/retrieve":
             self.assertIs(json_body["delete_media_on_completion"], False)
@@ -188,6 +199,52 @@ class TestReferenceVideo(unittest.TestCase):
         self.save()
         with self.assertRaisesRegex(ValueError, "quote again"):
             self.invoke("render")
+
+    def test_unanswered_submission_is_never_paid_twice(self):
+        run = ("run", "--shot", "wide", "--take", "1", "--approved-usd", "1.5")
+        jobs = Plan(self.path).log / "jobs.json"
+        self.invoke("quote")
+        # Refused before acceptance. Nothing is recorded and the same take can run again.
+        self.faults = [api.APIError(503, "Sold out.", code="capacity_unavailable")]
+        with self.assertRaises(api.APIError):
+            self.invoke(*run)
+        self.assertEqual(common.load_json(jobs)["jobs"], [])
+        # The request never arrived. Running the take again sends its saved key and it is accepted once.
+        self.faults = [api.APIError(0, "Network error: no route.", uncertain=True)]
+        with self.assertRaisesRegex(SystemExit, "not confirmed"):
+            self.invoke(*run)
+        saved = common.load_json(jobs)["jobs"][0]
+        self.assertEqual(saved["status"], "submitting")
+        with self.assertRaisesRegex(ValueError, "shot and take again"):
+            self.data["shots"][1]["carry"] = False
+            self.invoke("run", "--shot", "close", "--approved-usd", "1.5")
+        self.invoke(*run)
+        self.assertEqual(self.keys, {saved["idempotency_key"]})
+        self.invoke("poll")
+        self.assertEqual(common.load_json(jobs)["jobs"][0]["status"], "done")
+
+        # Accepted, but the answer was lost. It counts as spent and is never sent under another key.
+        self.data["id"] += "_lost"
+        self.save()
+        jobs = Plan(self.path).log / "jobs.json"
+        self.invoke("quote")
+        self.faults = ["cut"]
+        with self.assertRaisesRegex(SystemExit, "not confirmed"):
+            self.invoke(*run)
+        with patch.object(video, "DUPLICATE_WAITS", ()), self.assertRaisesRegex(SystemExit, "counts as spent"):
+            self.invoke(*run)
+        lost = common.load_json(jobs)["jobs"][0]
+        self.assertEqual((lost["status"], len(self.sent)), ("lost", 2))
+        self.assertGreaterEqual(cli.cost({"jobs": [lost]}), 0.5)
+        self.invoke(*run)
+        self.assertEqual(len(self.sent), 2)
+
+        # A job an older version left without a time may be too old for its key, so it is not sent again.
+        old = {k: v for k, v in lost.items() if k not in ("sent_at", "charge", "last_error")}
+        common.save_json(jobs, {"jobs": [dict(old, status="submitting")], "selected": {}})
+        with self.assertRaisesRegex(SystemExit, "could pay twice"):
+            self.invoke(*run)
+        self.assertEqual(len(self.sent), 2)
 
     def test_model_bindings(self):
         def build(mid, caps, **changes):

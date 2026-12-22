@@ -170,7 +170,7 @@ raw = client.chat.completions.with_raw_response.create(
     extra_headers={
         "X-Tokentide-Lane": "lowtide",
         "X-Tokentide-Lowtide-Fallback": "standard",  # closed, capped or excluded: run on Standard instead
-        "X-Tokentide-Max-Multiplier": "0.70",  # optional ceiling on either lane (409 price_above_limit above it)
+        "X-Tokentide-Max-Multiplier": "0.80",  # optional ceiling on either lane (409 price_above_limit above it)
     },
 )
 completion = raw.parse()
@@ -223,20 +223,21 @@ hour, at the last same-day moment, at tomorrow's opening and at an optional `at`
 | `units`                         | For per-unit models: a decimal (up to 6 places) in the model's `tokentide.standard.unit`: images, edits, upscales, seconds of audio, or millions of characters (3,500 characters = `0.0035`) |
 | `at`                            | Optional ISO 8601 time, priced from the published table: today, or tomorrow once its table is out (12:00 UTC)                                                                             |
 
-It returns `list_cost_usd`, then `multiplier` and `charge_usd` for `now` (live, surges included; `now.lowtide`
-adds `eligible`, `open`, `reason`, `opens_at`), `schedule` (per remaining hour: `standard_multiplier`,
-`standard_charge_usd` and the `lowtide_` pair, valid only if Low Tide opens), `last_same_day`, `tomorrow_open`
-and `at_time` (`null` without `at`). Table values are lower bounds. Errors: `400 invalid_request` (`param`
-names the bad field) and `403 model_not_allowed` (a model Tokentide does not offer).
+It returns `list_cost_usd`, then `multiplier` and `charge_usd` for `now` (live, surges included; `now.lowtide` adds
+`eligible`, `open`, `reason`, `opens_at`), `schedule` (per remaining hour: `standard_multiplier`, `standard_charge_usd`
+and the `lowtide_` pair, valid only if Low Tide opens), `last_same_day` (the last moment a request this long is sure to
+finish before the reset; without `output_tokens` it counts as 800 s), `tomorrow_open` and `at_time` (`null` without
+`at`). Table values are lower bounds. Errors: `400 invalid_request` (`param` names the bad field) and
+`403 model_not_allowed` (a model Tokentide does not offer).
 
 Worked example (the docs' sample, taken at 20:07 UTC; values illustrative):
 
 ```bash
-curl "https://api.tokentide.app/v1/market/estimate?model=zai-org-glm-5-2&input_tokens=1200&output_tokens=800&at=2026-11-02T22:00:00Z"
+curl "https://api.tokentide.app/v1/market/estimate?model=zai-org-glm-5-2&input_tokens=1200&output_tokens=800&at=$(date -u +%F)T22:00:00Z"
 ```
 
 `list_cost_usd` is `0.0052`; multiplier → charge: `now.standard` 0.6175 → $0.003211, `now.lowtide` 0.43225 →
-$0.002248, `at_time` (22:00) 0.576693 → $0.002999, `last_same_day` (23:59:45) 0.525117 → $0.002731,
+$0.002248, `at_time` (22:00) 0.576693 → $0.002999, `last_same_day` (23:57:05) 0.526364 → $0.002738,
 `tomorrow_open` 0.75 → $0.0039. Waiting until 22:00 saves $0.000212 per request; Low Tide now beats every
 Standard moment left today. Costs are linear: price a batch by its token totals.
 
@@ -277,7 +278,7 @@ else:
 
 **Quotes.** `POST /v1/market/quote` with your key and an optional `{"lane": "lowtide"}` (default `standard`)
 returns `multiplier`, `multiplier_ppm`, `epoch`, `locked_at` and `expires_at` (60 s later, never across the
-reset). It is free and changes nothing: for a firm price, quote, then send the request with
+reset). It is free and reserves nothing: to hold a price, quote, then send the request with
 `X-Tokentide-Max-Multiplier` set to the quoted `multiplier` (it runs at that price or lower, or is refused
 free). During the reset: `503 epoch_rollover` (retry in about 30 s); Low Tide closed: `409 lowtide_closed`.
 Media jobs: `POST /v1/video/quote`, `POST /v1/audio/quote` (media.md).
@@ -307,7 +308,7 @@ client = OpenAI(base_url="https://api.tokentide.app/v1", api_key=os.environ["TOK
 WAIT = {"lowtide_closed", "lowtide_cap_reached", "price_above_limit", "rate_limited", "capacity_unavailable"}
 
 
-def run_by_deadline(body, deadline, cap="0.45", standard_cap="0.70", lead=600.0):
+def run_by_deadline(body, deadline, cap="0.45", standard_cap="0.80", lead=600.0):
     """Low Tide (<= cap) until `lead` s before the deadline, then Standard (<= standard_cap); lead=0: Low Tide only."""
     key = str(uuid.uuid4())
     while time.time() < deadline:

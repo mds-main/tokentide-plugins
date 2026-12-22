@@ -64,9 +64,10 @@ For a single take the minimal form is:
 ## Revisions and recovery
 
 All outputs live under `P/output/ID/`. `logs/jobs.json` records queue IDs, charges, take numbers and selections.
-Keep it. Use a single running process per project. Polling is free. A job marked `submitting` without a queue ID
-has an uncertain outcome. Stop paid work and reconcile with account usage. Do not retry under a fresh ID.
-A `failed` take consumes its slot. Check refunds separately, as the local total conservatively counts charges.
+Keep it. Use a single running process per project. Polling is free. A job marked `submitting` got no answer. Run
+the same shot and take again before any other paid work. Its saved key is sent again, so it is never paid twice.
+A `lost` take was charged but its ID never arrived, or is too old to ask again. It can't be collected. Check
+account usage. A `failed` or `lost` take consumes its slot, as the local total conservatively counts charges.
 For an approved replacement, increase `takes`, recheck and requote, then use the next unused take number.
 After any plan change recheck the prompt map and totals. A changed request or handoff makes older takes ineligible.
 Changes to the cut alone can reuse matching takes after checking the new boundaries and running `select` again. Local check accepts

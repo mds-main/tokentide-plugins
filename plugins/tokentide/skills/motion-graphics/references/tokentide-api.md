@@ -30,12 +30,14 @@ and the scripts must never read. Instead:
 1. The agent calls the connector tool `link_local_scripts`. It returns a one-time link code
    (`ttlink_…`: one use, 5 minutes, bound to the account and the connection; at most 20 per account per
    hour) and the command to run. A code is not a key, so it may appear in the conversation.
-2. `auth.py exchange --code <code>` sends `POST /api/plugin/exchange` `{"code", "hostname"}` (JSON only,
+2. `auth.py exchange --code <code>` sends `POST /api/plugin/exchange` `{"code", "hostname", "install_id"}` (JSON only,
    TLS only, rate-limited per address) to the API host. The answer carries a new key **once**:
    `{object: "plugin_key", key, key_id, masked, name, privacy_mode, daily_cap_usd, origin}`. The script
    writes the key to the key file and prints only `…last4`, the privacy mode and the daily cap.
-3. The key is named "Local scripts (plugin) · <app> · <machine>", copies the connection's privacy mode,
-   caps, lane and limits, and is listed under the connection in the dashboard. **Revoking the connection
+3. The key is named "Local scripts (plugin) · <app> · <machine> · <start of install_id>", copies the connection's
+   privacy mode, caps, lane and limits, and is listed under the connection in the dashboard. `install_id` is a random
+   id kept next to the key: a new link replaces the key of the same installation, not that of another machine with
+   the same hostname (those unused for 24 hours end too). **Revoking the connection
    revokes it**; the next script call then answers 401 and prints the re-link steps.
 Without the connector, `auth.py login` runs an OAuth device flow (RFC 8628): `POST /api/plugin/device`
 → `device_code`, `user_code` (XXXX-XXXX), `verification_uri_complete` (tokentide.app/link, where the user
@@ -85,7 +87,7 @@ the ledger in AWS US East. Anonymized models' providers may retain content under
 | `POST /chat/completions` | vision QA; `venice_parameters` pass through unchanged |
 | `GET /account` | balance (`available_usd`, `promo_usd`, `spendable_usd`), `spend_today`, `tier`, `limits`, `free_use` (true: every request and quote is charged $0, no balance needed) |
 | `GET /account/usage` | per-request metadata (never content), CSV export |
-| `GET /market` (no auth), `POST /market/quote` | live multipliers, Low Tide status, tide table; lock a multiplier for 60 s |
+| `GET /market` (no auth), `POST /market/quote` | live multipliers, Low Tide status, tide table; the current multiplier, valid 60 s (reserves nothing: send it as `X-Tokentide-Max-Multiplier`) |
 | `POST /uploads` | Large Payload Lane slot (§7) |
 | `POST /api/plugin/{exchange,device,device/token,keys/rotate,keys/revoke}` | the scripts' sign-in (§1); not under `/v1`, no `Venice` equivalent |
 Not offered: voice cloning (`/audio/voices`) and voice changer. Not proxied: Venice account routes
@@ -135,6 +137,11 @@ override with `TOKENTIDE_IMAGE_RPM`), pace quotes to 50/min, and keep ≤ 6 vide
   There are **no balance headers** — use `GET /account` (`budget.py --live`).
 - Billing: prepaid card credit, $10 minimum top-up, optional auto top-up, daily/weekly/monthly caps
   (`402 spend_limit_reached`). Requests Venice doesn't bill are never charged.
+- A request that isn't streamed keeps running, and is charged, after the client disconnects (a timeout, a lost
+  network, a stopped command). Only a streamed one stops: chat and responses with `stream`, speech with `streaming`.
+  If the answer to a queue call is lost, the job's `video_queue` or `audio_queue` row in `GET /v1/account/usage` has
+  its `queue_id`, as `upstream_request_id`. A key sees only its own requests: the connector's `get_usage` (field
+  `queue_id`) lists the connector's jobs, not the scripts'.
 
 ## 5. Errors and retries
 Tokentide errors use `{"error": {"message", "type": "tokentide_error", "code", "param", "request_id"}}`;
@@ -147,7 +154,7 @@ Venice's 400/404/413/415/422 bodies pass through unchanged.
 | `model_not_allowed` | 403 | stop: key privacy mode too strict (use mode `all`) |
 | `payload_too_large` | 413 | checked locally before sending; images are shrunk |
 | `price_above_limit` / `cost_above_limit` | 409 | wait (price) or raise the cap |
-| `duplicate_request` | 409 | the first attempt went through; its response was lost (not replayed) |
+| `duplicate_request` | 409 | an earlier request with this key was accepted, and is charged; its result is never replayed. A refused or failed request leaves its key free |
 | `rate_limited` | 429 | wait `Retry-After` (+ jitter), retry; the message names the limit (spend velocity: about one large job per minute; running requests: a few seconds; see §3) |
 | `internal_error` / `upstream_unavailable` | 500 / 502 | exponential backoff 0.5→30 s |
 | `capacity_unavailable` / `epoch_rollover` | 503 | wait `Retry-After` if short (a minute when less is left than the request's worst case: the day is not sold out, smaller jobs fit); sold out: daily reset at 00:00 UTC |
@@ -188,6 +195,13 @@ Content violations on images return `200` with `x-venice-is-content-violation: t
 - Failures: rejected before start → not charged; failed while running → refunded automatically (the
   job then returns 404); never retrieved → stays charged and expires upstream.
 - Only the queuing account can retrieve/complete a job. Send `Idempotency-Key` on queue (the scripts do).
+- The scripts write each job with its key to its jobs file **before** the paid request leaves, so a stopped command or
+  a lost network never pays twice: run `video.py poll` (or the same `audio.py`, `submit` or `media_batch.py` command)
+  again. `submitting` = no answer yet; the same key is sent again. `lost` = accepted and charged, but the answer with
+  its id never arrived, or its key may be older than 24 h: the scripts don't collect it, and it is only bought again
+  on purpose.
+- An outage, a limit or a revoked key never fails a running job. It stays `queued`/`processing` until the API answers
+  about the job itself (404, 410, 400, 422).
 
 ## 7. Large payloads
 Direct bodies are capped at 4.5 MB (Venice accepts up to 25 MiB per file and 32 MiB total on
@@ -215,7 +229,7 @@ Direct bodies are capped at 4.5 MB (Venice accepts up to 25 MiB per file and 32 
 | ≤ 8 unfinished jobs, 16 concurrent requests (new tier) | big batches queue slowly | ≤ 6 in flight; the rest wait as "planned" and are queued by `poll` |
 | Daily cutoff ~23:14 UTC (video) / ~23:39 UTC (music) until ~00:00 UTC | late-night batches stall | checked before queueing; queue after midnight UTC |
 | No download URLs; media deleted after delivery by default | a failed transfer could lose a paid clip | `delete_media_on_completion: false` → verify → complete |
-| Idempotency results not replayed; no job listing | a lost queue response = paid job without a queue_id | idempotency key prevents double charges; long timeouts; the gap remains |
+| Idempotency results not replayed; no job listing | a lost queue response = paid job without a queue_id | the saved key prevents a second charge; the job is marked `lost` and counts in the budget |
 | Voice cloning / voice changer not offered | no custom brand voice | stock voices, or a real recorded voice-over |
 | Venice account routes not proxied, no balance headers | no `/api_keys/rate_limits` | `GET /account` (doctor, budget --live) |
 | `safe_mode` always on for images; adult-purpose models not offered | occasional blurring on skin-heavy shots | regenerate/reframe; check `x-venice-is-blurred` in sidecars |

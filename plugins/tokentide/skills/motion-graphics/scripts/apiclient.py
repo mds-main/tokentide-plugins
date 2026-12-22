@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import collections
 import hashlib
+import http.client
 import json
 import mimetypes
 import os
@@ -89,9 +90,12 @@ STATUS_HINTS = {400: "Invalid parameter for this model (models.py show <id>).", 
 
 
 class APIError(Exception):
-    def __init__(self, status, message, code=None, param=None, request_id=None, body=b"", headers=None, relink=False):
+    def __init__(self, status, message, code=None, param=None, request_id=None, body=b"", headers=None, relink=False,
+                 uncertain=False):
         self.status, self.message, self.code, self.param = status, message, code, param
         self.request_id, self.body, self.headers = request_id, body, headers or {}
+        self.uncertain = uncertain  # True: Tokentide may have accepted this request even though it ended here
+        self.sent = None            # post_adaptive: the body as last sent
         hint = HINTS.get(code or "") or STATUS_HINTS.get(status, "")
         rid = f" (request {request_id})" if request_id else ""
         text = f"HTTP {status} {code or ''}: {message}{rid}" + (f"\n  hint: {hint}" if hint else "")
@@ -372,6 +376,7 @@ def request(method, path, json_body=None, *, data=None, content_type=None, timeo
         raise APIError(413, f"request body is {len(payload) / 1e6:.2f} MB; Tokentide accepts at most 4.5 MB",
                        code="payload_too_large")
     idempotent = method in ("GET", "DELETE") or "Idempotency-Key" in hdrs or short.startswith(SAFE_POSTS)
+    unsure = False  # an attempt got no answer from Tokentide: it may have been accepted
     for attempt in range(retries + 1):
         req = urllib.request.Request(url, data=payload, method=method, headers=hdrs)
         try:
@@ -381,6 +386,8 @@ def request(method, path, json_body=None, *, data=None, content_type=None, timeo
             body = e.read() or b""
             h = {k.lower(): v for k, v in (e.headers.items() if e.headers else [])}
             msg, code, param, rid = _parse_error(body, h)
+            # A 5xx without Tokentide's error code comes from something in between; one code tells of an accepted job.
+            unsure = unsure or (e.code >= 500 and (not code or "job was accepted" in msg))
             if e.code in RETRY_STATUS and attempt < retries:
                 ra = _retry_after(h)
                 if e.code in (500, 502):
@@ -390,7 +397,7 @@ def request(method, path, json_body=None, *, data=None, content_type=None, timeo
                 elif ra is not None:
                     if ra > max_wait:
                         raise APIError(e.code, f"{msg} (Retry-After {ra:.0f}s is longer than this call waits)",
-                                       code, param, rid, body, h) from None
+                                       code, param, rid, body, h, uncertain=unsure) from None
                     w = ra + random.random() * 0.5
                 else:
                     w = min(60.0, 2 ** attempt + random.random())
@@ -399,9 +406,11 @@ def request(method, path, json_body=None, *, data=None, content_type=None, timeo
                 continue
             if e.code == 401 and auth:
                 raise APIError(401, msg, code or "invalid_api_key", param, rid, body, h,
-                               relink=key_source()[1] or True) from None
-            raise APIError(e.code, msg, code, param, rid, body, h) from None
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+                               relink=key_source()[1] or True, uncertain=unsure) from None
+            # A 400 refuses the body itself, so an earlier attempt with it was refused as well.
+            raise APIError(e.code, msg, code, param, rid, body, h, uncertain=unsure and e.code != 400) from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException) as e:
+            unsure = True
             if idempotent and attempt < retries:
                 w = min(30.0, 2 ** attempt + random.random())
                 common.log(f"[tokentide] network error on {short}: {e}; retry {attempt + 1}/{retries} in {w:.0f}s")
@@ -411,7 +420,8 @@ def request(method, path, json_body=None, *, data=None, content_type=None, timeo
             raise APIError(0, f"Network error: {e}. " + (
                 "This Python has no CA certificates: set SSL_CERT_FILE to a CA bundle (macOS python.org builds: run "
                 "'Install Certificates.command' in the Python folder)." if tls else
-                f"Is {base_url()} reachable from this sandbox (network allowlist)? Run scripts/doctor.py.")) from None
+                f"Is {base_url()} reachable from this sandbox (network allowlist)? Run scripts/doctor.py."),
+                uncertain=True) from None
     raise APIError(0, "unreachable")
 
 
@@ -425,7 +435,8 @@ def post_json(path, body, **kw) -> Response:
 
 def post_adaptive(path, body, droppable=(), renames=None, **kw):
     """POST JSON; on a 400 naming an optional field (error.param or message), drop/rename it and retry.
-    Returns (response, final_body). Every change is logged."""
+    Returns (response, final_body). Every change is logged. A caller's Idempotency-Key stays the same: Tokentide
+    leaves the key of a refused request free, and a saved key must stay the one that was sent."""
     body = dict(body)
     renames = renames or {}
     headers = dict(kw.pop("headers", None) or {})
@@ -433,6 +444,7 @@ def post_adaptive(path, body, droppable=(), renames=None, **kw):
         try:
             return post_json(path, body, headers=headers, **kw), body
         except APIError as e:
+            e.sent = body
             if e.status != 400:
                 raise
             msg = (e.message or "").lower()
@@ -452,8 +464,6 @@ def post_adaptive(path, body, droppable=(), renames=None, **kw):
                     changed = True
             if not changed:
                 raise
-            if "Idempotency-Key" in headers:  # the rejected attempt wasn't processed; the retry gets a new key
-                headers["Idempotency-Key"] = uuid.uuid4().hex
     return post_json(path, body, headers=headers, **kw), body
 
 

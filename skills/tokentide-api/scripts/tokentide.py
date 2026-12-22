@@ -26,7 +26,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
-VERSION = "1.0.18"
+VERSION = "1.0.19"
 DEFAULT_BASE = "https://api.tokentide.app/v1"
 USER_AGENT = "tokentide-skill/" + VERSION + " (+https://tokentide.app)"
 KEY_PREFIXES = ("tt_live_", "tt_test_")
@@ -350,7 +350,7 @@ def cmd_estimate(args):
                      + usd(best.get("standard_charge_usd")) + ".")
     last = est.get("last_same_day") or {}
     if last.get("standard"):
-        lines.append("Last moment still priced as today (the day's lowest table price): " + hhmm(last.get("at"))
+        lines.append("Last moment still priced as today (the lowest this request can get today): " + hhmm(last.get("at"))
                      + " at " + usd(last["standard"].get("charge_usd")) + ".")
     if tomorrow:
         lines.append("At tomorrow's opening: " + usd((tomorrow.get("standard") or tomorrow).get("charge_usd")) + ".")

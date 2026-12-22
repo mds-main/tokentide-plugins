@@ -4,7 +4,7 @@ description: Set up, build on and optimize the Tokentide API at https://api.toke
 license: Proprietary (Tokentide Plugin License, see LICENSE). Use only with the Tokentide service.
 compatibility: Any agent that can write code or make HTTPS requests to api.tokentide.app. The optional helper script needs Python 3.8+ (standard library only) and network access to api.tokentide.app.
 metadata:
-  version: "1.0.18"
+  version: "1.0.19"
   author: Tokentide
   homepage: https://tokentide.app/docs/best-practices
 ---
@@ -152,7 +152,8 @@ Apply these by default in code you write, and check for them in code you review.
    and never probe endpoints with variations: an account that never paid and gets hundreds of `400`, `404`, `405`,
    `413` or `415` errors across many endpoints within an hour is suspended automatically and deleted after 14 days
    ([details](https://tokentide.app/docs/rate-limits#malformed-requests-across-many-endpoints)). Client timeouts must
-   exceed the slowest request (up to 800 seconds).
+   exceed the slowest request (up to 800 seconds): a request you stop waiting for runs to its end and is charged
+   unless it is a stream.
 4. **Send an `Idempotency-Key`** (created once per logical request, reused on every retry): a retry of a request
    that already ran gets `409 duplicate_request` instead of being charged twice.
 5. **Name backup models on Tokentide** with `X-Tokentide-Fallback-Models` (up to 3, same privacy level and features)

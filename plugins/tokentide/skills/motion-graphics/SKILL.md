@@ -5,7 +5,7 @@ license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root).
 compatibility: Needs a shell with Python 3.8+, Node.js 20+, npm/npx, Chromium/Chrome (for Remotion rendering), FFmpeg (auto-installed by scripts/doctor.py --fix), and network access to api.tokentide.app. Scripts link their own Tokentide key through the connector (link_local_scripts) so the user never creates or pastes a key.
 metadata:
   internal: true
-  version: 1.8.0
+  version: 1.8.1
 ---
 
 # Motion Graphics Studio (Tokentide + Remotion)
@@ -44,7 +44,7 @@ generation:
 > **Critical API rules for `kling-v4-5-preview-*` and `muse-image-2-*`:**
 > - `kling-v4-5-preview-*` sets `audio: true` with `audio_configurable: false` (audio is generated with every clip). Never send `"audio": false` in `/video/quote` or `/video/queue`. In Remotion, set `muted` on every `<OffthreadVideo>` inside UI cards/devices so background clips never clash with the engineered SFX + score mix.
 > - `kling-v4-5-preview-image-to-video` inherits aspect ratio from the input image (`aspect_ratios: []`); omit `aspect_ratio` on its queue body and size the input image cleanly (`16:9` for widescreen cards/backdrops, `1:1` for circular portraits; ratio must lie in `0.4..2.5`, min short side `300px`).
-> - Always use `media_batch.py` (which enforces 4 image req/min, ≤5 concurrent video jobs, `Retry-After` pacing on spend-velocity 429s, `Idempotency-Key`, `X-Tokentide-Max-Cost-USD`, and resumable `logs/media_jobs.json`). Pass `--lane lowtide` for batch agency campaigns that can wait.
+> - Always use `media_batch.py` (which enforces 4 image req/min, ≤5 concurrent video jobs, `Retry-After` pacing on spend-velocity 429s, `Idempotency-Key`, `X-Tokentide-Max-Cost-USD`, the project's `budget_usd` when `project.json` has one, and resumable `logs/media_jobs.json`). Pass `--lane lowtide` for batch agency campaigns that can wait.
 
 ## Master Workflow (Phases 0–6)
 
@@ -93,7 +93,14 @@ generation:
    ```
    - Runs images (`muse-image-2` / `muse-image-2-edit`) first so every clean plate, restored portrait, and card keyframe is saved before video seeding.
    - Visually inspect generated images before running `--only videos` (or inspect after images with `--only images`, then run `--only videos,audio`).
-   - Runs videos (`kling-v4-5-preview-image-to-video`, supporting `end_image` for seamless `start==end` loops and A→B transitions) and audio (`lyria-3-pro` + `elevenlabs-sound-effects-v2`) with automatic spend-velocity pacing and full resumability via `P/logs/media_jobs.json`.
+   - Runs videos (`kling-v4-5-preview-image-to-video`, supporting `end_image` for seamless `start==end` loops and A→B
+     transitions) and audio (`lyria-3-pro` + `elevenlabs-sound-effects-v2`) with automatic spend-velocity pacing and
+     full resumability via `P/logs/media_jobs.json` and `P/logs/audio_jobs.json`.
+   - After a stop, a network failure or a failed item, run the same command again: it keeps and collects what is
+     generated or paid, and tries failed items again. An item marked `lost` was charged but can't be collected; ask the
+     user before paying for it again with `--retry-lost`.
+   - The model decides an image's format, so `bg.png` may be saved as `bg.jpg`; later items of the plan find it by its
+     planned name. Use the real file name in `props.json`.
 3. Verify 0 leaked vocals on any `lyria-3-pro` score:
    ```bash
    python3 SKILL_DIR/scripts/audio.py check-instrumental --file P/assets/audio/score_raw.mp3

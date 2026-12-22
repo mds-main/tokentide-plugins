@@ -570,11 +570,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
+    def lane(p):
+        p.add_argument("--lane", choices=["standard", "lowtide"],
+                       help="lowtide = cheaper best-effort lane (falls back to standard)")
+
     def common_out(p, default_n=1):
         p.add_argument("--out", required=True, help="output path or stem (extension comes from the response)")
         p.add_argument("--n", type=int, default=default_n, help="number of variants")
         p.add_argument("--parallel", type=int, default=3)
         p.add_argument("--set", action="append", help="extra API field key=value (JSON values ok)")
+        lane(p)
 
     g = sub.add_parser("generate")
     g.add_argument("--model", required=True)
@@ -642,6 +647,7 @@ def main():
     k.add_argument("--n", type=int, help="variants per shot (default keyframe.n or 3)")
     k.add_argument("--parallel", type=int, default=3)
     k.add_argument("--force", action="store_true", help="generate even if a keyframe is already selected")
+    lane(k)
 
     s = sub.add_parser("select")
     s.add_argument("--spec", required=True)
@@ -650,6 +656,7 @@ def main():
     s.add_argument("--file")
 
     a = ap.parse_args()
+    api.set_lane(getattr(a, "lane", None))
     {"generate": cmd_generate, "edit": lambda x: cmd_edit(x, False), "multi-edit": lambda x: cmd_edit(x, True),
      "bg-remove": cmd_bg_remove, "upscale": cmd_upscale, "styles": cmd_styles, "frame": cmd_frame,
      "keyframes": cmd_keyframes, "select": cmd_select}[a.cmd](a)

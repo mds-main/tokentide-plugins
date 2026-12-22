@@ -144,7 +144,9 @@ print(transcript.text)
 - **Bodies are Venice's.** Quote, then queue soon: prices move during the day. On `queue`, cap the price
   (`X-Tokentide-Max-Cost-USD` or `X-Tokentide-Max-Multiplier`; refusals are never charged) and send an
   `Idempotency-Key`; a retry with the same key gets `409 duplicate_request` and the first response is not
-  replayed, so give `queue` a generous timeout. Low Tide (`X-Tokentide-Lane: lowtide`) works where allowed.
+  replayed, so give `queue` a generous timeout. If the answer is lost, the job is still queued and charged: the
+  newest row of `GET /v1/account/usage?endpoint=video_queue` (or `audio_queue`) has its `queue_id`, as
+  `upstream_request_id`. Low Tide (`X-Tokentide-Lane: lowtide`) works where allowed.
 - **Send a fixed video `duration`** (`"5s"`): with `reference_video_urls`, `"auto"` or `"-1"` is refused (so is an `aspect_ratio` of `"auto"` or
   `"adaptive"`), the job is priced as if the reference videos ran 15 s in all, and a
   duration, resolution or aspect ratio the model doesn't offer gets `400 invalid_request` listing the accepted

@@ -17,7 +17,8 @@ never printed: output shows only its last four characters, its privacy mode and 
 Key file: ~/.config/tokentide/api_key ($XDG_CONFIG_HOME/tokentide when set; Windows %APPDATA%\\tokentide\\api_key;
 TOKENTIDE_CONFIG_DIR overrides the folder). Endpoints: https://api.tokentide.app/api/plugin/* (the origin of
 TOKENTIDE_BASE_URL; TOKENTIDE_SITE_URL overrides it; plain http only for 127.0.0.1, which the self-test uses).
-The approval page for `login` is on tokentide.app.
+The approval page for `login` is on tokentide.app. The folder also holds `install_id`, a random id that tells
+Tokentide which earlier key a new link of this installation replaces.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import socket
 import stat
 import subprocess
@@ -33,6 +35,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 import webbrowser
 from pathlib import Path
 
@@ -54,6 +57,22 @@ def hostname() -> str:
     """A short name for this machine, shown in the key's name in the dashboard ("Local scripts … · <machine>")."""
     name = (socket.gethostname() or platform.node() or "this computer").split(".")[0]
     return name[:40] or "this computer"
+
+
+def install_id() -> str:
+    """A random id of this installation, kept next to the key. A new link replaces the key of the same installation
+    only: cloud sandboxes often share one hostname, and must not end each other's keys."""
+    path = api.config_dir() / "install_id"
+    try:
+        saved = path.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        saved = ""
+    if re.fullmatch(r"[0-9a-f]{32}", saved):
+        return saved
+    new = uuid.uuid4().hex
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(new + "\n", encoding="utf-8")
+    return new
 
 
 def same_site(a: str | None, b: str | None) -> bool:
@@ -190,7 +209,7 @@ def cmd_exchange(a):
         raise SystemExit("That is not a link code. Call the connector's `link_local_scripts` tool and pass the "
                          "ttlink_… code it returns.")
     try:
-        out = post("/api/plugin/exchange", {"code": code, "hostname": hostname()})
+        out = post("/api/plugin/exchange", {"code": code, "hostname": hostname(), "install_id": install_id()})
     except LinkError as e:
         if e.error == "invalid_code":
             raise SystemExit("This link code was already used or has expired (codes work once, for 5 minutes). "
@@ -258,7 +277,7 @@ def cmd_login(a):
     while time.time() < deadline:
         time.sleep(interval)
         try:
-            out = post("/api/plugin/device/token", {"device_code": state["device_code"]})
+            out = post("/api/plugin/device/token", {"device_code": state["device_code"], "install_id": install_id()})
         except LinkError as e:
             if e.error == "authorization_pending":
                 continue

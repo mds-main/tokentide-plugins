@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tokentide",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Use the Tokentide API from ChatGPT and Codex: live model prices and the tide table, quotes and cost estimates, the model catalog, your balance and usage, and paid model calls within your connection's limits. Includes three video skills. Use professional-video for full productions and walkthroughs, reference-video for a prompt and supplied references across one or more shots, and motion-graphics for animated layouts and diagrams.",
   "author": {
     "name": "Tokentide",
@@ -100,7 +100,7 @@
         "commerce_description": "The plugin sells nothing. Its paid tools run models billed to the user's existing Tokentide balance, within the daily cap and privacy mode chosen when connecting; balance top-ups happen on tokentide.app."
       },
       "publication": {
-        "release_notes": "Adds reference-video for directing a single shot or a sequence from a prompt, stills, audio and extracted brief or webpage details. Includes local reference validation, per-shot pricing, reviewed take selection, FFmpeg assembly and continuity sheets.",
+        "release_notes": "Makes generation jobs safe to interrupt: every video, music and speech job is saved before it is queued, so a stopped command, a lost connection or a new key never submits the same take twice, and running jobs are collected afterwards. The motion-graphics batch now resumes, respects the project budget and sends every reference image. Machines that share a hostname keep their own sign-in.",
         "translations": {
           "es-ES": {
             "subtitle": "Precios y uso de modelos de IA",
