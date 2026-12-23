@@ -1,6 +1,6 @@
 # Tokentide Cinema Studio — Interactive HTML UI & Live Bridge
 
-When running on a local machine with a shell (Claude Code, Codex, Antigravity, etc.), the skill ships a
+When running on a local machine with a shell (Claude Code, Codex, Grok Build, Antigravity, etc.), the skill ships a
 Tokentide-branded, zero-dependency interactive Studio UI (`templates/studio.html`) driven by
 `scripts/studio.py` (stdlib-only Python `127.0.0.1` HTTP + Server-Sent Events bridge).
 

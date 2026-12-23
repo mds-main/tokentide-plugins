@@ -1,9 +1,9 @@
-# Tokentide for Claude, ChatGPT and Codex
+# Tokentide for Claude, ChatGPT, Codex and Grok Build
 
 Tokentide is the daily sale on AI inference: frontier and private AI models below list price (each model's Venice
 list price) through one OpenAI-compatible API, with zero data retention at Tokentide. The price follows a tide table
 published in advance and falls through the UTC day, an opt-in Low Tide lane is cheaper still for work that can wait,
-and the supply is limited and renews every day at 00:00 UTC. This plugin connects Claude, ChatGPT or Codex to your
+and the supply is limited and renews every day at 00:00 UTC. This plugin connects Claude, ChatGPT, Codex or Grok Build to your
 Tokentide account and adds three video skills (`professional-video`, `reference-video` and `motion-graphics`).
 
 Building an app on Tokentide? Make it your first provider and keep your current one as the fallback: whenever
@@ -46,7 +46,8 @@ Gemini and other providers is at https://tokentide.app/docs/fallback.
 
 One package serves every host: `.claude-plugin/plugin.json` and `.mcp.json` describe it to Claude;
 `plugin.json` and `mcp.json` (the portable Agent Plugins format, with OpenAI's listing and sign-in
-settings) describe it to ChatGPT and Codex. All three skills are shared.
+settings) describe it to ChatGPT and Codex; `.cursor-plugin/plugin.json` describes it to the desktop app of Grok
+Build, formerly Cursor (its terminal app reads the Claude files). All three skills are shared.
 
 ## Use it
 
@@ -72,8 +73,19 @@ settings) describe it to ChatGPT and Codex. All three skills are shared.
    Or open `/plugins` in Codex, or **Plugins** in the ChatGPT desktop app, and install **Tokentide** from
    the `tokentide` marketplace. Full instructions: https://tokentide.app/chatgpt
 
+   Grok Build, terminal app:
+
+   ```text
+   grok plugin marketplace add mds-main/tokentide-plugins
+   grok plugin install tokentide --trust
+   ```
+
+   In the Grok Build desktop app (formerly Cursor), open **Customize**, add a plugin source with **From GitHub
+   Repository**, enter `mds-main/tokentide-plugins` and install **Tokentide**. Full instructions:
+   https://tokentide.app/docs/mcp#grok-build
+
 2. Sign in once. Your app opens a Tokentide sign-in page (in Codex CLI, run `codex mcp login tokentide`;
-   in the Claude Code terminal, `/mcp`); you choose a daily spending cap and a privacy mode, and Tokentide
+   in the Claude Code terminal, `/mcp`; in the Grok Build terminal, `/mcps`, select tokentide and press `i`); you choose a daily spending cap and a privacy mode, and Tokentide
    creates an API key just for this connection. Revoke it any time under **Dashboard > API keys**.
 3. Ask, for example: "How does Tokentide pricing work?", "When is the cheapest time today to run 2
    million tokens on the best coding model?", "What did I spend this week?", or "Use /professional-video to
@@ -113,4 +125,4 @@ fonts keep their SIL Open Font License 1.1, and the Tokentide name and logo are 
 ## Support
 
 Email support@tokentide.app or open an issue in https://github.com/mds-main/tokentide-plugins.
-Tokentide is an independent service, not affiliated with Venice.ai, Anthropic or OpenAI.
+Tokentide is an independent service, not affiliated with Venice.ai, Anthropic, OpenAI or xAI.

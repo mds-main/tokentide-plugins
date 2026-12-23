@@ -1916,20 +1916,23 @@ function buildShareReceipt() {
   const durEs = dur > 0 ? ` de ${dur}s` : "";
   const saveEn = savedUsd > 0 && savedPct > 0 ? ` — ${savedPct}% below official API list prices` : "";
   const saveEs = savedUsd > 0 && savedPct > 0 ? ` — ${savedPct}% por debajo de los precios oficiales de API` : "";
+  const app = String(d.agent_app || "");
+  const inEn = app ? `in ${app} ` : "";
+  const inEs = app ? `en ${app} ` : "";
   const costStr = money(spent);
   if (state.shareFmt === "reddit") {
     return isEs
-      ? `Produje este vídeo${durEs} (${canvas}, nivel ${tier}) en Claude Code con Tokentide Cinema Studio por ${costStr}${saveEs}.\nRecibo y guía: ${url}`
-      : `Produced this ${durEn}video (${canvas}, ${tier} tier) in Claude Code with Tokentide Cinema Studio for ${costStr}${saveEn}.\nStudio docs: ${url}`;
+      ? `Produje este vídeo${durEs} (${canvas}, nivel ${tier}) ${inEs}con Tokentide Cinema Studio por ${costStr}${saveEs}.\nRecibo y guía: ${url}`
+      : `Produced this ${durEn}video (${canvas}, ${tier} tier) ${inEn}with Tokentide Cinema Studio for ${costStr}${saveEn}.\nStudio docs: ${url}`;
   }
   if (state.shareFmt === "markdown") {
     return isEs
-      ? `> Produje este vídeo${durEs} (${canvas}, ${tier}) en Claude Code con [Tokentide Cinema Studio](${url}) por **${costStr}**${saveEs}.`
-      : `> Produced this ${durEn}video (${canvas}, ${tier}) in Claude Code with [Tokentide Cinema Studio](${url}) for **${costStr}**${saveEn}.`;
+      ? `> Produje este vídeo${durEs} (${canvas}, ${tier}) ${inEs}con [Tokentide Cinema Studio](${url}) por **${costStr}**${saveEs}.`
+      : `> Produced this ${durEn}video (${canvas}, ${tier}) ${inEn}with [Tokentide Cinema Studio](${url}) for **${costStr}**${saveEn}.`;
   }
   return isEs
-    ? `Produje este vídeo${durEs} en Claude Code con Tokentide Cinema Studio por ${costStr}${saveEs} · ${url}`
-    : `Produced this ${durEn}video in Claude Code with Tokentide Cinema Studio for ${costStr}${saveEn} · ${url}`;
+    ? `Produje este vídeo${durEs} ${inEs}con Tokentide Cinema Studio por ${costStr}${saveEs} · ${url}`
+    : `Produced this ${durEn}video ${inEn}with Tokentide Cinema Studio for ${costStr}${saveEn} · ${url}`;
 }
 async function apiPost(path, body) {
   if (!BOOT.live) { toast("Archive mode — start studio.py to interact live."); return null; }

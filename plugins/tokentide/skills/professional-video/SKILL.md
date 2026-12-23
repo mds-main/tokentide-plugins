@@ -4,7 +4,7 @@ description: Plan, direct and produce complete videos — cinematic films, perso
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
 metadata:
   internal: true
-  version: 1.8.2
+  version: 1.8.3
 ---
 
 # Professional Video Studio (Tokentide)
@@ -32,9 +32,9 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 **What each app can run** (the connector the plugin installs serves the media tools too):
 | App | Phases | How |
 |---|---|---|
-| Claude Code, Codex, Antigravity (shell on the user's computer) | 0–12 | scripts + interactive **Tokentide Cinema Studio** HTML UI (`studio.py`, `references/studio-ui.md`); link scripts in phase 0, `doctor.py --fix` sets up FFmpeg; use browser/computer use to capture live websites or apps |
+| Claude Code, Codex, Grok Build, Antigravity (shell on the user's computer) | 0–12 | scripts + interactive **Tokentide Cinema Studio** HTML UI (`studio.py`, `references/studio-ui.md`); link scripts in phase 0, `doctor.py --fix` sets up FFmpeg; use browser/computer use to capture live websites or apps |
 | Claude / ChatGPT with code execution that allows api.tokentide.app | 0–12 | scripts, as above (link again in each new sandbox) |
-| Claude / ChatGPT without a usable shell | 0 (models), 1–5, 6–7 via tools, 11 | connector tools: `list_models`/`get_model` for options, `price_video_job` quotes, `generate_image`/`edit_image`/`compose_images` for keyframes, `start_video_job` + `check_video_job` and `start_music_job` + `check_music_job` for clips and music (finished files come back as download links: one complete download each, within 6 hours). No assembly, captions, voice-over mix or QA renders: hand over the clips, music and the spec, and say the edit needs Claude Code, Codex or an editor |
+| Claude / ChatGPT without a usable shell | 0 (models), 1–5, 6–7 via tools, 11 | connector tools: `list_models`/`get_model` for options, `price_video_job` quotes, `generate_image`/`edit_image`/`compose_images` for keyframes, `start_video_job` + `check_video_job` and `start_music_job` + `check_music_job` for clips and music (finished files come back as download links: one complete download each, within 6 hours). No assembly, captions, voice-over mix or QA renders: hand over the clips, music and the spec, and say the edit needs Claude Code, Codex, Grok Build or an editor |
 
 ## Core principles (why every video comes out extraordinary)
 - **Zero hallucination — ground every visual anchor first (`references/visual-grounding.md`).** Before
@@ -80,7 +80,7 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 - **Honest, lawful craft.** Disclose realistic AI when publishing, confirm consent for real people, prove
   factual claims, never leak secrets/PII in captures (`references/compliance.md`).
 - **Interactive Tokentide Cinema Studio UI (`references/studio-ui.md`).** On any local machine with a
-  browser (Claude Code, Codex, Antigravity), launch **`scripts/studio.py`** right after `models.py tiers`
+  browser (Claude Code, Codex, Grok Build, Antigravity), launch **`scripts/studio.py`** right after `models.py tiers`
   so the user gets a visual, Tokentide-branded HTML Studio guiding them through Brief & Canvas, reference
   drag-and-drop, Essential / Pro / Max tier + live SOTA pickers, and the up-front whole-video
   quote — then stay continuously synced via SSE (`studio.py update` + live file watcher) through every
@@ -179,7 +179,9 @@ for planning and generation. Local editing and frame inspection require the full
    - **No key linked yet**: call connector tool `link_local_scripts`, then immediately run
      `python3 SKILL_DIR/scripts/auth.py exchange --code <code>` (one use, 5 min). Never ask for or print a key.
    - **No connector tools**: guide the user to connect Tokentide once (Claude desktop: Customize >
-     Connectors; Claude Code: `/mcp` → tokentide; Codex: `codex mcp login tokentide`) or run
+     Connectors; Claude Code: `/mcp` → tokentide; Codex: `codex mcp login tokentide`;
+     Grok Build terminal: `/mcps`, select tokentide, press `i`; its account tools fail with "Auth required"
+     until then) or run
      `python3 SKILL_DIR/scripts/auth.py login` (device flow; resume with `--resume`).
    - **Revoked key (401)**: call `link_local_scripts` again (reconnect connector first if its tools fail)
      and run `auth.py exchange`. Manage with `auth.py status|rotate|logout --revoke`.

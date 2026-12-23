@@ -41,6 +41,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import apiclient as api
 import common
 
 SCRIPT_PATH = Path(__file__).resolve()
@@ -722,6 +723,7 @@ def build_snapshot(root: Path, *, live: bool = True) -> dict:
 
     return {
         "live": live,
+        "agent_app": api.app_name(),
         "studio_version": SERVER_VERSION,
         "server_time": common.now_iso(),
         "project_dir": str(root.resolve()),
@@ -860,7 +862,6 @@ def reprice_plan(root: Path, payload: dict) -> dict:
         fb.setdefault(mid, u / max(1, sec))
 
     M.LANE = lane
-    import apiclient as api
     api.set_lane(lane)
     api.use_project(root)
 

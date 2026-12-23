@@ -14,6 +14,7 @@ import re
 import sys
 from pathlib import Path
 
+import apiclient as api
 import common
 
 LIMITS = {
@@ -117,12 +118,14 @@ def build_share_receipt(spec_data: dict, render_meta: dict, spend: dict, ref_cod
     dur_part = f"{dur_s}s " if dur_s > 0 else ""
     save_part = f" — {saved_pct}% below official API list prices" if (saved_usd > 0 and saved_pct > 0) else ""
     cost_str = _fmt_usd(spent)
-    text = f"Produced this {dur_part}video in Claude Code with Tokentide Cinema Studio for {cost_str}{save_part} · {url}"
+    app = api.app_name()
+    where = f"in {app} " if app else ""
+    text = f"Produced this {dur_part}video {where}with Tokentide Cinema Studio for {cost_str}{save_part} · {url}"
     reddit = (
-        f"Produced this {dur_part}video ({canvas}) in Claude Code with Tokentide Cinema Studio for {cost_str}{save_part}.\n"
+        f"Produced this {dur_part}video ({canvas}) {where}with Tokentide Cinema Studio for {cost_str}{save_part}.\n"
         f"Studio docs: {url}"
     )
-    markdown = f"> Produced this {dur_part}video ({canvas}) in Claude Code with [Tokentide Cinema Studio]({url}) for **{cost_str}**{save_part}."
+    markdown = f"> Produced this {dur_part}video ({canvas}) {where}with [Tokentide Cinema Studio]({url}) for **{cost_str}**{save_part}."
     return {
         "text": text,
         "reddit": reddit,

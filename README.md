@@ -8,18 +8,18 @@ each day, so the advice for production is simple: **Tokentide first, your curren
 price means each model's Venice list price; how the sale works is at https://tokentide.app/pricing and the fallback
 code at https://tokentide.app/docs/fallback.
 
-The same marketplace serves Claude (`.claude-plugin/marketplace.json`) and ChatGPT and Codex
-(`.agents/plugins/marketplace.json`); the agent skill installs into any coding agent, and the MCP Registry entry for
+The same marketplace serves Claude (`.claude-plugin/marketplace.json`), ChatGPT and Codex
+(`.agents/plugins/marketplace.json`) and Grok Build, formerly Cursor (`.cursor-plugin/marketplace.json`); the agent skill installs into any coding agent, and the MCP Registry entry for
 the connector is in [`server.json`](server.json).
 
 | Package                                       | What it adds                                                                                                                                                                                            | Install                                                           |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`tokentide`](plugins/tokentide) plugin       | The Tokentide connector (live prices, Low Tide, quotes, estimates, models, balance, usage and paid calls under your caps) plus the `professional-video`, `reference-video` and `motion-graphics` skills | [Claude, ChatGPT and Codex](#install-the-plugin)                  |
+| [`tokentide`](plugins/tokentide) plugin       | The Tokentide connector (live prices, Low Tide, quotes, estimates, models, balance, usage and paid calls under your caps) plus the `professional-video`, `reference-video` and `motion-graphics` skills | [Claude, ChatGPT, Codex and Grok Build](#install-the-plugin)      |
 | [`tokentide-api`](skills/tokentide-api) skill | Everything a coding agent needs to set up, build on and optimize the Tokentide API: account and key setup, model choice, cost control, reliability, errors, security and the EU AI Act                  | `npx skills add mds-main/tokentide-plugins --skill tokentide-api` |
 
 ## Agent skill for any coding agent
 
-The `tokentide-api` skill teaches Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents that read
+The `tokentide-api` skill teaches Claude Code, Codex, Grok Build, GitHub Copilot, Gemini CLI and other agents that read
 [Agent Skills](https://agentskills.io) how to use the Tokentide API well:
 
 - **Setup:** walks you through creating an account, an API key and adding credit, then checks it. You store the key
@@ -75,7 +75,20 @@ codex mcp login tokentide
 ChatGPT desktop app and Codex: once the marketplace is added, open **Plugins** (or `/plugins` in Codex
 CLI), choose the `tokentide` marketplace and install **Tokentide**.
 
-Other coding agents (Antigravity, Cursor, Gemini CLI, Windsurf, OpenCode): add `https://api.tokentide.app/mcp/studio`
+Grok Build, terminal app:
+
+```text
+grok plugin marketplace add mds-main/tokentide-plugins
+grok plugin install tokentide --trust
+```
+
+Then start `grok`, run `/mcps`, select **tokentide** with the arrow keys and press `i` to sign in once in the browser.
+Until you do, tools that use your account fail with "Auth required".
+
+Grok Build, desktop app (formerly Cursor): open **Customize**, add a plugin source with **From GitHub Repository**, enter
+`mds-main/tokentide-plugins`, install **Tokentide** and connect its MCP server when asked.
+
+Other coding agents (Antigravity, Gemini CLI, Windsurf, OpenCode): add `https://api.tokentide.app/mcp/studio`
 as a remote MCP server, then copy the full `plugins/tokentide` folder from this
 repository into your agent's local plugins or skills folder.
 
@@ -115,7 +128,14 @@ codex plugin marketplace upgrade tokentide
 
 Then open `/plugins` and update **Tokentide**.
 
-Claude apps and the ChatGPT desktop app: open the plugins page where you installed Tokentide and update it.
+Grok Build, terminal app (then start a new session):
+
+```text
+grok plugin marketplace update
+grok plugin update tokentide
+```
+
+Claude apps, the ChatGPT desktop app and the Grok Build desktop app: open the plugins page where you installed Tokentide and update it.
 
 If the version stays the same, remove the plugin and install it again. The key the video skill's scripts
 linked and the FFmpeg it installed live outside the plugin folder, so they carry over.

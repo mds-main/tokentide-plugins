@@ -544,7 +544,8 @@ def update_instructions() -> str:
     return ("Claude Code: `claude plugin marketplace update tokentide` then `claude plugin update tokentide@tokentide`, "
             "then restart Claude Code (to update automatically from now on: /plugin → Marketplaces → tokentide → "
             "Enable auto-update) · Codex: `codex plugin marketplace upgrade tokentide`, then update Tokentide in "
-            f"/plugins · other apps: {PLUGIN_UPDATE_DOCS}")
+            "/plugins · Grok Build terminal: `grok plugin marketplace update`, then `grok plugin update tokentide` and "
+            f"start a new session · other apps: {PLUGIN_UPDATE_DOCS}")
 
 
 # ---------------------------------------------------------------- ffmpeg

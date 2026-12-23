@@ -1,0 +1,30 @@
+{
+  "name": "tokentide",
+  "displayName": "Tokentide",
+  "version": "1.8.3",
+  "description": "Use the Tokentide API from Grok Build: live model prices and the tide table, quotes and cost estimates, the model catalog, your balance and usage, and paid model calls within your connection's limits. Includes three video skills. Use professional-video for full productions and walkthroughs, reference-video for a prompt and supplied references across one or more shots, and motion-graphics for animated layouts and diagrams.",
+  "author": {
+    "name": "Tokentide",
+    "email": "support@tokentide.app",
+    "url": "https://tokentide.app"
+  },
+  "homepage": "https://tokentide.app/docs/mcp",
+  "repository": "https://github.com/mds-main/tokentide-plugins",
+  "license": "LicenseRef-Tokentide-Proprietary",
+  "keywords": [
+    "tokentide",
+    "ai-models",
+    "inference",
+    "openai-compatible",
+    "pricing",
+    "low-tide",
+    "mcp",
+    "video",
+    "reference-video",
+    "motion-graphics",
+    "marketing"
+  ],
+  "logo": "assets/icon.png",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

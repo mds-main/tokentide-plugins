@@ -5,15 +5,15 @@ personal stories, app and website video guides, tutorials, commercials, explaine
 campaigns for YouTube, TikTok, Instagram Reels, X, LinkedIn or direct delivery — through the Tokentide
 API (a Venice-compatible API) + FFmpeg. Grounds every visual anchor first (gathering real reference
 photos, capturing live workflows via browser/computer use with login handoff on gated apps, or locking
-style sheets) so finished videos stay faithful and non-hallucinated. The agent (Claude, ChatGPT, Codex
-or Antigravity) reads `SKILL.md`; `agents/openai.yaml` holds its display name and connector dependency
+style sheets) so finished videos stay faithful and non-hallucinated. The agent (Claude, ChatGPT, Codex,
+Grok Build or Antigravity) reads `SKILL.md`; `agents/openai.yaml` holds its display name and connector dependency
 for ChatGPT and Codex; this README is for humans.
 
 ## Install
 This skill ships in the `tokentide` plugin, together with the Tokentide connector. Install the plugin
 from the Tokentide marketplace (`mds-main/tokentide-plugins`); step-by-step instructions are at
 https://tokentide.app/claude (Claude Code and the Claude apps) and https://tokentide.app/chatgpt
-(ChatGPT and Codex).
+(ChatGPT and Codex), and for Grok Build at https://tokentide.app/docs/mcp#grok-build.
 
 ## Sign in once
 You sign in to Tokentide once, when the connector asks (keep privacy mode **`all`**, preselected, or pick
@@ -32,8 +32,8 @@ A key in privacy mode `private` hides background removal, most premium edit and 
 music models; with it, the skill can only use Private models. New keys default to `all`.
 
 ## Requirements
-- For the full pipeline: a shell with Python 3.8+ and network access to `api.tokentide.app` (Claude Code
-  and Codex on your computer, or a Claude/ChatGPT code environment that allows the domain; on
+- For the full pipeline: a shell with Python 3.8+ and network access to `api.tokentide.app` (Claude Code,
+  Codex and Grok Build on your computer, or a Claude/ChatGPT code environment that allows the domain; on
   Team/Enterprise plans owners control network access in the admin settings).
 - Without a shell (ChatGPT, claude.ai), the connector's image, video and music tools cover model choice,
   quotes, keyframes, clips and music; editing, captions and the final mix need a shell.

@@ -4,7 +4,7 @@ description: Set up, build on and optimize the Tokentide API at https://api.toke
 license: Proprietary (Tokentide Plugin License, see LICENSE). Use only with the Tokentide service.
 compatibility: Any agent that can write code or make HTTPS requests to api.tokentide.app. The optional helper script needs Python 3.8+ (standard library only) and network access to api.tokentide.app.
 metadata:
-  version: "1.0.19"
+  version: "1.0.20"
   author: Tokentide
   homepage: https://tokentide.app/docs/best-practices
 ---
@@ -297,7 +297,7 @@ machine-readable output.
 
 ## Working alongside the Tokentide plugin
 
-The plugin for Claude, ChatGPT and Codex adds a connector for quick answers in conversation. Use this skill
+The plugin for Claude, ChatGPT, Codex and Grok Build adds a connector for quick answers in conversation. Use this skill
 and the REST API for code. For production, use the plugin's [professional-video](https://tokentide.app/docs/video-studio)
 for a walkthrough, [reference-video](https://tokentide.app/docs/reference-video) for a prompt with still images
 and audio, or [motion-graphics](https://tokentide.app/docs/motion-graphics) for animated layouts. Install the

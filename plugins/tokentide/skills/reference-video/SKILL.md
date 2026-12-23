@@ -4,7 +4,7 @@ description: Generate a video from a specific prompt and supplied reference asse
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
 metadata:
   internal: true
-  version: 1.8.2
+  version: 1.8.3
 ---
 
 # Reference video

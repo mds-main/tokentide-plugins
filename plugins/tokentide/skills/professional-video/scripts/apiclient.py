@@ -197,12 +197,24 @@ def key_source():
 
 
 def host() -> str:
-    """The agent app running the scripts, for host-specific advice: claude-code, codex or unknown."""
+    """The agent app running the scripts, for host-specific advice: claude-code, grok-build, codex or
+    unknown. Grok Build is a terminal app (sets GROK_AGENT) and a desktop app (formerly Cursor), whose
+    agent shell has CURSOR_CONVERSATION_ID (CURSOR_AGENT in older versions)."""
     if os.environ.get("CLAUDECODE") or os.environ.get("CLAUDE_CODE_ENTRYPOINT"):
         return "claude-code"
+    if any(os.environ.get(k) for k in ("GROK_AGENT", "CURSOR_CONVERSATION_ID", "CURSOR_AGENT")):
+        return "grok-build"
     if any(k.startswith("CODEX_") for k in os.environ):
         return "codex"
     return "unknown"
+
+
+APP_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "grok-build": "Grok Build"}
+
+
+def app_name() -> str:
+    """The agent app's name for texts the user shares, or "" when it is not known."""
+    return APP_NAMES.get(host(), "")
 
 
 def reconnect_hint(h: str | None = None) -> str:
@@ -213,6 +225,9 @@ def reconnect_hint(h: str | None = None) -> str:
                 "choose Connect; in the Claude Code terminal, run /mcp and choose tokentide.")
     if h == "codex":
         return "run `codex mcp login tokentide` (or sign in to Tokentide in the app's plugin settings)."
+    if h == "grok-build":
+        return ("in the Grok Build terminal app, run /mcps, select tokentide with the arrow keys and press i; in the "
+                "desktop app, open Customize and connect the tokentide MCP server.")
     return "sign in to Tokentide again, once, in the app's connector or MCP server settings."
 
 

@@ -44,7 +44,7 @@ import common
 
 PY = api.PY
 HERE = Path(__file__).resolve()
-CLIENTS = {"claude-code": "Claude Code", "codex": "Codex", "unknown": "Tokentide plugin"}
+CLIENTS = {**api.APP_NAMES, "unknown": "Tokentide plugin"}
 
 
 class LinkError(Exception):

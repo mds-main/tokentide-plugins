@@ -1,0 +1,17 @@
+{
+  "name": "tokentide",
+  "owner": {
+    "name": "Tokentide",
+    "email": "support@tokentide.app"
+  },
+  "metadata": {
+    "description": "Official Grok Build plugins from Tokentide: the Tokentide API connector and the skills built on it."
+  },
+  "plugins": [
+    {
+      "name": "tokentide",
+      "source": "./plugins/tokentide",
+      "description": "Use the Tokentide API from Grok Build: live model prices and the tide table, quotes and cost estimates, the model catalog, your balance and usage, and paid model calls within your connection's limits. Includes three video skills. Use professional-video for full productions and walkthroughs, reference-video for a prompt and supplied references across one or more shots, and motion-graphics for animated layouts and diagrams."
+    }
+  ]
+}

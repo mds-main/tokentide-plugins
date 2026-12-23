@@ -235,7 +235,7 @@ When you help a user set one up:
 
 ## Using this skill with the Tokentide plugin
 
-Tokentide also offers a plugin for Claude, ChatGPT and Codex (marketplace `mds-main/tokentide-plugins`) with a
+Tokentide also offers a plugin for Claude, ChatGPT, Codex and Grok Build (marketplace `mds-main/tokentide-plugins`) with a
 connector and three video skills. They work side by side with this skill.
 
 - The connector signs in once with OAuth and creates its own key for its tools; it doesn't use
