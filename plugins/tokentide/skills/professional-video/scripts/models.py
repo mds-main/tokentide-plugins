@@ -113,30 +113,10 @@ ARENA_MAX_AGE_H = 24
 # Models the skill never picks by default (levels, options, suggestions), with the variant it uses instead. Only an
 # explicit request from the user for that exact model selects one (models.py choose warns).
 NOT_DEFAULT = {"elevenlabs-tts-v4": "elevenlabs-tts-v4-turbo"}
-# Default models the skill ALWAYS proposes first for Pro (the recommended default tier), whenever available in
-# the live catalog for the current key (Seedance 2.5 Flash caps at 720p native clips; masters export at 1080p).
-DEFAULT_MODELS = {
-    "i2v": "seedance-2-5-flash-image-to-video-basic",
-    "i2v_audio": "seedance-2-5-flash-image-to-video-basic",
-    "r2v": "seedance-2-5-flash-reference-to-video-basic",
-    "t2v": "seedance-2-5-flash-text-to-video-basic",
-    "tts": "elevenlabs-tts-v4-turbo",
-    "music": "lyria-3-pro",
-    "sfx": "elevenlabs-sound-effects-v2",
-}
-# Default models for Max (flagship high-resolution tier: Seedance 2.5 at 1080p / 4K + ElevenLabs TTS v4 Turbo +
-# Lyria 3 Pro music + ElevenLabs Sound Effects v2, paired with dynamically fetched SOTA 1080p/4K video and
-# SOTA music/SFX alternatives so the user can choose).
-MAX_DEFAULT_MODELS = {
-    "i2v": "seedance-2-5-image-to-video-basic",
-    "i2v_audio": "seedance-2-5-image-to-video-basic",
-    "r2v": "seedance-2-5-reference-to-video-basic",
-    "t2v": "seedance-2-5-text-to-video-basic",
-    "tts": "elevenlabs-tts-v4-turbo",
-    "music": "lyria-3-pro",
-    "sfx": "elevenlabs-sound-effects-v2",
-}
+# Target video clip resolution per tier (all model picks come dynamically from the live Tokentide Pareto frontier,
+# with Max additionally requiring >=1080p video capability — never hardcoded model IDs).
 TIER_RESOLUTION = {"essential": "720p", "pro": "720p", "default": "720p", "max": "1080p"}
+NEW_UNRATED_MAX_DAYS = 30  # surface newly launched catalog models (<30d old) awaiting AA/Arena benchmarks
 # The skill's own estimate for jobs no leaderboard rates (Nov 2026): a rough quality prior per maker or model
 # family, matched on the model id (first match wins). Recency (newest version first, 🆕 bonus) and tier words
 # (hd/max vs turbo/flash) adjust it. It ranks; it does not measure.
@@ -355,15 +335,31 @@ def created(m):
     return None
 
 
-def image_price(m):
+def image_price(m, prefer_res=None):
+    """Default image list price aligned with Tokentide's /v1/models/pareto (defaultResolution / 1K first)."""
     flat = common.flatten(spec(m).get("pricing") or {})
     flat = {k: v for k, v in flat.items() if "upscale" not in k.lower() and "inputimages" not in k.lower()}
     nums = {k.lower(): float(v) for k, v in flat.items() if isinstance(v, (int, float)) and "usd" in k.lower()}
     if not nums:
         nums = {k.lower(): float(v) for k, v in flat.items() if isinstance(v, (int, float)) and "diem" not in k.lower()}
-    for hint in ("2k", "1k", "high", "generation"):
+    cons = spec(m).get("constraints") or {}
+    default_res = str(cons.get("defaultResolution") or "").lower()
+    default_q = str(cons.get("defaultQuality") or "").lower()
+    hints = []
+    if prefer_res:
+        hints.append(str(prefer_res).lower())
+    if default_res and default_res not in hints:
+        hints.append(default_res)
+    for h in ("1k", "generation", "inpaint", "high", "2k"):
+        if h not in hints:
+            hints.append(h)
+    for hint in hints:
         hits = [v for k, v in nums.items() if hint in k]
         if hits:
+            if default_q:
+                qhits = [v for k, v in nums.items() if hint in k and default_q in k]
+                if qhits:
+                    return max(qhits)
             return max(hits)
     return max(nums.values()) if nums else None
 
@@ -438,19 +434,39 @@ def name_key(name: str):
             tuple(_name_tokens(" ".join(inner))), parts)
 
 
+def _tokens_match_opt_v1(a, b) -> bool:
+    sa, sb = sorted(a), sorted(b)
+    if sa == sb and bool(sa):
+        return True
+    has_num = lambda xs: any(t and t[0].isdigit() for t in xs)
+    def drop_v1(xs):
+        rest = [t for t in xs if t != "1"]
+        return rest if len(rest) == len(xs) - 1 and any(t and t[0].isalpha() for t in rest) else None
+    if has_num(a) and not has_num(b):
+        tr = drop_v1(a)
+        if tr and sorted(tr) == sb:
+            return True
+    elif has_num(b) and not has_num(a):
+        tr = drop_v1(b)
+        if tr and sa == sorted(tr):
+            return True
+    return False
+
+
 def same_model(lb, cat) -> bool:
     """A leaderboard name and a catalog name denote the same model: the same words in any order ('Gemini Omni
     1.1 Flash' = 'Gemini Omni Flash 1.1'), apart from vendor names (one side may omit them), an optional bracketed
     qualifier on the leaderboard side ('Kling 3.0 1080p (Pro)'), a codename in its brackets ('Gemini 3 Pro Image
-    (nano-banana-pro, 2K)' = 'Nano Banana Pro'), or a leading 'Gemini' ('Gemini Nano Banana 2.1')."""
+    (nano-banana-pro, 2K)' = 'Nano Banana Pro'), optional standalone v1/1.0 ('Kokoro 82M v1.0' = 'Kokoro'), or a
+    leading 'Gemini' ('Gemini Nano Banana 2.1')."""
     if not cat[0]:
         return False
     if lb[1] and cat[1] and not (lb[1] & cat[1]):
         return False  # 'Eleven Music v2.5' is not 'MiniMax Music 2.5'
-    want = sorted(cat[0])
+    want = cat[0]
 
     def ok(core):
-        if not core or sorted(core) != want:
+        if not core or not _tokens_match_opt_v1(core, want):
             return False
         # a bare version ('Eleven v4' -> '4') needs the vendor on both sides: 'TTS-1' is not 'xAI TTS v1'
         return any(t[0].isalpha() for t in core) or bool(lb[1] & cat[1])
@@ -782,9 +798,17 @@ def describe(m, job):
     if JOBS[job][0] == "video":
         durs = lists(m, "duration")
         ress = lists(m, "resolution")
+        cons = spec(m).get("constraints") or {}
+        audio_cap = cons.get("audio") if isinstance(cons.get("audio"), bool) else bool_caps(m, "audio")
+        audio_cfg = (cons.get("audio_configurable") if isinstance(cons.get("audio_configurable"), bool)
+                     else bool_caps(m, "audio_configurable", "audioconfigurable"))
+        end_f = bool_caps(m, "endimage", "end_image", "lastframe")
+        if end_f is None and "end frame" in str(spec(m).get("description") or "").lower():
+            end_f = True
         d.update(durations=durs, resolutions=ress, aspects=lists(m, "aspect"),
                  max_dur=max([num(x) for x in durs], default=None), max_res=max(ress, key=res_px) if ress else None,
-                 audio=bool_caps(m, "audio"), end_frame=bool_caps(m, "endimage", "end_image", "lastframe"))
+                 supports_hi_res=(not ress) or any(res_px(r) >= 1080 for r in ress),
+                 audio=audio_cap, audio_configurable=audio_cfg, end_frame=end_f)
         if d["audio"] is None and fam in NATIVE_AUDIO_FAMILIES:
             d["audio_guess"] = True
     elif JOBS[job][0] == "image":
@@ -916,16 +940,29 @@ def standard_body(d, job, dur, res):
         body["duration"] = f"{int(num(body['duration']))}s"
     ress = d.get("resolutions") or []
     if ress:
-        le = [r for r in ress if res_px(r) <= res_px(res)]
-        body["resolution"] = max(le, key=res_px) if le else min(ress, key=res_px)
+        want_px = res_px(res)
+        exact = [r for r in ress if res_px(r) == want_px]
+        if exact:
+            body["resolution"] = exact[0]
+        elif want_px >= 720:
+            # Stay HD (>=720p) when HD was requested: prefer highest HD <= want_px, else lowest HD, else highest SD.
+            hd_le = [r for r in ress if 720 <= res_px(r) <= want_px]
+            hd_all = [r for r in ress if res_px(r) >= 720]
+            body["resolution"] = (max(hd_le, key=res_px) if hd_le
+                                  else (min(hd_all, key=res_px) if hd_all else max(ress, key=res_px)))
+        else:
+            le = [r for r in ress if res_px(r) <= want_px]
+            body["resolution"] = max(le, key=res_px) if le else min(ress, key=res_px)
     else:
         body["resolution"] = res
     if d.get("aspects") and "9:16" in d["aspects"]:
         body["aspect_ratio"] = "9:16"
-    if job == "i2v_audio":
-        body["audio"] = True
-    elif d.get("audio"):
-        body["audio"] = False
+    # Never send audio=false (or redundant audio=true) when audio_configurable is False (e.g. Kling 4.5, Muse Video 2).
+    if d.get("audio_configurable") is not False:
+        if job == "i2v_audio":
+            body["audio"] = True
+        elif d.get("audio"):
+            body["audio"] = False
     return body
 
 
@@ -1359,7 +1396,8 @@ def unit_of(d, job):
 
 def tier_job(models, job, ranks, now, a, pricer) -> dict:
     """Levels for one job: the a.recent most recent models plus any Tokentide Pareto-frontier models,
-    their calibrated quality scores (Tokentide Pareto API -> Arena HF -> prior), and Tokentide prices."""
+    their calibrated quality scores (Tokentide Pareto API -> Arena HF -> prior), and Tokentide prices.
+    For video (i2v), Essential/Pro rank on the HD (>=720p) frontier and Max requires >=1080p capability."""
     all_cands = candidates(models, job, prune=False)
     if job == "keyframe":  # compositing a real product into a scene needs ≥2 input images
         all_cands = [d for d in all_cands if (d.get("max_inputs") or 2) >= 2] or all_cands
@@ -1382,17 +1420,42 @@ def tier_job(models, job, ranks, now, a, pricer) -> dict:
         else ("arena" if rated else "estimated")
     )
     pool = rated or items
+    hd_res = a.resolution or ("720p" if job == "i2v" else PLAN["resolution"])
     if JOBS[job][0] in ("video", "music") and pool and not a.no_quote:
         # Quote Tokentide Pareto-frontier models first so they always get exact live quotes for the plan.
         pool = sorted(pool, key=lambda d: (0 if d.get("is_pareto") else 1, -d["q"]))[: a.max_quotes]
-        quote_all(pool, job, a.clip_seconds or PLAN["clip_seconds"], a.resolution or PLAN["resolution"],
+        quote_all(pool, job, a.clip_seconds or PLAN["clip_seconds"], hd_res,
                   music_s=a.music_seconds or PLAN["music_seconds"], sfx_s=a.sfx_seconds or PLAN["sfx_seconds"])
     priced = [d for d in pool if unit_of(d, job)]
     front = frontier(priced, lambda d: unit_of(d, job))
     levels = pick_levels(front, lambda d: unit_of(d, job))
+
+    # Max video MUST support >= 1080p (quoted at >= 1080p so Max is always the flagship HD/4K Pareto leader).
+    if job == "i2v" and priced:
+        max_res = a.resolution if (a.resolution and res_px(a.resolution) >= 1080) else "1080p"
+        hi_base = [dict(d) for d in priced if d.get("supports_hi_res", True)]
+        if hi_base:
+            if not a.no_quote:
+                # Re-quote only candidates whose previous quote wasn't already at >= 1080p.
+                need_q = [d for d in hi_base if res_px((d.get("quoted") or {}).get("resolution", "")) < res_px(max_res)]
+                if need_q:
+                    quote_all(need_q, job, a.clip_seconds or PLAN["clip_seconds"], max_res)
+            hi_priced = [d for d in hi_base if unit_of(d, job)]
+            hi_front = frontier(hi_priced, lambda d: unit_of(d, job))
+            if hi_front:
+                levels["max"] = hi_front[-1]
+
     unrated = [d for d in items if d["quality_source"] == "prior" and basis == "leaderboard"]
+    old = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+    fresh = [d for d in unrated if d.get("age_days") is not None and d["age_days"] <= NEW_UNRATED_MAX_DAYS]
+    fresh.sort(key=lambda d: (-(d["created"] or old).timestamp(), -d["q"]))
+    fresh = fresh[:4]
+    if fresh and JOBS[job][0] in ("video", "music") and not a.no_quote:
+        quote_all(fresh, job, a.clip_seconds or PLAN["clip_seconds"], hd_res,
+                  music_s=a.music_seconds or PLAN["music_seconds"], sfx_s=a.sfx_seconds or PLAN["sfx_seconds"])
+
     return {"job": job, "board": board_name, "basis": basis, "rating_source": rating_source,
-            "recent": len(items), "rated": rated, "unrated": unrated, "priced": priced,
+            "recent": len(items), "rated": rated, "unrated": unrated, "new_unrated": fresh, "priced": priced,
             "frontier": front, "levels": levels, "unpriced": [d for d in pool if not unit_of(d, job)]}
 
 
@@ -1410,6 +1473,33 @@ def audio_pick(i2v_res, level, models):
     if cheaper:
         return max(cheaper, key=lambda d: d["q"])["id"]
     return min(sound, key=unit)["id"] if sound else None
+
+
+def r2v_pick(models_list, models_map, i2v_id, level, ranks, now, hi_res_only=False):
+    """Derive @r2v for a tier: direct -reference-to-video sibling of @i2v when callable,
+    else top Pareto/Arena-rated r2v model matching the tier's quality and resolution band."""
+    if i2v_id:
+        for a_pat, b_pat in (("image-to-video", "reference-to-video"), ("-i2v", "-r2v")):
+            if a_pat in i2v_id:
+                sib = i2v_id.replace(a_pat, b_pat)
+                m = models_map.get(sib)
+                if m and not spec(m).get("offline") and not (spec(m).get("deprecation") or spec(m).get("deprecated")):
+                    if not hi_res_only or describe(m, "r2v").get("supports_hi_res", True):
+                        return sib
+    cands = candidates(models_list, "r2v", prune=False)
+    if hi_res_only:
+        cands = [d for d in cands if d.get("supports_hi_res", True)] or cands
+    if not cands:
+        return None
+    entries = ranks["boards"].get(board_for("i2v", ranks) or "", [])
+    scale = normalized(entries)
+    for d in cands:
+        d["q"] = quality(d, entries, now, scale)
+    old = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+    ordered = sorted(cands, key=lambda d: (-d["q"], -(d["created"] or old).timestamp()))
+    if level == "essential" and len(ordered) >= 3:
+        return ordered[min(2, len(ordered) - 1)]["id"]
+    return ordered[0]["id"]
 
 
 def sfx_pick(models, music_id=None, n_recent=30, now=None):
@@ -1450,26 +1540,29 @@ def level_cell(d, job) -> str:
 
 
 def sota_max_video_options(models_list, i2v_res, pricer, plan, now, max_options=6) -> list:
-    """Dynamically curated high-resolution (1080p / 4K) SOTA i2v video options for the flagship Max tier,
-    with Seedance 2.5 (Max default) first, followed by top Arena-rated and newest flagship models across families."""
-    by_id = {d["id"]: dict(d) for d in (i2v_res.get("priced") or []) + (i2v_res.get("rated") or [])}
+    """Dynamically curated high-resolution (>=1080p / 4K) SOTA i2v video options for the flagship Max tier,
+    led by the live Pareto Max winner, followed by top Pareto/Arena models across families plus any brand-new
+    high-res releases (<30d old) awaiting benchmarks."""
+    by_id = {d["id"]: dict(d) for d in (i2v_res.get("priced") or []) + (i2v_res.get("rated") or []) + (i2v_res.get("new_unrated") or [])}
     all_i2v = recent(candidates(models_list, "i2v", prune=False), 40)
     hi_res = []
     for d in all_i2v:
-        ress = d.get("resolutions") or []
-        if not any(res_px(r) >= 1080 for r in ress):
+        if not d.get("supports_hi_res", True):
             continue
         cur = by_id.get(d["id"]) or dict(d)
-        cur.setdefault("resolutions", ress)
+        cur.setdefault("resolutions", d.get("resolutions") or [])
         cur.setdefault("durations", d.get("durations") or [])
         cur.setdefault("audio", d.get("audio"))
+        cur.setdefault("audio_configurable", d.get("audio_configurable"))
         cur.setdefault("audio_guess", d.get("audio_guess"))
         cur.setdefault("end_frame", d.get("end_frame"))
+        cur.setdefault("age_days", d.get("age_days"))
         hi_res.append(cur)
-    # Sort: Max default (Seedance 2.5) first, then Pareto/Arena-rated by score, then newest flagship by family prior.
-    max_def = MAX_DEFAULT_MODELS["i2v"]
+    max_pick = i2v_res.get("levels", {}).get("max")
+    max_def = max_pick["id"] if max_pick else None
+
     def _rank_key(d):
-        is_def = 0 if d["id"] == max_def else 1
+        is_def = 0 if (max_def and d["id"] == max_def) else 1
         has_lb = 0 if d.get("lb_score") else 1
         lb = -(d.get("lb_score") or 0.0)
         is_par = 0 if d.get("is_pareto") else 1
@@ -1479,26 +1572,26 @@ def sota_max_video_options(models_list, i2v_res, pricer, plan, now, max_options=
         return (is_def, has_lb, lb, is_par, fam_p, ts)
 
     ranked = sorted(hi_res, key=_rank_key)
-    picked, seen_fams = [], set()
-    for d in ranked:
-        fam = d.get("family") or d["id"]
-        if d["id"] != max_def and fam in seen_fams:
-            continue
-        seen_fams.add(fam)
-        usd, lst, basis, note = pricer.video(d["id"], plan["clip_seconds"], "1080p", bool(d.get("audio") or d.get("audio_guess")))
+    picked, seen_fams, seen_ids = [], set(), set()
+
+    def _add_opt(d, new_unrated=False):
+        want_audio = bool(d.get("audio") or d.get("audio_guess"))
+        usd, lst, basis, note = pricer.video(d["id"], plan["clip_seconds"], "1080p", want_audio)
         res_4k = next((r for r in (d.get("resolutions") or []) if res_px(r) >= 2160), None)
-        hi_labels = [r for r in (d.get("resolutions") or []) if res_px(r) >= 1080]
+        hi_labels = [r for r in (d.get("resolutions") or []) if res_px(r) >= 1080] or ["1080p"]
         picked.append({
             "id": d["id"],
             "name": d["name"],
-            "default": d["id"] == max_def,
+            "default": bool(max_def and d["id"] == max_def),
             "arena_rank": d.get("lb_rank"),
             "is_pareto": bool(d.get("is_pareto")),
             "pareto_rank": d.get("pareto_rank"),
             "quality_elo": d.get("lb_score"),
+            "new_unrated": new_unrated,
+            "age_days": d.get("age_days"),
             "resolutions": hi_labels,
             "supports_4k": bool(res_4k),
-            "audio": bool(d.get("audio") or d.get("audio_guess")),
+            "audio": want_audio,
             "end_frame": bool(d.get("end_frame")),
             "clip_usd": usd,
             "list_usd": lst,
@@ -1506,8 +1599,22 @@ def sota_max_video_options(models_list, i2v_res, pricer, plan, now, max_options=
             "basis": basis,
             "note": note,
         })
-        if len(picked) >= max_options:
+        seen_ids.add(d["id"])
+
+    # Pick top benchmarked high-res models across families first (reserving up to 1 slot for brand-new unrated releases).
+    fresh_hi = [d for d in (i2v_res.get("new_unrated") or []) if d.get("supports_hi_res", True)]
+    rated_cap = max(1, max_options - (1 if fresh_hi else 0))
+    for d in ranked:
+        fam = d.get("family") or d["id"]
+        if d["id"] != max_def and fam in seen_fams:
+            continue
+        seen_fams.add(fam)
+        _add_opt(d, new_unrated=not bool(d.get("lb_score")))
+        if len(picked) >= rated_cap:
             break
+    for d in fresh_hi:
+        if d["id"] not in seen_ids and len(picked) < max_options:
+            _add_opt(d, new_unrated=True)
     return picked
 
 
@@ -1540,19 +1647,20 @@ def _sfx_best_for(d) -> str:
 
 
 def sota_audio_options(models_list, job, job_res, pricer, plan, now, ranks=None, max_options=5) -> list:
-    """Dynamically curated SOTA music or SFX options across families (default first, then Pareto Elo / AUDIO_PRIOR)."""
+    """Dynamically curated SOTA music or SFX options across families (live Max Pareto pick first, then Elo / prior)."""
     by_id = {d["id"]: dict(d) for d in (job_res.get("priced") or []) + (job_res.get("rated") or [])}
     entries = (ranks or {}).get("boards", {}).get(board_for(job, ranks or {}) or "", [])
     scale = normalized(entries)
     all_items = recent(candidates(models_list, job, prune=False), 30)
     for d in all_items:
         d["q"] = quality(d, entries, now, scale)
-    max_def = MAX_DEFAULT_MODELS.get(job)
+    max_pick = (job_res.get("levels") or {}).get("max")
+    max_def = max_pick["id"] if max_pick else None
     old = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
     ranked = sorted(
         all_items,
         key=lambda d: (
-            0 if d["id"] == max_def else 1,
+            0 if (max_def and d["id"] == max_def) else 1,
             0 if d.get("lb_score") else 1,
             -(d.get("lb_score") or 0.0),
             -d["q"],
@@ -1573,7 +1681,7 @@ def sota_audio_options(models_list, job, job_res, pricer, plan, now, ranks=None,
         entry = {
             "id": d["id"],
             "name": d["name"],
-            "default": d["id"] == max_def,
+            "default": bool(max_def and d["id"] == max_def),
             "is_pareto": bool(d.get("is_pareto") or cur.get("is_pareto")),
             "pareto_rank": d.get("pareto_rank") or cur.get("pareto_rank"),
             "quality_elo": d.get("lb_score") or cur.get("lb_score"),
@@ -1596,6 +1704,26 @@ def sota_audio_options(models_list, job, job_res, pricer, plan, now, ranks=None,
     return picked
 
 
+def _new_release_rows(res: dict) -> list:
+    """Flat list of newly released (<30d) unbenchmarked models across jobs with live prices."""
+    rows = []
+    for job in TIER_JOBS:
+        for d in res[job].get("new_unrated") or []:
+            u = unit_of(d, job)
+            rows.append({
+                "job": job,
+                "id": d["id"],
+                "name": d["name"],
+                "age_days": d.get("age_days"),
+                "created": d["created"].strftime("%Y-%m-%d") if d.get("created") else None,
+                "resolutions": d.get("resolutions") or [],
+                "unit_usd": u,
+                "price_label": fmt_price(d, job),
+                "privacy": d.get("privacy"),
+            })
+    return rows
+
+
 def cmd_tiers(a):
     global LANE
     LANE = a.lane or "standard"
@@ -1614,10 +1742,11 @@ def cmd_tiers(a):
     sota_max = sota_max_video_options(models_list, res["i2v"], pricer, plan, now)
     sota_music = sota_audio_options(models_list, "music", res["music"], pricer, plan, now, ranks=ranks)
     sota_sfx = sota_audio_options(models_list, "sfx", res["sfx"], pricer, plan, now, ranks=ranks)
+    new_releases = _new_release_rows(res)
     report = {"generated": common.now_iso(), "lane": LANE, "plan": plan, "recent": a.recent,
               "source": {"name": ranks.get("source"), "date": ranks.get("date"), "credit": ranks.get("credit"),
                          "published": ranks.get("published") or {}, "board_sources": ranks.get("board_sources") or {}},
-              "jobs": {}, "tiers": {}, "max_sota_video": sota_max,
+              "jobs": {}, "tiers": {}, "new_releases": new_releases, "max_sota_video": sota_max,
               "max_sota_music": sota_music, "max_sota_sfx": sota_sfx}
     for job, r in res.items():
         report["jobs"][job] = {"board": r["board"], "basis": r["basis"], "rating_source": r["rating_source"],
@@ -1625,34 +1754,24 @@ def cmd_tiers(a):
                                "rated": [jsonable(d) for d in r["rated"]],
                                "frontier": [d["id"] for d in r["frontier"]],
                                "levels": {lv: (d["id"] if d else None) for lv, d in r["levels"].items()},
+                               "new_unrated": [jsonable(d) for d in r.get("new_unrated") or []],
                                "not_rated": [d["id"] for d in r["unrated"]],
                                "unpriced": {d["id"]: d.get("quote_error", "no price") for d in r["unpriced"]}}
     for lv in LEVELS:
+        # 100% live Pareto frontier picks across every modality (no hardcoded model pins).
         picks = {job: (r["levels"].get(lv) or {}).get("id") for job, r in res.items()}
-        tier_res = a.resolution or TIER_RESOLUTION.get(lv, plan["resolution"])
-        tier_plan = {**plan, "resolution": tier_res}
-        # Pro is the skill's recommended default tier: Seedance 2.5 Flash (720p) + ElevenLabs TTS v4 Turbo
-        # + Lyria 3 Pro music + ElevenLabs Sound Effects v2 (when available in the live catalog).
-        if lv == "pro":
-            for k in ("i2v", "r2v", "tts", "music", "sfx"):
-                if DEFAULT_MODELS.get(k) in models:
-                    picks[k] = DEFAULT_MODELS[k]
-            if not picks.get("sfx") or (DEFAULT_MODELS["sfx"] not in models and res["sfx"]["levels"].get("max")):
-                picks["sfx"] = (res["sfx"]["levels"].get("max") or {}).get("id") or picks.get("sfx")
-        # Max is the flagship high-resolution tier: defaults to Seedance 2.5 (1080p / 4K) + ElevenLabs v4 Turbo
-        # + Lyria 3 Pro music + ElevenLabs Sound Effects v2, paired with live SOTA video/music/SFX pickers.
-        elif lv == "max":
-            for k in ("i2v", "r2v", "tts", "music", "sfx"):
-                if MAX_DEFAULT_MODELS.get(k) in models:
-                    picks[k] = MAX_DEFAULT_MODELS[k]
-            if not picks.get("sfx") or (MAX_DEFAULT_MODELS["sfx"] not in models and res["sfx"]["levels"].get("max")):
-                picks["sfx"] = (res["sfx"]["levels"].get("max") or {}).get("id") or picks.get("sfx")
-        if lv == "pro" and picks.get("i2v") == DEFAULT_MODELS["i2v"]:
-            picks["i2v_audio"] = DEFAULT_MODELS["i2v_audio"]
-        elif lv == "max" and picks.get("i2v") == MAX_DEFAULT_MODELS["i2v"]:
-            picks["i2v_audio"] = MAX_DEFAULT_MODELS["i2v_audio"]
+        want_res = a.resolution or TIER_RESOLUTION.get(lv, plan["resolution"])
+        i2v_id = picks.get("i2v")
+        if i2v_id and i2v_id in models:
+            snapped = standard_body(describe(models[i2v_id], "i2v"), "i2v", plan["clip_seconds"], want_res)
+            tier_res = snapped.get("resolution") or want_res
         else:
-            picks["i2v_audio"] = audio_pick(res["i2v"], lv, models)
+            tier_res = want_res
+        tier_plan = {**plan, "resolution": tier_res}
+        picks["i2v_audio"] = audio_pick(res["i2v"], lv, models)
+        r2v_id = r2v_pick(models_list, models, i2v_id, lv, ranks, now, hi_res_only=(lv == "max"))
+        if r2v_id:
+            picks["r2v"] = r2v_id
         if not picks.get("sfx"):
             picks["sfx"] = sfx_pick(models_list, picks.get("music"), a.recent, now=now)
         if bg:
@@ -1667,15 +1786,14 @@ def cmd_tiers(a):
             tier_entry["sota_music_options"] = sota_music
             tier_entry["sota_sfx_options"] = sota_sfx
         report["tiers"][lv] = tier_entry
-    # Recommended default stack is an exact alias of the Pro tier (Seedance 2.5 Flash 720p + ElevenLabs TTS v4
-    # Turbo + Lyria 3 Pro music + ElevenLabs Sound Effects v2 + Pro-level images).
+    # Recommended default stack is an exact alias of the live Pareto Pro tier.
     report["default"] = {**report["tiers"]["pro"], "name": "Pro (Recommended default)"}
     # ---- the report the agent reads (and adapts for the user, in the user's language)
     src = report["source"]
     L = [f"# Model levels — live from Tokentide {now:%Y-%m-%d} ({LANE} lane)", ""]
     d_info = report["default"]
     L += [
-        "## Recommended default: Pro (propose first unless the user specifies other models)",
+        "## Recommended default: Pro (live Pareto sweet spot — propose first unless the user specifies other models)",
         f"- **Video:** {d_info['names'].get('i2v', '—')} (`{d_info['models'].get('i2v', '—')}`, {d_info.get('video_resolution', '720p')} clips → 1080p master)",
         f"- **Voice-over:** {d_info['names'].get('tts', '—')} (`{d_info['models'].get('tts', '—')}`)",
         f"- **Images (compositing):** {d_info['names'].get('keyframe', '—')} (`{d_info['models'].get('keyframe', '—')}`)",
@@ -1694,10 +1812,11 @@ def cmd_tiers(a):
     else:
         L.append("> **No leaderboard ratings this time** (Arena's dataset couldn't be read, or `--ratings none`): every "
                  "level uses the skill's own estimate. Say so to the user (\"estimated, without independent ratings\").")
-    L += [f"Candidates: the {a.recent} most recent models per job in the live catalog. Prices: what Tokentide charges "
+    L += [f"Candidates: the {a.recent} most recent models per job plus all Tokentide Pareto-frontier models. Prices: what Tokentide charges "
           "right now (live quotes for video, music and SFX, catalog price × today's multiplier for images and voices).",
           f"Plan priced: {plan['videos']} videos × {plan['shots']} shots × {plan['takes']} takes of {plan['clip_seconds']} s "
-          f"(Pro/Essential at 720p, Max at {report['tiers']['max']['video_resolution']}; {plan['audio_shots']} shot per video "
+          f"(Essential at {report['tiers']['essential']['video_resolution']}, Pro at {report['tiers']['pro']['video_resolution']}, "
+          f"Max at {report['tiers']['max']['video_resolution']}; {plan['audio_shots']} shot per video "
           f"with real sound), {plan['keyframes']} product images per shot, {plan['scenes']} backgrounds, ~{plan['vo_chars']} "
           f"characters of voice-over, a {plan['music_seconds']} s track and {plan['sfx']} sound effects per video.", ""]
     L += privacy_warning(models_list)
@@ -1736,19 +1855,32 @@ def cmd_tiers(a):
     lts = [report["tiers"][lv].get("lowtide_usd") for lv in LEVELS]
     if any(lts):
         L.append("| with Low Tide (slower, cheaper) | " + " | ".join(f"≈ {money(x)}" if x else "—" for x in lts) + " |")
-    L += ["", "Essential = " + LEVEL_WHY["essential"] + "; Pro (Recommended default) = Seedance 2.5 Flash (720p clips) + "
-          "ElevenLabs TTS v4 Turbo + Lyria 3 Pro music + ElevenLabs Sound Effects v2 (when available), plus "
-          + LEVEL_WHY["pro"] + " for images; Max (Flagship 1080p / 4K) = Seedance 2.5 (1080p / 4K default) or your pick "
-          "of live SOTA video/music models + ElevenLabs TTS v4 Turbo + ElevenLabs Sound Effects v2 + "
-          + LEVEL_WHY["max"] + " for images.", ""]
+    L += ["", "All three levels come dynamically from Tokentide's live Pareto frontier (never hardcoded): "
+          "Essential = " + LEVEL_WHY["essential"] + "; Pro (Recommended) = " + LEVEL_WHY["pro"] + "; "
+          "Max (Flagship) = " + LEVEL_WHY["max"] + " (requiring >=1080p capability for video).", ""]
+    if new_releases:
+        L += ["## 🆕 Newly released on Tokentide (pending Pareto benchmark — mention optionally to the user)",
+              "| job | model | id | added | resolutions | live price |",
+              "|---|---|---|---|---|---|"]
+        for nr in new_releases:
+            r_str = ", ".join(nr["resolutions"]) if nr["resolutions"] else "—"
+            age_s = f"{nr['created']} ({nr['age_days']}d ago)" if nr.get("created") else "new"
+            L.append(f"| {labels.get(nr['job'], nr['job'])} | {nr['name']} | `{nr['id']}` | {age_s} | {r_str} | {nr['price_label']} |")
+        L += ["These models launched recently and are not scored on Artificial Analysis / Arena yet, so they are not placed "
+              "on a Pareto level automatically — offer them as an optional test pick (`models.py choose --project <P> <job>=<id>`).", ""]
     if sota_max:
-        L += ["## Max — State-of-the-art high-resolution video options (present these when the user picks Max)",
-              "| model | id | Arena | high-res | audio | end frame | 5s @ 1080p |",
+        L += ["## Max — State-of-the-art high-resolution video options (>=1080p; present these when the user picks Max)",
+              "| model | id | Pareto / Elo | high-res | audio | end frame | 5s @ 1080p |",
               "|---|---|---|---|---|---|---|"]
         for opt in sota_max:
-            tag = " *(Max default)*" if opt["default"] else ""
+            tag = " *(Max Pareto pick)*" if opt["default"] else (" 🆕" if opt.get("new_unrated") else "")
+            elo = f"Elo {int(round(opt['quality_elo']))}" if opt.get("quality_elo") else ""
             if opt.get("is_pareto") and opt.get("pareto_rank"):
-                ar = f"#{opt['arena_rank']} · Pareto" if opt.get("arena_rank") else f"Pareto #{opt['pareto_rank']}"
+                ar = f"Pareto #{opt['pareto_rank']}" + (f" ({elo})" if elo else "")
+            elif elo:
+                ar = f"#{opt['arena_rank']} ({elo})" if opt.get("arena_rank") else elo
+            elif opt.get("new_unrated"):
+                ar = "🆕 pending benchmark"
             else:
                 ar = f"#{opt['arena_rank']}" if opt.get("arena_rank") else "latest"
             hr = ", ".join(opt.get("resolutions") or ["1080p"])

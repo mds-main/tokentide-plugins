@@ -35,6 +35,8 @@ def main():
     ap.add_argument("--budget-usd", type=float, default=50.0, help="hard cap for Tokentide spend in this project")
     ap.add_argument("--platforms", default="tiktok,instagram,x")
     ap.add_argument("--languages", default="en")
+    ap.add_argument("--voice-locale", default="",
+                    help="confirmed spoken TTS dialect/accent in BCP-47 form (e.g. es-ES, es-MX, en-US, en-GB, pt-BR)")
     ap.add_argument("--markets", default="")
     ap.add_argument("--url", default="")
     ap.add_argument("--canvas", default="9:16", choices=["9:16", "16:9", "1:1"],
@@ -65,14 +67,18 @@ def main():
             shutil.copy(src, dst)
             copied.append(str(dst.relative_to(root)))
     if not exists:
-        common.save_json(root / "project.json", {
+        proj_data = {
             "name": a.name, "slug": slug, "type": a.type, "created": common.now_iso(), "product_url": a.url,
             "platforms": [p.strip() for p in a.platforms.split(",") if p.strip()],
             "languages": [x.strip() for x in a.languages.split(",") if x.strip()],
             "markets": [x.strip() for x in a.markets.split(",") if x.strip()],
             "budget_usd": a.budget_usd,
             "canvas": a.canvas,
-            "notes": "budget_usd is a hard cap enforced by video.py run; raise it only with the user's OK."})
+            "notes": "budget_usd is a hard cap enforced by video.py run; raise it only with the user's OK.",
+        }
+        if a.voice_locale.strip():
+            proj_data["voice_locale"] = a.voice_locale.strip()
+        common.save_json(root / "project.json", proj_data)
     print(f"{'Updated' if exists else 'Created'} project: {root}")
     for c in copied:
         print(f"  + {c}")

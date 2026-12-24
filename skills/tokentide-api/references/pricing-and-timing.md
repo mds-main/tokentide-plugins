@@ -164,7 +164,7 @@ from openai import OpenAI
 client = OpenAI(base_url="https://api.tokentide.app/v1", api_key=os.environ["TOKENTIDE_API_KEY"],
                 max_retries=0, timeout=900)  # handle refusals yourself; requests can run up to 800 s
 raw = client.chat.completions.with_raw_response.create(
-    model="deepseek-v4-1-flash",
+    model="deepseek-v4-1-flash-1214",
     messages=[{"role": "user", "content": "Classify this support ticket: …"}],
     max_completion_tokens=200,  # and never stream=True on Low Tide
     extra_headers={
@@ -246,7 +246,7 @@ import httpx  # pip install httpx
 
 # Nightly job: 20,000 documents, about 2,000 tokens in and 400 out each. Costs are linear: pass the totals.
 est = httpx.get("https://api.tokentide.app/v1/market/estimate", timeout=30,
-                params={"model": "deepseek-v4-1-flash", "input_tokens": 40_000_000, "output_tokens": 8_000_000}).json()
+                params={"model": "deepseek-v4-1-flash-1214", "input_tokens": 40_000_000, "output_tokens": 8_000_000}).json()
 now = est["now"]
 print("list price:", est["list_cost_usd"], "| now, Standard:", now["standard"]["charge_usd"])
 print("Low Tide:", now["lowtide"]["charge_usd"] if now["lowtide"]["open"] else f"closed ({now['lowtide']['reason']})")
@@ -334,7 +334,7 @@ def run_by_deadline(body, deadline, cap="0.45", standard_cap="0.80", lead=600.0)
 
 
 deadline = time.time() + 8 * 3600
-bodies = [{"model": "deepseek-v4-1-flash", "max_completion_tokens": 400,
+bodies = [{"model": "deepseek-v4-1-flash-1214", "max_completion_tokens": 400,
            "messages": [{"role": "user", "content": f"Summarize:\n{doc}"}]} for doc in ["…", "…"]]  # your inputs
 with ThreadPoolExecutor(max_workers=4) as pool:  # stay under limits.concurrency from GET /v1/account
     results = list(pool.map(lambda body: run_by_deadline(body, deadline), bodies))

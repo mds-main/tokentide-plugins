@@ -50,7 +50,7 @@ import openai
 client = openai.OpenAI(base_url="https://api.tokentide.app/v1", api_key=os.environ["TOKENTIDE_API_KEY"])
 try:
     client.chat.completions.create(
-        model="deepseek-v4-1-flash",  # model ids are examples: the current catalog is GET /v1/models
+        model="deepseek-v4-1-flash-1214",  # model ids are examples: the current catalog is GET /v1/models
         messages=[{"role": "user", "content": "…"}],
         max_completion_tokens=500,
     )

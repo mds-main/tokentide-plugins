@@ -47,7 +47,7 @@ DUPLICATE_WAITS = (3, 12, 25)  # a request that is still running, or was refused
 # pricing fields of each job kind (the same ones Tokentide's own queue-time quote uses).
 VIDEO_QUOTE_KEYS = ("model", "duration", "aspect_ratio", "resolution", "upscale_factor", "enhancement_model",
                     "target_fps", "slowdown_factor", "audio", "video_url")
-AUDIO_QUOTE_KEYS = ("model", "duration_seconds")
+AUDIO_QUOTE_KEYS = ("model", "duration_seconds", "character_count")
 QUOTE_KEYS = VIDEO_QUOTE_KEYS  # cache key for video plans
 MAX_INFLIGHT = 6  # Tokentide allows 8 unfinished video and music jobs per account, together; keep headroom
 
@@ -226,7 +226,7 @@ def quote_body(body, kind="video") -> dict:
     """The /quote body for a queue body: its pricing fields only. Music models priced per thousand
     characters also need `character_count` (the prompt length)."""
     q = {k: body[k] for k in (AUDIO_QUOTE_KEYS if kind == "audio" else VIDEO_QUOTE_KEYS) if k in body}
-    if kind == "audio" and isinstance(body.get("prompt"), str) and body["prompt"]:
+    if kind == "audio" and "character_count" not in q and isinstance(body.get("prompt"), str) and body["prompt"]:
         q["character_count"] = len(body["prompt"])
     return q
 

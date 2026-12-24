@@ -44,6 +44,38 @@ DEFAULT_ASR = "elevenlabs/scribe-v2"
 FALLBACK_ASR = "nvidia/parakeet-tdt-0.6b-v3"
 DEFAULT_PAUSES = {"sentence": 0.45, "clause": 0.36, "comma": 0.22}
 _KOKORO_VOICE_RE = re.compile(r"^[a-z]{2}_[a-z]+$")
+# Kokoro encodes language & regional accent in the 2-letter voice prefix: af/am=en-US, bf/bm=en-GB, ef/em=es-ES, pf/pm=pt-BR.
+_KOKORO_LOCALE_PREFIX = {
+    "en-us": ("af_", "am_"), "en-gb": ("bf_", "bm_"), "en-uk": ("bf_", "bm_"),
+    "es-es": ("ef_", "em_"), "es": ("ef_", "em_"),
+    "pt-br": ("pf_", "pm_"), "pt": ("pf_", "pm_"),
+    "fr": ("ff_",), "it": ("if_", "im_"), "ja": ("jf_", "jm_"), "zh": ("zf_", "zm_"), "hi": ("hf_", "hm_"),
+}
+_ELEVENLABS_STOCK_BY_LOCALE = {
+    "en-gb": ("George", "Alice", "Daniel", "Lily", "Charlie", "Charlotte"),
+    "en-uk": ("George", "Alice", "Daniel", "Lily", "Charlie", "Charlotte"),
+    "en-us": ("Aria", "Sarah", "Liam", "Chris", "Jessica", "Brian"),
+    "en-au": ("Charlie", "Aria"),
+}
+
+
+def normalize_locale(raw: str | None) -> str | None:
+    """Canonicalize a BCP-47 voice dialect tag like 'es_es' / 'EN-uk' -> 'es-ES' / 'en-GB'."""
+    if not raw:
+        return None
+    s = str(raw).strip().replace("_", "-")
+    if not s:
+        return None
+    parts = [p for p in s.split("-") if p]
+    if not parts:
+        return None
+    lang = parts[0].lower()
+    if len(parts) == 1:
+        return lang
+    region = parts[1].upper()
+    if lang == "en" and region == "UK":
+        region = "GB"
+    return f"{lang}-{region}" + (("-" + "-".join(parts[2:])) if len(parts) > 2 else "")
 
 
 def _text_for(a, spec):
@@ -78,32 +110,70 @@ def _voice_entry(root, model):
     return _model_entry(root, model, types=("tts", "music"))
 
 
-def _pick_voice(entry, wanted):
-    """The requested voice if the model offers it (or takes custom voice ids), else the model's default voice."""
+def _pick_voice(entry, wanted, locale=None):
+    """The requested voice if the model offers it (or takes custom voice ids), else a dialect-matched voice
+    when `locale` is supplied, else the model's default voice."""
     spec_ = (entry or {}).get("model_spec") or {}
     mid = (entry or {}).get("id") or ""
+    low_id = mid.lower()
     voices = [str(v) for v in (spec_.get("voices") or [])]
     by_lower = {v.lower(): v for v in voices}
     default = spec_.get("default_voice") or (voices[0] if voices else None)
-    if not wanted:
+    loc = normalize_locale(locale)
+    loc_low = loc.lower() if loc else ""
+    lang = loc_low.split("-")[0] if loc_low else ""
+
+    def _dialect_default():
+        if not loc_low or not voices:
+            return default or "af_sky"
+        if "kokoro" in low_id:
+            prefs = _KOKORO_LOCALE_PREFIX.get(loc_low) or _KOKORO_LOCALE_PREFIX.get(lang)
+            if prefs:
+                if loc_low.startswith("es-") and loc_low != "es-es":
+                    common.log(f"[DIALECT] {mid} only ships Castilian Spanish voices (ef_/em_, es-ES), not {loc}; "
+                               "switch to a multilingual/custom-voice TTS model for native regional accent.")
+                elif loc_low.startswith("pt-") and loc_low != "pt-br":
+                    common.log(f"[DIALECT] {mid} only ships Brazilian Portuguese voices (pf_/pm_, pt-BR), not {loc}.")
+                for pfx in prefs:
+                    hit = next((v for v in voices if v.lower().startswith(pfx)), None)
+                    if hit:
+                        return hit
+        if "elevenlabs" in low_id:
+            if loc_low in _ELEVENLABS_STOCK_BY_LOCALE:
+                for cand in _ELEVENLABS_STOCK_BY_LOCALE[loc_low]:
+                    if cand.lower() in by_lower:
+                        return by_lower[cand.lower()]
+            elif lang and lang != "en":
+                common.log(f"[DIALECT] {mid} has no API language_code lock for {loc}; stock English voices can drift "
+                           "in regional accent (e.g. es-ES vs es-MX). Run a short 1-sentence audition clip first or pass "
+                           "a regional ElevenLabs custom Voice ID (`--voice <id>`).")
         return default or "af_sky"
+
+    if not wanted:
+        return _dialect_default()
     if wanted.lower() in by_lower:
-        return by_lower[wanted.lower()]
+        chosen = by_lower[wanted.lower()]
+        if "elevenlabs" in low_id and lang and lang != "en" and spec_.get("supports_language_code") is False:
+            common.log(f"[DIALECT] Using stock voice '{chosen}' on {mid} for {loc} (no native language_code lock): "
+                       "verify accent with a short 1-sentence audition before generating the full narration.")
+        return chosen
     if not voices:
         return wanted
     if spec_.get("supports_custom_voice_id"):
         # Catch leftover Kokoro voice ids (e.g. 'af_sky' from the example spec) on non-Kokoro models.
-        if _KOKORO_VOICE_RE.fullmatch(wanted) and "kokoro" not in mid.lower():
-            common.log(f"voice '{wanted}' is not offered by {mid} (looks like a Kokoro voice id); using its default "
-                       f"voice '{default}' (`audio.py voices` lists them, or pass a custom voice id)")
-            return default
+        if _KOKORO_VOICE_RE.fullmatch(wanted) and "kokoro" not in low_id:
+            picked = _dialect_default()
+            common.log(f"voice '{wanted}' is not offered by {mid} (looks like a Kokoro voice id); using "
+                       f"'{picked}' (`audio.py voices` lists them, or pass a custom voice id)")
+            return picked
         return wanted
-    common.log(f"voice '{wanted}' is not offered by {mid}; using its default voice '{default}' "
+    picked = _dialect_default()
+    common.log(f"voice '{wanted}' is not offered by {mid}; using '{picked}' "
                f"(`audio.py voices` lists them; set voiceover.voice in the spec)")
-    return default
+    return picked
 
 
-def _tts_queued(a, model, text, voice, speed, entry, out, root, spec, vo):
+def _tts_queued(a, model, text, voice, speed, entry, out, root, spec, vo, locale=None):
     """Voice models on Tokentide's queued audio route: quote -> queue -> poll -> the file (billed per character)."""
     import video  # shared queued-job engine
 
@@ -111,6 +181,9 @@ def _tts_queued(a, model, text, voice, speed, entry, out, root, spec, vo):
     body = {"model": model, "prompt": text}
     if voice:
         body["voice"] = voice
+    loc = normalize_locale(locale)
+    if loc and ms.get("supports_language_code") is True:
+        body["language_code"] = loc
     speed_used = False
     if ms.get("supports_speed") is True and speed is not None:
         spd = float(speed)
@@ -143,25 +216,27 @@ def cmd_tts(a):
     vo = (spec.data.get("voiceover") or {}) if spec else {}
     text = _text_for(a, spec)
     root = spec.root if spec else common.find_project_root(Path(a.out).resolve().parent if a.out else Path.cwd())
-    picks = common.project_meta(root).get("models", {}) if root else {}
+    meta = common.project_meta(root) if root else {}
+    picks = meta.get("models", {})
     cached_models = common.load_models(root) if root else {}
     default_tts = "elevenlabs-tts-v4-turbo" if (not cached_models or "elevenlabs-tts-v4-turbo" in cached_models) else "tts-kokoro"
     model = common.resolve_model(root, a.model or vo.get("model") or picks.get("tts") or default_tts)
     speed = a.speed if a.speed is not None else vo.get("speed", 1.0)
+    locale = normalize_locale(getattr(a, "locale", None) or vo.get("locale") or meta.get("voice_locale"))
     out = Path(a.out) if a.out else (spec.root / "audio" / f"{spec.vid}_vo.{a.format}" if spec else None)
     if not out:
         common.die("--out is required without --spec")
     api.use_project(root)
     entry = _voice_entry(root, model)
     ms = (entry or {}).get("model_spec") or {}
-    voice = _pick_voice(entry, a.voice or vo.get("voice"))
+    voice = _pick_voice(entry, a.voice or vo.get("voice"), locale=locale)
     queued = bool(entry) and entry.get("type") == "music"
     limit = int(ms.get("prompt_character_limit") or 4096) if queued else 4096
     if len(text) > limit:
         common.die(f"Voice-over script is {len(text)} chars; {model} accepts at most {limit:,}. Split or shorten it.")
     speed_note = ""
     if queued:
-        out, speed_used = _tts_queued(a, model, text, voice, speed, entry, out, root, spec, vo)
+        out, speed_used = _tts_queued(a, model, text, voice, speed, entry, out, root, spec, vo, locale=locale)
         if not speed_used:
             speed_note = (f" [speed={speed:g} ignored: model has no native speed control]"
                           if speed is not None and abs(float(speed) - 1.0) > 1e-3
@@ -197,10 +272,14 @@ def cmd_tts(a):
                 "speed control, or lengthen pauses with `audio.py pace`)")
     else:
         flag = "SLOW (aim 2.2-3.2 w/s; tighten script or raise native speed if supported — never time-stretch speech)"
-    print(f"{out}  {dur:.2f}s  {n} words  {pace:.2f} words/s{speed_note}  {flag}")
+    loc_note = f"  locale={locale}" if locale else ""
+    print(f"{out}  {dur:.2f}s  {n} words  {pace:.2f} words/s{loc_note}{speed_note}  {flag}")
     if spec:
         spec.reload()
-        spec.data.setdefault("voiceover", {}).update(file=spec.rel(out), model=model, voice=voice, speed=speed)
+        upd = {"file": spec.rel(out), "model": model, "voice": voice, "speed": speed}
+        if locale:
+            upd["locale"] = locale
+        spec.data.setdefault("voiceover", {}).update(upd)
         spec.save()
 
 
@@ -227,6 +306,8 @@ def cmd_voices(a):
         tags = []
         if ms.get("supports_custom_voice_id"):
             tags.append("custom voice IDs ok")
+        if ms.get("supports_language_code"):
+            tags.append("language_code ok")
         if ms.get("supports_speed") is False:
             tags.append("no native speed")
         tag_s = f" [{', '.join(tags)}]" if tags else ""
@@ -783,14 +864,22 @@ def cmd_transcribe(a):
         if len(raw) > 4_300_000:
             common.die("Audio is still over 4.5 MB after compression; transcribe a shorter file or use `audio.py align`.")
     files = {"file": (send_audio.name, raw, mime)}
+    lang = a.language
+    if not lang:
+        loc_src = ((spec.data.get("voiceover") or {}).get("locale") if spec else None) or (
+            common.project_meta(root).get("voice_locale") if root else None
+        )
+        loc = normalize_locale(loc_src)
+        if loc:
+            lang = loc.split("-")[0]
     try:
-        resp = _post_transcribe(model, a.language, files)
+        resp = _post_transcribe(model, lang, files)
     except api.APIError as e:
         if not explicit_model and model == DEFAULT_ASR and (e.status in (403, 404) or e.code == "model_not_allowed"):
             common.log(f"[audio] {DEFAULT_ASR} unavailable ({e.code or e.status}, e.g. private key); "
                        f"falling back to {FALLBACK_ASR} (note: Parakeet timings are less precise)")
             model = FALLBACK_ASR
-            resp = _post_transcribe(model, a.language, files)
+            resp = _post_transcribe(model, lang, files)
         else:
             raise
     api.log_call("asr", "/audio/transcriptions", model=model, resp=resp)
@@ -1482,8 +1571,9 @@ def main():
     t.add_argument("--spec")
     t.add_argument("--text")
     t.add_argument("--text-file")
-    t.add_argument("--model", help="default spec voiceover.model or tts-kokoro")
-    t.add_argument("--voice", help="default spec voiceover.voice, else the model's default voice (or custom voice ID)")
+    t.add_argument("--model", help="default spec voiceover.model or project @tts")
+    t.add_argument("--voice", help="default spec voiceover.voice, else dialect-matched or model default voice (or custom voice ID)")
+    t.add_argument("--locale", help="spoken dialect/accent in BCP-47 form (e.g. es-ES, es-MX, en-US, en-GB; defaults to spec/project voice_locale)")
     t.add_argument("--speed", type=float)
     t.add_argument("--format", default="mp3", choices=["mp3", "wav", "aac", "flac", "opus"])
     t.add_argument("--out")

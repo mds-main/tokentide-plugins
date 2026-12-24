@@ -59,6 +59,9 @@ python3 SKILL_DIR/scripts/studio.py wait --project P --for selection --timeout 1
 ```
 
 - While waiting, the user can:
+  - Choose to skip the guided UI via the prominent first-page plain-language notice (closing the browser window
+    or clicking **Close & Return to Agent**, which immediately returns `fallback_to_agent: true` with
+    `reason: "plain_language_handoff"` so the agent continues directly in chat).
   - Adjust canvas (`16:9` / `9:16` / `1:1`), genre, target platforms, shot blueprint presets, voice/music/caption
     toggles, live **Estimated Final Video Duration** (with one-click score length matching), budget cap, and
     Standard vs Low Tide lane — with contextual hover `?` help tooltips across all five stages explaining every

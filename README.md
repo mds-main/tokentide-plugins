@@ -17,6 +17,21 @@ the connector is in [`server.json`](server.json).
 | [`tokentide`](plugins/tokentide) plugin       | The Tokentide connector (live prices, Low Tide, quotes, estimates, models, balance, usage and paid calls under your caps) plus the `professional-video`, `reference-video` and `motion-graphics` skills | [Claude, ChatGPT, Codex and Grok Build](#install-the-plugin)      |
 | [`tokentide-api`](skills/tokentide-api) skill | Everything a coding agent needs to set up, build on and optimize the Tokentide API: account and key setup, model choice, cost control, reliability, errors, security and the EU AI Act                  | `npx skills add mds-main/tokentide-plugins --skill tokentide-api` |
 
+## Make AI videos from Claude Code, Codex and Grok Build
+
+The `tokentide` plugin gives a coding agent three video skills. The agent plans the video, shows one itemized price in US
+dollars and waits for your approval before it generates anything; installing the plugin is free.
+
+| Skill                                                               | Use it for                                                                                                           | Guide                                      |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [`professional-video`](plugins/tokentide/skills/professional-video) | A full production from one request: product launches, app walkthroughs, tutorials and ads, with voice-over and music | https://tokentide.app/docs/video-studio    |
+| [`reference-video`](plugins/tokentide/skills/reference-video)       | Shots that follow your own images and audio                                                                          | https://tokentide.app/docs/reference-video |
+| [`motion-graphics`](plugins/tokentide/skills/motion-graphics)       | Mockups, screenshots and diagrams turned into 60 fps animation with Remotion                                         | https://tokentide.app/docs/motion-graphics |
+
+[Install the plugin](#install-the-plugin), sign in once, and ask: "Make a 30-second launch video for this app. Show me the
+plan and the price first." Which skill to use, and what each agent can do without them:
+https://tokentide.app/solutions/ai-video-coding-agents
+
 ## Agent skill for any coding agent
 
 The `tokentide-api` skill teaches Claude Code, Codex, Grok Build, GitHub Copilot, Gemini CLI and other agents that read

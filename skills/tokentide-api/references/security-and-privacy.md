@@ -183,7 +183,7 @@ platform logs method, path with query string, status, host, IP and user agent, n
 ## E2EE and TEE verification
 
 E2EE runs on `POST /v1/chat/completions` only (not `/v1/responses`), with `e2ee-*` models (for example
-`e2ee-glm-5-3-p`, `e2ee-qwen3-6-35b-a3b`, `e2ee-kimi-k3-p`), `stream: true` and the Standard lane; no file
+`e2ee-glm-5-3-p`, `e2ee-qwen3-6-35b-a3b`, `e2ee-kimi-k3-1-pro-p`), `stream: true` and the Standard lane; no file
 inputs (`file` parts are rejected), function calling or web search. Any key mode may call it, at Standard
 prices; responses carry `X-Tokentide-Model-Privacy: e2ee` and Venice's `X-Venice-TEE` and
 `X-Venice-TEE-Provider`.

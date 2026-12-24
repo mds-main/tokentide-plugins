@@ -127,6 +127,39 @@ def start_mock(png_bytes: bytes, mp4_bytes: bytes, mp3_bytes: bytes, jpg_bytes: 
                     if part.startswith("type="):
                         kind = part.split("=", 1)[1]
                 self._send(200, json.dumps({"data": catalog.get(kind, [])}).encode())
+            elif path == "/v1/models/pareto":
+                if not st.get("serve_pareto"):
+                    self._send(404, b'{"error":{"message":"pareto disabled"}}')
+                    return
+                cat = "image"
+                for part in qs.split("&"):
+                    if part.startswith("category="):
+                        cat = part.split("=", 1)[1]
+                pareto_data = {
+                    "image": [
+                        {"id": "muse-image-2", "quality_score": 1196.0, "is_pareto": True, "pricing": {"standard_unit_usd": "0.015"}},
+                        {"id": "gpt-image-2-6-sunburst", "quality_score": 1256.0, "is_pareto": True, "pricing": {"standard_unit_usd": "0.069"}},
+                    ],
+                    "image_edit": [
+                        {"id": "mai-image-2-7-flash-edit", "quality_score": 1180.0, "is_pareto": True, "specs": {"max_input_images": 10}, "pricing": {"standard_unit_usd": "0.015"}},
+                        {"id": "gpt-image-2-5-sunburst-edit", "quality_score": 1215.0, "is_pareto": True, "specs": {"max_input_images": 16}, "pricing": {"standard_unit_usd": "0.062"}},
+                    ],
+                    "video_i2v": [
+                        {"id": "muse-video-2-image-to-video", "quality_score": 1183.0, "is_pareto": True, "specs": {"resolutions": ["720p"]}, "pricing": {"standard_unit_usd": "0.193"}},
+                        {"id": "kling-v4-5-preview-image-to-video", "quality_score": 1194.0, "is_pareto": True, "specs": {"resolutions": ["480p", "1080p"]}, "pricing": {"standard_unit_usd": "0.873"}},
+                        {"id": "future-video-5-image-to-video", "quality_score": 1260.0, "is_pareto": True, "specs": {"resolutions": ["720p", "1080p", "4k"]}, "pricing": {"standard_unit_usd": "1.100"}},
+                    ],
+                    "video_t2v": [
+                        {"id": "future-video-5-text-to-video", "quality_score": 1255.0, "is_pareto": True, "pricing": {"standard_unit_usd": "1.100"}},
+                    ],
+                    "music": [
+                        {"id": "lyria-3-pro", "quality_score": 1064.0, "is_pareto": True, "pricing": {"standard_unit_usd": "0.077"}},
+                    ],
+                    "tts": [
+                        {"id": "elevenlabs-tts-v4-turbo", "quality_score": 1347.0, "is_pareto": True, "pricing": {"standard_unit_usd": "35.50"}},
+                    ],
+                }
+                self._send(200, json.dumps({"object": "pareto_frontier", "category": cat, "data": pareto_data.get(cat, [])}).encode())
             else:
                 self._send(404, b'{"error":{"message":"not found"}}')
 
@@ -357,14 +390,29 @@ def main():
             assert "All 6 default Motion Graphics models available" in doc_out, doc_out
             print("[PASS] 2. doctor.py")
 
-            # 3. init_motion_project.py
+            # 3. init_motion_project.py (fallback when Pareto unavailable + live Pareto when available)
             proj = tmp / "demo-project"
             run([sys.executable, str(SCRIPTS / "init_motion_project.py"), "Self Test Reel", "--dir", str(proj), "--tier", "pro"])
             meta = json.loads((proj / "project.json").read_text())
             assert meta["models"]["image"] == "muse-image-2"
             assert meta["models"]["edit"] == "muse-image-2-edit"
             assert meta["models"]["video"] == "kling-v4-5-preview-image-to-video"
-            print("[PASS] 3. init_motion_project.py (Muse Image 2 + Kling 4.5 Preview defaults)")
+            assert meta["models_source"] == "fallback"
+            st["serve_pareto"] = True
+            try:
+                pproj = tmp / "pareto-max-project"
+                run([sys.executable, str(SCRIPTS / "init_motion_project.py"), "Pareto Max Reel", "--dir", str(pproj),
+                     "--tier", "max", "--voice-locale", "es-ES"])
+                pmeta = json.loads((pproj / "project.json").read_text())
+                assert pmeta["models_source"] == "pareto", pmeta
+                assert pmeta["models"]["image"] == "gpt-image-2-6-sunburst", pmeta
+                assert pmeta["models"]["edit"] == "gpt-image-2-5-sunburst-edit", pmeta
+                assert pmeta["models"]["video"] == "future-video-5-image-to-video", pmeta
+                assert pmeta["models"]["t2v"] == "future-video-5-text-to-video", pmeta
+                assert pmeta["voice_locale"] == "es-ES", pmeta
+            finally:
+                st["serve_pareto"] = False
+            print("[PASS] 3. init_motion_project.py (fallback + live Pareto >=1080p selection + voice_locale)")
 
             # 4. extract_assets.py
             (proj / "assets/mockups/mock.png").write_bytes(png_bytes)

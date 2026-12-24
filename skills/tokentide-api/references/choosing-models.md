@@ -148,13 +148,13 @@ may call, with your current prices.
 
 ```json
 {
-  "id": "deepseek-v4-1-flash",
+  "id": "deepseek-v4-1-flash-1214",
   "type": "text",
-  "model_spec": { "privacy": "private", "pricing": { "input": { "usd": 0.3 }, "output": { "usd": 1.2 } } },
+  "model_spec": { "privacy": "private", "pricing": { "input": { "usd": 0.15 }, "output": { "usd": 0.6 } } },
   "tokentide": {
     "privacy_tier": "private",
-    "standard": { "multiplier": "0.655078", "input_per_1m": "0.196524", "output_per_1m": "0.786094", "per_unit": null, "unit": null },
-    "lowtide": { "open": true, "eligible": true, "multiplier": "0.458555", "input_per_1m": "0.137567", "output_per_1m": "0.550266", "per_unit": null, "unit": null },
+    "standard": { "multiplier": "0.655078", "input_per_1m": "0.098262", "output_per_1m": "0.393047", "per_unit": null, "unit": null },
+    "lowtide": { "open": true, "eligible": true, "multiplier": "0.458555", "input_per_1m": "0.068784", "output_per_1m": "0.275133", "per_unit": null, "unit": null },
     "price_locked_until": null,
     "epoch": "2026-10-31"
   }
@@ -221,18 +221,18 @@ for row in candidates("text", need=("supportsFunctionCalling", "supportsResponse
 
 ## Picking a model per task
 
-| Task                                                                                                  | Start with                     | Example ids                                                                                  | Notes                                                |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Yes-or-no checks, classification, routing, scoring, moderation pre-checks                             | Decision model                 | `clef-api` (Private), `jev-latest` (Anonymized)                                              | Act on the probabilities (decision-models.md)        |
-| Search, similarity, deduplication, clustering, retrieval for RAG                                      | Embedding model                | `text-embedding-qwen3-0-6b`, `text-embedding-qwen3-8b`                                       | One model per index (retrieval.md)                   |
-| Extraction to JSON, tagging, formatting, short summaries, simple translation and rewriting            | Small, fast text model         | `z-ai-glm-5-3-flash`, `deepseek-v4-1-flash`                                                  | Little or no reasoning                               |
-| Long summaries, answers from your documents, drafting, routine coding, tool use with clear steps      | Mid-tier text model            | `zai-org-glm-5-2`, `deepseek-v4-pro`                                                         | Low to medium reasoning                              |
-| Hard reasoning, novel problems, complex coding and debugging, system design, long agent work, high stakes | Frontier text model        | `grok-4-7`, `kimi-k3` (Private); `claude-opus-5-5`, `openai-gpt-55` (privacy mode `all`)     | Compare `medium` and `high` effort before the maximum |
-| Code                                                                                                  | Code-specialized text model    | The model the `default_code` trait names                                                     | Often beats a general frontier model on code         |
-| Screenshots, photos, scanned pages                                                                    | Text model with `supportsVision` | The model the `default_vision` trait names                                                 | Crop and downscale first                             |
-| Images                                                                                                | A fast model, then the premium one | `z-image-turbo` to draft, `flux-3-image` to finish                                       | Fixed `seed` while drafting (media.md)               |
-| Speech; transcription                                                                                 | `tts`; `asr`                   | `tts-kokoro`; `stt-xai-v1`, `openai/whisper-large-v3` (all Private)                          | Test on your own voices and recordings               |
-| Video with a `private` key; music and sound effects                                                   | Private `video`; `music`       | `grok-imagine-text-to-video-private`; `elevenlabs-music` (Anonymized)                        | Music needs `all` or `private_text`                  |
+| Task                                                                                                      | Start with                         | Example ids                                                                              | Notes                                                 |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Yes-or-no checks, classification, routing, scoring, moderation pre-checks                                 | Decision model                     | `clef-api` (Private), `jev-latest` (Anonymized)                                          | Act on the probabilities (decision-models.md)         |
+| Search, similarity, deduplication, clustering, retrieval for RAG                                          | Embedding model                    | `text-embedding-qwen3-0-6b`, `text-embedding-qwen3-8b`                                   | One model per index (retrieval.md)                    |
+| Extraction to JSON, tagging, formatting, short summaries, simple translation and rewriting                | Small, fast text model             | `z-ai-glm-5-3-flash`, `deepseek-v4-1-flash-1214`                                         | Little or no reasoning                                |
+| Long summaries, answers from your documents, drafting, routine coding, tool use with clear steps          | Mid-tier text model                | `zai-org-glm-5-2`, `deepseek-v4-pro-0813`                                                | Low to medium reasoning                               |
+| Hard reasoning, novel problems, complex coding and debugging, system design, long agent work, high stakes | Frontier text model                | `grok-4-7`, `kimi-k3` (Private); `claude-opus-5-5`, `openai-gpt-55` (privacy mode `all`) | Compare `medium` and `high` effort before the maximum |
+| Code                                                                                                      | Code-specialized text model        | The model the `default_code` trait names                                                 | Often beats a general frontier model on code          |
+| Screenshots, photos, scanned pages                                                                        | Text model with `supportsVision`   | The model the `default_vision` trait names                                               | Crop and downscale first                              |
+| Images                                                                                                    | A fast model, then the premium one | `z-image-turbo` to draft, `flux-3-image` to finish                                       | Fixed `seed` while drafting (media.md)                |
+| Speech; transcription                                                                                     | `tts`; `asr`                       | `tts-kokoro`; `stt-xai-v1`, `openai/whisper-large-v3` (all Private)                      | Test on your own voices and recordings                |
+| Video with a `private` key; music and sound effects                                                       | Private `video`; `music`           | `grok-imagine-text-to-video-private`; `elevenlabs-music` (Anonymized)                    | Music needs `all` or `private_text`                   |
 
 ## Procedure: choose a model for a new feature
 
@@ -286,7 +286,7 @@ def evaluate(model: str, max_tokens: int = 500) -> dict:
     return {"model": model, "pass_rate": passed / n, "list_usd": list_usd / n, "charge_usd": charge_usd / n}
 
 
-for model in ["z-ai-glm-5-3-flash", "deepseek-v4-1-flash", "zai-org-glm-5-2"]:  # cheapest first
+for model in ["z-ai-glm-5-3-flash", "deepseek-v4-1-flash-1214", "zai-org-glm-5-2"]:  # cheapest first
     print(evaluate(model))
 ```
 

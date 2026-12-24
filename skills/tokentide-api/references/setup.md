@@ -207,7 +207,7 @@ When you help a user set one up:
 
 - The user pastes the key into the tool or sets `TOKENTIDE_API_KEY` themselves; never ask for it in the chat.
 - Coding agents call tools on every step: pick a model with `supportsFunctionCalling` in `GET /v1/models` (examples:
-  `z-ai-glm-5-3`, `kimi-k3-1-pro`, `deepseek-v4-pro`; with privacy mode `all`, `claude-sonnet-5-5`). Claude, GPT and
+  `z-ai-glm-5-3`, `kimi-k3-1-pro`, `deepseek-v4-pro-0813`; with privacy mode `all`, `claude-sonnet-5-5`). Claude, GPT and
   Gemini need privacy mode `all` (the default for new keys); a `private` key gets `403 model_not_allowed`.
 - Set the tool's maximum output (about 16,000 tokens to start), give the key a daily spend cap, and keep the key on
   Standard: Low Tide takes only non-streaming requests and doesn't suit an interactive agent.

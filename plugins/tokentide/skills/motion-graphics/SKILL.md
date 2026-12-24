@@ -5,7 +5,7 @@ license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root).
 compatibility: Needs a shell with Python 3.8+, Node.js 20+, npm/npx, Chromium/Chrome (for Remotion rendering), FFmpeg (auto-installed by scripts/doctor.py --fix), and network access to api.tokentide.app. Scripts link their own Tokentide key through the connector (link_local_scripts) so the user never creates or pastes a key.
 metadata:
   internal: true
-  version: 1.8.3
+  version: 1.8.5
 ---
 
 # Motion Graphics Studio (Tokentide + Remotion)
@@ -28,18 +28,22 @@ multi-device ecosystems, animated network/audience diagrams, data stories, and l
 
 `SKILL_DIR` below is the folder containing this file; `P` is the project folder created in Phase 0.
 
-## Default Model Lineup (`references/model-strategy.md`)
+## Live Pareto Model Lineup (`references/model-strategy.md`)
 
-By default, **ALL images use Muse Image 2** and **ALL videos use Kling 4.5 Preview**, and you ALWAYS show the
-complete itemized live quote (Standard & Low Tide USD) via `media_batch.py --dry-run` before starting any paid
-generation:
+`init_motion_project.py` queries Tokentide's live daily **Pareto frontier** (`/v1/models/pareto` across
+`image`, `image_edit`, `video_i2v`, `video_t2v`, `music`, and `tts`) filtered by motion-graphics capabilities
+(multi-ref editing `>= 2` inputs; `>= 1080p` video capability for Living Screens & seamless loops) and saves
+the live winners into `P/project.json` — so **Pro** and **Max** stay current automatically whenever newer
+frontier models ship (falling back cleanly to the offline defaults below only when unauthenticated/offline).
+`media_batch.py` reads those picks from `P/project.json` and ALWAYS shows the complete itemized live quote
+(Standard & Low Tide USD) via `media_batch.py --dry-run` before starting any paid generation:
 
-| Role | **Pro (Recommended default)** | **Max (Full 1080p everywhere)** | Notes |
+| Role | **Pro (Pareto sweet spot, default)** | **Max (Pareto flagship `>= 1080p` everywhere)** | Capability / fallback notes |
 |---|---|---|---|
-| **All Images (generate, clean-plate edit, portrait restore, multi-ref up to 10)** | `muse-image-2` + `muse-image-2-edit` (`1K`/`2K`) | `muse-image-2` + `muse-image-2-edit` (`2K`) *(or user-chosen `nano-banana-3` / `nano-banana-3-edit` if native `4K` or 11–14 refs are requested)* | Fast, crisp 2K generation & multi-ref restoration at `$0.02` list |
-| **All Videos (Hero screens, loops, A→B transitions, wall cards, living portraits)** | `kling-v4-5-preview-image-to-video` (`1080p` for hero screens & seamless `start==end` loops; `480p` for small background wall cards & circular living portraits) + `kling-v4-5-preview-text-to-video` | `kling-v4-5-preview-image-to-video` (`1080p` on every shot, `3s–45s`, native `start + end` frame) | Native `start_image == end_image` seamless loops & continuous clips up to `45s` |
+| **Images (generate, clean-plate edit, portrait restore, multi-ref)** | Live Pareto Pro `image` + `image_edit` (`>= 2` inputs; e.g. `muse-image-2` / `muse-image-2-edit`) | Live Pareto Max `image` + `image_edit` (`2K`) | Always check `maxInputImages` when compositing multiple refs |
+| **Videos (Hero screens, loops, A→B transitions, wall cards, living portraits)** | Live Pareto Pro `video_i2v` (`>= 1080p` for hero screens & seamless `start==end` loops; `480p`/`720p` for small background wall cards & circular portraits; e.g. `kling-v4-5-preview-image-to-video`) | Live Pareto Max `video_i2v` (`>= 1080p` on every shot, native `start + end` frame) | Check live `audio_configurable` & `aspect_ratios` constraints |
 | **Cutout / Upscale** | `bria-bg-remover` (`/image/background-remove`) + `upscaler` (`private` 2×/4×) | Same | Crisp alpha cutouts and 2×/4× sharpening |
-| **Music & Frame-Exact SFX** | `lyria-3-pro` + `elevenlabs-sound-effects-v2` | `lyria-3-pro` or `elevenlabs-music-v2-5` (>3 min) + `elevenlabs-sound-effects-v2` | Verify 0 vocals with `audio.py check-instrumental` |
+| **Voice-Over (if used), Music & Frame-Exact SFX** | Live Pareto `tts` + `music` (e.g. `lyria-3-pro`) + `elevenlabs-sound-effects-v2` | Live Pareto Max `tts` + `music` (or `elevenlabs-music-v2-5` for >3 min tracks) + `elevenlabs-sound-effects-v2` | Verify 0 vocals with `audio.py check-instrumental`; **confirm voice dialect/accent before TTS!** |
 
 > **Critical API rules for `kling-v4-5-preview-*` and `muse-image-2-*`:**
 > - `kling-v4-5-preview-*` sets `audio: true` with `audio_configurable: false` (audio is generated with every clip). Never send `"audio": false` in `/video/quote` or `/video/queue`. In Remotion, set `muted` on every `<OffthreadVideo>` inside UI cards/devices so background clips never clash with the engineered SFX + score mix.
@@ -65,11 +69,12 @@ generation:
    ```
    - Checks Python, Node.js ≥20, npm, Chrome/Chromium, plugin-managed FFmpeg, and linked Tokentide key (`link_local_scripts` → `auth.py exchange --code <code>` if missing).
    - If `doctor.py` prints an `[UPDATE]` line, inform the user once in one short line with the update command, then carry on and finish this project on the installed version.
-2. Scaffold project:
+2. Scaffold project (live Pareto lookup runs automatically; pass `--voice-locale` if the video includes voice-over):
    ```bash
-   python3 SKILL_DIR/scripts/init_motion_project.py "<Project Title>" --dir <P> --canvas 16:9 --fps 60 --tier pro --install
+   python3 SKILL_DIR/scripts/init_motion_project.py "<Project Title>" --dir <P> --canvas 16:9 --fps 60 --tier pro [--voice-locale es-ES] --install
    ```
    Copies the Remotion 4 TypeScript workspace + Studio Primitives into `P/remotion/` and creates `P/assets/{mockups,crops,images,cutouts,videos,audio}/`, `P/renders/`, `P/qa/`, and `P/logs/`.
+   - **Mandatory Voice Dialect Gate (whenever TTS voice-over is used):** never guess the regional accent from written conversation text (`es-ES` vs `es-MX` vs `es-AR`, `en-US` vs `en-GB` vs `en-AU`, `pt-BR` vs `pt-PT`, `fr-FR` vs `fr-CA`). Unless the user explicitly stated the dialect/accent, ALWAYS ask them to confirm it before writing the script or calling `audio.py tts --locale <BCP-47>`, save `--voice-locale` in `P/project.json`, match script vocabulary to that dialect, and audition a 1-sentence sample before generating full narration on models without a native `language_code` lock.
 3. Inspect every uploaded mockup visually, identify:
    - Exact hex brand palette (navy/dark base, primary accent, highlight color, card surface).
    - Editable text zones (`showText: false` in the clean plate; stored in `props.json` for preview/localization).

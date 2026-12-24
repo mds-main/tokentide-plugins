@@ -89,14 +89,14 @@ Tokentide catalog as Anonymized models, so the Tokentide key needs privacy mode 
 Tokentide with a vendor model of the same class (answers differ a little). Ids differ, except at Venice. Check
 both catalogs before you ship:
 
-| Model | Id on Tokentide | Fallback provider | Id at the fallback |
-| --- | --- | --- | --- |
-| Claude Opus 5.5 | `claude-opus-5-5` | Anthropic | `claude-opus-5-5` |
-| GPT-5.5 | `openai-gpt-55` | OpenAI | `gpt-5.5` |
-| GLM 5.2 | `zai-org-glm-5-2` | Venice | `zai-org-glm-5-2` |
-| Gemini 3.8 Flash | `gemini-3-8-flash` | Google (Gemini API) | `gemini-3.8-flash` |
-| DeepSeek V4.1 Flash | `deepseek-v4-1-flash` | Vercel AI Gateway | `deepseek/deepseek-v4.1-flash` |
-| gpt-oss-120b | `openai-gpt-oss-120b` | OpenRouter (or another OpenAI-compatible provider) | `openai/gpt-oss-120b` |
+| Model               | Id on Tokentide            | Fallback provider                                  | Id at the fallback             |
+| ------------------- | -------------------------- | -------------------------------------------------- | ------------------------------ |
+| Claude Opus 5.5     | `claude-opus-5-5`          | Anthropic                                          | `claude-opus-5-5`              |
+| GPT-5.5             | `openai-gpt-55`            | OpenAI                                             | `gpt-5.5`                      |
+| GLM 5.2             | `zai-org-glm-5-2`          | Venice                                             | `zai-org-glm-5-2`              |
+| Gemini 3.8 Flash    | `gemini-3-8-flash`         | Google (Gemini API)                                | `gemini-3.8-flash`             |
+| DeepSeek V4.1 Flash | `deepseek-v4-1-flash-1214` | Vercel AI Gateway                                  | `deepseek/deepseek-v4.1-flash` |
+| gpt-oss-120b        | `openai-gpt-oss-120b`      | OpenRouter (or another OpenAI-compatible provider) | `openai/gpt-oss-120b`          |
 
 ### Python implementation
 
@@ -323,7 +323,7 @@ def create_with_retry(max_attempts: int = 5, max_wait: float = 120.0, **params):
 
 
 review = [{"role": "user", "content": "Classify this review as positive or negative: …"}]
-completion = create_with_retry(model="deepseek-v4-1-flash", messages=review, max_completion_tokens=1000)
+completion = create_with_retry(model="deepseek-v4-1-flash-1214", messages=review, max_completion_tokens=1000)
 print(completion.choices[0].message.content)
 ```
 
@@ -349,7 +349,7 @@ one that ran (`GET /v1/account/usage` lists it).
 ## Backup models on Tokentide
 
 `X-Tokentide-Fallback-Models` lists up to 3 other Tokentide models, tried in order when the requested model is
-offline or overloaded: `extra_headers={"X-Tokentide-Fallback-Models": "deepseek-v4-1-flash,z-ai-glm-5-3"}`
+offline or overloaded: `extra_headers={"X-Tokentide-Fallback-Models": "deepseek-v4-1-flash-1214,z-ai-glm-5-3"}`
 (TypeScript: `{ headers: { … } }` as the second argument of `create`). It is never silent: the response's
 `model` field and `X-Tokentide-Model-Fallback` show the model that ran. Pick backups of the same privacy level
 with the features you use (tools, structured output, vision). Only the first 3 ids are tried, and it is never

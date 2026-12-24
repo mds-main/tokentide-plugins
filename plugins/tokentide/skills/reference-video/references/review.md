@@ -13,7 +13,9 @@ hand or face must emerge in the right state. Use the user's approved artwork for
   face only when its sync can be verified.
 - Place the camera, identify the subject and direct one observable movement at a time. Give start and finish
   positions, timing, light direction and a short hold for the cut. Specify the intended speaker and listeners,
-  exact line in quotes, dialect, rhythm, distance to microphone and permitted background sounds. Keep listeners
+  exact line in quotes, confirmed regional dialect/accent (never assumed from written text when no voice
+  recording is supplied — e.g. `es-ES` vs `es-MX`, `en-US` vs `en-GB`), rhythm, distance to microphone and
+  permitted background sounds. Keep listeners
   silent. Give a music sample one specific job such as pulse or instrumentation.
 - Use the fewest unambiguous sources that cover the prompt. Separate identity, pose, palette and location roles.
   Keep a recurring name, silhouette, markings, wardrobe, scale, product geometry, lighting direction, lens family,

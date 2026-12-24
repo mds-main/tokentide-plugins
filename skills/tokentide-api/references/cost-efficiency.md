@@ -31,7 +31,7 @@ token as input on most models. Repeated input costs less on models with a cached
 | 1   | The cheapest model that does each task well                   | Prices differ by more than 100×: a frontier model on a task a small model handles well costs 20 to 100 times more for the same result                                           |
 | 2   | A router: rules, a decision model, escalation on failed check | In studies, a cascade matched the best single model at up to 98% lower cost (FrugalGPT); routers kept 95% of GPT-4's quality on MT Bench at more than 85% lower cost (RouteLLM) |
 | 3   | Decision models for judgments, embeddings for search          | Ticket triage at list prices: about $40 per million tickets on `clef-api`, against about $115 on a small chat model and $4,600 on a frontier one (decision-models.md)           |
-| 4   | Prompt caching                                                | 75% to 97% less on a long prefix sent with every request                                                                                                                        |
+| 4   | Prompt caching                                                | 75% to 95% less on a long prefix sent with every request                                                                                                                        |
 | 5   | Reasoning down or off on simple tasks                         | Reasoning is billed as output; on a simple task it can be most of the bill                                                                                                      |
 | 6   | Short, structured answers                                     | Output tokens are the expensive and the slow ones: halving an answer roughly halves its time                                                                                    |
 | 7   | Only the context the task needs                               | Every message is billed on every request, so each turn of a long conversation costs more                                                                                        |
@@ -62,8 +62,8 @@ Keep frontier models for tasks that need them; cheaper models, decision models a
 | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Yes-or-no checks, classification, routing, scoring, moderation pre-checks                                                               | A decision model (decision-models.md)               | `clef-api`                                                                                           |
 | Search, similarity, deduplication, clustering, retrieval for RAG                                                                        | An embedding model, not a chat model (retrieval.md) | `text-embedding-qwen3-0-6b`, `text-embedding-qwen3-8b`                                               |
-| Extraction to JSON, tagging, formatting, short summaries, simple translation and rewriting                                              | A small, fast model, little or no reasoning         | `z-ai-glm-5-3-flash`, `deepseek-v4-1-flash`                                                          |
-| Long summaries, answers from documents you provide, drafting, routine coding, tool use with clear steps                                 | A mid-tier model, low to medium reasoning           | `zai-org-glm-5-2`, `deepseek-v4-pro`                                                                 |
+| Extraction to JSON, tagging, formatting, short summaries, simple translation and rewriting                                              | A small, fast model, little or no reasoning         | `z-ai-glm-5-3-flash`, `deepseek-v4-1-flash-1214`                                                     |
+| Long summaries, answers from documents you provide, drafting, routine coding, tool use with clear steps                                 | A mid-tier model, low to medium reasoning           | `zai-org-glm-5-2`, `deepseek-v4-pro-0813`                                                            |
 | Hard reasoning, ambiguous or novel problems, complex coding and debugging, system design, long multi-step agent work, high-stakes calls | A frontier model, more reasoning                    | `grok-4-7`, `kimi-k3` (Private); `claude-opus-5-5`, `openai-gpt-55` (Anonymized: privacy mode `all`) |
 
 Venice list prices per million tokens when the docs were written (you pay them times the multiplier; live
@@ -75,8 +75,8 @@ prices on https://tokentide.app/models and in `GET /v1/models`):
 | `claude-opus-5-5`           | Anonymized | $4.00   | $0.20        | $20.00 |
 | `grok-4-7`                  | Private    | $2.27   | $0.57        | $6.80  |
 | `zai-org-glm-5-2`           | Private    | $1.40   | $0.26        | $4.40  |
-| `deepseek-v4-pro`           | Private    | $1.65   | $0.33        | $3.30  |
-| `deepseek-v4-1-flash`       | Private    | $0.30   | $0.0075      | $1.20  |
+| `deepseek-v4-pro-0813`      | Private    | $1.65   | $0.165       | $4.95  |
+| `deepseek-v4-1-flash-1214`  | Private    | $0.15   | $0.0075      | $0.60  |
 | `z-ai-glm-5-3-flash`        | Private    | $0.15   | $0.03        | $0.50  |
 | `claude-haiku-5-5`          | Anonymized | $0.10   | $0.01        | $0.50  |
 | `text-embedding-qwen3-0-6b` | Private    | $0.0125 | –            | –      |
@@ -187,8 +187,8 @@ def run(task: str, feature: str = "") -> str:
 ## Prompt caching
 
 Many models bill input that repeats the start of a recent request at a cached-input price: $0.20 instead of
-$4.00 per million tokens on `claude-opus-5-5`, $0.0075 instead of $0.30 on `deepseek-v4-1-flash` (list
-prices). A long system prompt, handbook or example set sent with every request then costs 75% to 97% less.
+$4.00 per million tokens on `claude-opus-5-5`, $0.0075 instead of $0.15 on `deepseek-v4-1-flash-1214` (list
+prices). A long system prompt, handbook or example set sent with every request then costs 75% to 95% less.
 `GET /v1/models` shows each model's cached-input price (`cache_input`); Claude models also charge a little
 more when a prompt is first written to the cache (`cache_write`), which pays for itself from the first reuse.
 
@@ -207,7 +207,7 @@ HANDBOOK = open("support_handbook.md").read()  # thousands of tokens, identical 
 
 def answer(conversation_id: str, question: str) -> str:
     reply = tokentide.chat.completions.create(
-        model="deepseek-v4-1-flash",
+        model="deepseek-v4-1-flash-1214",
         max_completion_tokens=800,
         messages=[
             {"role": "system", "content": "You answer questions about our product.\n\n" + HANDBOOK},  # unchanged: cached
@@ -237,7 +237,7 @@ Reasoning is billed as output tokens (`usage.completion_tokens_details.reasoning
 
 ```python
 reply = tokentide.chat.completions.create(
-    model="deepseek-v4-1-flash",
+    model="deepseek-v4-1-flash-1214",
     reasoning_effort="low",  # a simple task: think briefly
     max_completion_tokens=500,
     messages=[{"role": "user", "content": "Extract the invoice number from this email: …"}],
@@ -335,7 +335,7 @@ class Ledger:
 
 ledger = Ledger()
 raw = tokentide.chat.completions.with_raw_response.create(
-    model="deepseek-v4-1-flash",
+    model="deepseek-v4-1-flash-1214",
     max_completion_tokens=200,
     messages=[{"role": "user", "content": "Extract the invoice number from this email: …"}],
     extra_headers={"X-Client-Request-Id": "invoice-7f3a"},  # your own id: support can find the request by it

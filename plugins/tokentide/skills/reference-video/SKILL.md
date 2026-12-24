@@ -4,7 +4,7 @@ description: Generate a video from a specific prompt and supplied reference asse
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
 metadata:
   internal: true
-  version: 1.8.3
+  version: 1.8.5
 ---
 
 # Reference video
@@ -33,9 +33,15 @@ and style. Do not dilute a deliberate close-up, dramatic action, stillness, voic
    embedded in them. Exclude input footage, even as a motion template or element. Accept stills and audio supplied
    separately. Only generated takes are opened as video locally for review, still handoff and assembly.
 3. Distinguish **sound to imitate** (a conditioning sample), **sound to play** (a local track at its original
-   timing) and **new native sound**. Confirm permission for identifiable likenesses, voices and recordings. Keep
-   exact artwork and sound local whenever possible. Explain which inputs leave the machine and the model's privacy
-   level before spending. Never upload references to a public host to work around limits.
+   timing) and **new native sound**. **Mandatory dialect/accent check:** whenever the prompt includes spoken
+   dialogue (or voice-over) **without** a user-supplied voice recording and does not explicitly state the
+   regional accent, **ALWAYS ask the user to confirm the exact spoken dialect/accent** (e.g. `es-ES` Spain vs
+   `es-MX` Mexico vs `es-AR` Argentina; `en-US` vs `en-GB` vs `en-AU`; `pt-BR` vs `pt-PT`; `fr-FR` vs `fr-CA`)
+   before planning or generating — text alone identifies the language, not the accent, and the wrong dialect
+   ruins generated dialogue. Write the confirmed dialect explicitly into the global rules and shot prompts.
+   Confirm permission for identifiable likenesses, voices and recordings. Keep exact artwork and sound local
+   whenever possible. Explain which inputs leave the machine and the model's privacy level before spending.
+   Never upload references to a public host to work around limits.
 4. For planning only, stop with the plan. For generation, run `python3 -B S/doctor.py --fix`. If unlinked, call
    `link_local_scripts`, then `python3 -B S/auth.py exchange --code <one-use-code>` immediately. Without a connector
    use `S/auth.py login`. Never request or print a key. On a 401 relink. If no shell is available, follow

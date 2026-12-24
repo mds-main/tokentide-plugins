@@ -34,7 +34,7 @@ rules in `pricing-and-timing.md`, media jobs and uploads in `media.md`.
   opaque hash of your account) and a per-account `prompt_cache_key`; never on E2EE requests.
 - Not available: Venice's `/api_keys` and `/billing` (see https://tokentide.app/app/keys, `GET /v1/account`),
   voice cloning and the voice changer. Venice API keys and x402 credentials are never accepted.
-- Model ids here (`deepseek-v4-1-flash`, `zai-org-glm-5-2`, …) are examples; current ids: `GET /v1/models`.
+- Model ids here (`deepseek-v4-1-flash-1214`, `zai-org-glm-5-2`, …) are examples; current ids: `GET /v1/models`.
 - Tokentide's own helpers, `@tokentide/sdk` (TypeScript) and `tokentide` (Python), are not on npm or PyPI yet
   (publication is planned): use the OpenAI SDK and plain HTTP.
 
@@ -151,7 +151,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="https://api.tokentide.app/v1", api_key=os.environ["TOKENTIDE_API_KEY"])
 raw = client.chat.completions.with_raw_response.create(
-    model="deepseek-v4-1-flash",
+    model="deepseek-v4-1-flash-1214",
     messages=[{"role": "user", "content": "Explain the tides in one sentence."}],
     max_completion_tokens=200,
     extra_headers={"X-Tokentide-Max-Multiplier": "0.80"},  # refuse rather than pay more than 0.80 x list
@@ -178,8 +178,8 @@ In TypeScript, read `response.headers.get('x-tokentide-charge-usd')` after
   "object": "chat.completion.chunk",
   "choices": [],
   "usage": { "prompt_tokens": 14, "completion_tokens": 31, "total_tokens": 45 },
-  "cost": { "usd": 0.000028, "diem": 0 },
-  "tokentide": { "list_cost_usd": "0.000042", "multiplier": "0.655078", "lane": "standard", "epoch": "2026-10-31", "savings_usd": "0.000014" }
+  "cost": { "usd": 0.000014, "diem": 0 },
+  "tokentide": { "list_cost_usd": "0.000021", "multiplier": "0.655078", "lane": "standard", "epoch": "2026-10-31", "savings_usd": "0.000007" }
 }
 ```
 
@@ -209,13 +209,13 @@ In TypeScript, read `response.headers.get('x-tokentide-charge-usd')` after
 
 ```json
 {
-  "id": "deepseek-v4-1-flash",
+  "id": "deepseek-v4-1-flash-1214",
   "type": "text",
-  "model_spec": { "privacy": "private", "pricing": { "input": { "usd": 0.3 }, "output": { "usd": 1.2 } } },
+  "model_spec": { "privacy": "private", "pricing": { "input": { "usd": 0.15 }, "output": { "usd": 0.6 } } },
   "tokentide": {
     "privacy_tier": "private",
-    "standard": { "multiplier": "0.655078", "input_per_1m": "0.196524", "output_per_1m": "0.786094", "per_unit": null, "unit": null },
-    "lowtide": { "open": true, "eligible": true, "multiplier": "0.458555", "input_per_1m": "0.137567", "output_per_1m": "0.550266", "per_unit": null, "unit": null },
+    "standard": { "multiplier": "0.655078", "input_per_1m": "0.098262", "output_per_1m": "0.393047", "per_unit": null, "unit": null },
+    "lowtide": { "open": true, "eligible": true, "multiplier": "0.458555", "input_per_1m": "0.068784", "output_per_1m": "0.275133", "per_unit": null, "unit": null },
     "price_locked_until": null,
     "epoch": "2026-10-31"
   }

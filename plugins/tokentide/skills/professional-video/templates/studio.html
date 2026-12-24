@@ -314,6 +314,29 @@ body[data-step="premiere"] .aurora-veil {
 }
 .stage-header p { margin: 0; color: var(--tt-fg-muted); font-size: clamp(0.92rem, 0.88rem + 0.2vw, 1.06rem); max-width: 64ch; }
 
+/* Prominent Plain-Language Handoff Notice (Act 1 · Brief) */
+.plain-lang-notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  padding: 16px 20px; border-radius: 20px; margin-bottom: clamp(18px, 2vw, 24px);
+  background: linear-gradient(125deg, color-mix(in oklch, var(--tt-amber-400) 15%, var(--tt-surface-raised)), color-mix(in oklch, var(--tt-lagoon-500) 10%, var(--tt-surface-glass)));
+  backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  border: 1.5px solid color-mix(in oklch, var(--tt-lowtide) 50%, var(--tt-line-glass));
+  box-shadow: 0 18px 42px -22px color-mix(in oklch, var(--tt-lowtide) 45%, oklch(0 0 0 / 0.55)), inset 0 1px 0 oklch(1 0 0 / 0.08);
+}
+.plain-lang-left { display: flex; align-items: flex-start; gap: 14px; flex: 1 1 360px; min-width: 0; }
+.plain-lang-icon {
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; margin-top: 2px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--tt-lowtide-soft);
+  border: 1px solid color-mix(in oklch, var(--tt-lowtide) 44%, transparent);
+  color: var(--tt-lowtide); font-size: 18px; line-height: 1;
+}
+.plain-lang-body { min-width: 0; }
+.plain-lang-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.plain-lang-title { font-size: 0.98rem; font-weight: 660; letter-spacing: -0.015em; color: var(--tt-fg); }
+.plain-lang-text { margin: 0; font-size: 0.86rem; color: var(--tt-fg-muted); line-height: 1.48; max-width: 78ch; }
+.plain-lang-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
 /* Calm Focused Container for Simple Acts (expands gracefully on Ultra-Wide) */
 .brief-layout {
   display: grid;
@@ -986,6 +1009,8 @@ input[type="range"] { width: 100%; accent-color: var(--tt-accent); cursor: point
   .sticky-bar { bottom: 10px; padding: 10px 12px; border-radius: 16px; }
   .sticky-bar .btn { width: 100%; }
   .sticky-bar > div { width: 100%; justify-content: space-between; }
+  .plain-lang-notice { padding: 14px 15px; border-radius: 16px; }
+  .plain-lang-actions, .plain-lang-actions .btn { width: 100%; }
   .asset-grid { grid-template-columns: 1fr; }
 }
 </style>
@@ -1074,13 +1099,13 @@ input[type="range"] { width: 100%; accent-color: var(--tt-accent); cursor: point
 <!-- Closed Curtain -->
 <div class="closed-curtain hidden" id="closed-curtain">
   <div class="closed-box">
-    <div style="margin-bottom:14px"><span class="badge badge-mint">HANDOFF COMPLETE</span></div>
-    <h2 style="margin:8px 0 10px;font-size:1.85rem;letter-spacing:-0.035em" class="text-tide">Returned to your coding agent</h2>
-    <p style="margin:0 0 22px;color:var(--tt-fg-muted);font-size:0.95rem">
+    <div style="margin-bottom:14px"><span class="badge badge-mint" id="closed-badge">HANDOFF COMPLETE</span></div>
+    <h2 id="closed-title" style="margin:8px 0 10px;font-size:1.85rem;letter-spacing:-0.035em" class="text-tide">Returned to your coding agent</h2>
+    <p id="closed-desc" style="margin:0 0 22px;color:var(--tt-fg-muted);font-size:0.95rem">
       Tokentide Studio has synced every deliverable and shut down cleanly. You can close this tab — your coding agent now has the full results.
     </p>
     <div id="closed-extra" class="num" style="font-size:0.78rem;color:var(--tt-fg-subtle);margin-bottom:18px"></div>
-    <button class="btn btn-ghost" onclick="window.close()">Close Tab</button>
+    <button class="btn btn-ghost" id="closed-close-btn" onclick="window.close()">Close Tab</button>
   </div>
 </div>
 
@@ -1154,6 +1179,122 @@ const I18N = {
     shareCopy: "Copy Share Receipt",
     shareCopied: "Share receipt copied ✓",
     shareRefPh: "Referral code (optional)",
+    plainLangBadge: "PLAIN-LANGUAGE OPTION",
+    plainLangTitle: "Prefer to describe what you need in plain English?",
+    plainLangBody: "You do not need to use this guided interface. Simply close this browser window at any time and return to your coding agent to explain your video in plain language — your agent will immediately take over and continue in chat.",
+    plainLangBtn: "Close & Return to Agent →",
+    videoTitleLbl: "Video title",
+    videoTitlePh: "e.g. Product Launch Film",
+    canvasLbl: "Shape & screen orientation",
+    canvas169: "16:9 Widescreen",
+    canvas169Sub: "YouTube · Web · Guides",
+    canvas916: "9:16 Vertical",
+    canvas916Sub: "Shorts · Reels · TikTok",
+    canvas11: "1:1 Square",
+    canvas11Sub: "LinkedIn · Feeds",
+    prodStyleLbl: "Production style",
+    prodStyleHint: "Auto-configures pacing & shots",
+    presetCapTitle: "App / Screen Guide",
+    presetCapDesc: "Sharp real screenshots + voice & music ($0 AI clips)",
+    presetHybTitle: "Studio Film",
+    presetHybDesc: "Recommended · AI cinema + voice, score & captions",
+    presetCinTitle: "Cinematic Hero",
+    presetCinDesc: "Richer 6-shot story arc + custom score & SFX",
+    defaultBadge: "Default",
+    shareWhereLbl: "Where will you share it?",
+    shareWhereHint: "Auto safe-zones & copy",
+    advSettingsTitle: "Advanced Studio Settings",
+    hide: "Hide",
+    customize: "Customize",
+    blueprintEyebrow: "SHOT & AUDIO BLUEPRINT",
+    voiceOverChip: "Voice-Over",
+    origMusicChip: "Original Music",
+    burnCaptionsChip: "Burn-in Captions",
+    budgetCapLbl: "Hard spending cap (USD)",
+    autoEnforced: "Auto-enforced",
+    laneLbl: "Tokentide inference lane",
+    stdLaneSub: "Immediate · priority",
+    ltLaneClosed: "Closed now · falls back",
+    ltLaneOpen: "Best-effort · slower",
+    genreLbl: "Genre / workflow depth",
+    notesLbl: "Director notes — style, voice, music mood",
+    notesPh: "e.g. Crisp editorial tone, warm narrator, minimal electronic score…",
+    optionalParen: "(optional)",
+    optionalBadge: "Optional",
+    readySuffix: "ready",
+    dropPrompt: "Drop files here or click to browse",
+    savesStraightTo: "Saves straight to",
+    saveUploadsAs: "Save uploads as:",
+    yourSetup: "YOUR SETUP",
+    pricingNow: "Pricing…",
+    liveQuoteLbl: "Live Quote",
+    selected: "Selected",
+    choosePrefix: "Choose",
+    advModelsTitle: "Advanced: View & Customize Individual Models",
+    customizeModels: "Customize Models",
+    whatsIncluded: "What's Included",
+    fullReceiptTitle: "Full Itemized Receipt",
+    viewBreakdown: "View Breakdown",
+    totalEstimate: "TOTAL ESTIMATE",
+    startingProd: "Starting production…",
+    agentStartsNow: "Agent starts immediately",
+    withinCap: "Within your budget cap",
+    aboveCap: "Above your budget cap",
+    raiseCapTo: "Raise cap to",
+    msPlan: "Plan & References",
+    msFrames: "Visual Frames",
+    msMotion: "Video Motion",
+    msAudio: "Voice, Music & Edit",
+    msQa: "Quality & Delivery",
+    watchPremiere: "Watch Premiere →",
+    folderBtn: "Folder",
+    closeStudioBtn: "Close Studio",
+    prodDefaultDetail: "Your coding agent is directing the production live. Sit back — we'll alert you only if a creative pick is needed.",
+    inspectConsole: "Inspect Live Shots, Media Gallery, Audio & Director Feed",
+    openConsole: "Open Console",
+    cpConfirm: "✓ Confirm & Continue →",
+    cpRevise: "Request Changes",
+    cpNotePh: "Optional note for your director agent…",
+    prodReceipt: "Production Receipt",
+    totalSpent: "Total Spent",
+    tideSaved: "Tide Saved",
+    outputFolderEyebrow: "YOUR OUTPUT FOLDER",
+    outputFolderDesc: "All produced videos, thumbnails, subtitles, and upload copy live right here",
+    copyPath: "Copy Path",
+    openFolderShort: "Open Folder",
+    keyDeliverables: "KEY DELIVERABLES",
+    keyDeliverablesSub: "What you need to publish or share",
+    exploreVaultTitle: "Explore All Studio Files & Folder Map",
+    browseAllFiles: "Browse All Files",
+    filterFilesPh: "Filter files…",
+    folderMapEyebrow: "FOLDER MAP — CLICK ANY FOLDER TO OPEN",
+    switchLangTitle: "Switch language (EN / ES)",
+    toggleThemeTitle: "Toggle Dark / Light theme",
+    reconnecting: "Reconnecting…",
+    closedPremBadge: "HANDOFF COMPLETE",
+    closedPremTitle: "Returned to your coding agent",
+    closedPremBody: "Tokentide Studio has synced every deliverable and shut down cleanly. You can close this tab — your coding agent now has the full results.",
+    closedSetupBadge: "RETURNED TO AGENT",
+    closedSetupTitle: "Continue in plain language with your coding agent",
+    closedSetupBody: "Tokentide Studio has closed cleanly and handed control back to your coding agent. You can close this window and describe your video directly in chat.",
+    closedErrBadge: "AGENT HANDOFF",
+    closedErrTitle: "Returning control to your coding agent",
+    closedErrBody: "Studio hit a display issue and handed your session right back to the coding agent so your video continues uninterrupted in chat.",
+    closedCloseTab: "Close Tab",
+    closedArchivePrefix: "Offline Premiere Archive saved: ",
+    toastArchive: "Archive mode — start studio.py to interact live.",
+    toastAutoCapOn: "Agent will capture live app screenshots automatically ✓",
+    toastApproved: "Approved! Starting production…",
+    toastSubmitFail: "Could not submit selection — check Studio server.",
+    toastCpOk: "Confirmed — resuming agent ✓",
+    toastCpRev: "Feedback sent ✓",
+    toastCpFail: "Could not send checkpoint response — check Studio server.",
+    toastPathCopied: "Project path copied ✓",
+    toastCopied: "Copied to clipboard ✓",
+    toastUploadOk: "Uploaded",
+    toastUploadFail: "Upload failed for",
+    toastUploadTooBig: "File exceeds 25 MB limit:",
+    toastMatchScore: "Score duration matched to",
   },
   es: {
     steps: [
@@ -1211,6 +1352,122 @@ const I18N = {
     shareCopy: "Copiar recibo",
     shareCopied: "Recibo copiado ✓",
     shareRefPh: "Código de referido (opcional)",
+    plainLangBadge: "OPCIÓN EN LENGUAJE NATURAL",
+    plainLangTitle: "¿Prefieres describir lo que necesitas en tus propias palabras?",
+    plainLangBody: "No hace falta usar esta interfaz guiada. Puedes cerrar esta ventana del navegador en cualquier momento y volver a tu agente de código para explicarle tu vídeo en lenguaje natural: retomará el control de inmediato y continuará desde el chat.",
+    plainLangBtn: "Cerrar y volver al agente →",
+    videoTitleLbl: "Título del vídeo",
+    videoTitlePh: "ej. Vídeo de lanzamiento de producto",
+    canvasLbl: "Formato y orientación",
+    canvas169: "16:9 Panorámico",
+    canvas169Sub: "YouTube · Web · Guías",
+    canvas916: "9:16 Vertical",
+    canvas916Sub: "Shorts · Reels · TikTok",
+    canvas11: "1:1 Cuadrado",
+    canvas11Sub: "LinkedIn · Feeds",
+    prodStyleLbl: "Estilo de producción",
+    prodStyleHint: "Configura ritmo y planos automáticamente",
+    presetCapTitle: "Guía de App / Pantalla",
+    presetCapDesc: "Capturas reales nítidas + voz y música ($0 en clips IA)",
+    presetHybTitle: "Vídeo de Estudio",
+    presetHybDesc: "Recomendado · cine IA + voz, música y subtítulos",
+    presetCinTitle: "Cine Hero",
+    presetCinDesc: "Arco narrativo de 6 planos + banda sonora y SFX",
+    defaultBadge: "Por defecto",
+    shareWhereLbl: "¿Dónde lo vas a publicar?",
+    shareWhereHint: "Zonas seguras y copy automáticos",
+    advSettingsTitle: "Ajustes avanzados del estudio",
+    hide: "Ocultar",
+    customize: "Personalizar",
+    blueprintEyebrow: "PLAN DE PLANOS Y AUDIO",
+    voiceOverChip: "Locución",
+    origMusicChip: "Música original",
+    burnCaptionsChip: "Subtítulos incrustados",
+    budgetCapLbl: "Tope máximo de gasto (USD)",
+    autoEnforced: "Aplicado automáticamente",
+    laneLbl: "Carril de inferencia Tokentide",
+    stdLaneSub: "Inmediato · prioritario",
+    ltLaneClosed: "Cerrado ahora · pasa a Standard",
+    ltLaneOpen: "Best-effort · más lento",
+    genreLbl: "Género / enfoque narrativo",
+    notesLbl: "Notas de dirección — estilo, voz, música",
+    notesPh: "ej. Tono editorial limpio, voz cálida, música electrónica minimalista…",
+    optionalParen: "(opcional)",
+    optionalBadge: "Opcional",
+    readySuffix: "listos",
+    dropPrompt: "Arrastra archivos aquí o haz clic para elegir",
+    savesStraightTo: "Se guarda directamente en",
+    saveUploadsAs: "Guardar archivos como:",
+    yourSetup: "TU CONFIGURACIÓN",
+    pricingNow: "Calculando…",
+    liveQuoteLbl: "Precio en vivo",
+    selected: "Seleccionado",
+    choosePrefix: "Elegir",
+    advModelsTitle: "Avanzado: Ver y personalizar modelos individuales",
+    customizeModels: "Personalizar modelos",
+    whatsIncluded: "Qué incluye",
+    fullReceiptTitle: "Desglose completo por partida",
+    viewBreakdown: "Ver desglose",
+    totalEstimate: "ESTIMACIÓN TOTAL",
+    startingProd: "Iniciando rodaje…",
+    agentStartsNow: "El agente empieza al instante",
+    withinCap: "Dentro de tu tope de gasto",
+    aboveCap: "Supera tu tope de gasto",
+    raiseCapTo: "Subir tope a",
+    msPlan: "Plan y referencias",
+    msFrames: "Fotogramas clave",
+    msMotion: "Movimiento de vídeo",
+    msAudio: "Voz, música y montaje",
+    msQa: "Calidad y entrega",
+    watchPremiere: "Ver estreno →",
+    folderBtn: "Carpeta",
+    closeStudioBtn: "Cerrar Studio",
+    prodDefaultDetail: "Tu agente de código está dirigiendo la producción en vivo. Relájate: solo te avisaremos si hace falta una elección creativa.",
+    inspectConsole: "Inspeccionar planos, galería visual, audio y registro en vivo",
+    openConsole: "Abrir consola",
+    cpConfirm: "✓ Confirmar y continuar →",
+    cpRevise: "Pedir cambios",
+    cpNotePh: "Nota opcional para tu agente director…",
+    prodReceipt: "Recibo de producción",
+    totalSpent: "Gasto total",
+    tideSaved: "Ahorro de marea",
+    outputFolderEyebrow: "TU CARPETA DE SALIDA",
+    outputFolderDesc: "Todos los vídeos, portadas, subtítulos y textos de publicación están aquí",
+    copyPath: "Copiar ruta",
+    openFolderShort: "Abrir carpeta",
+    keyDeliverables: "ENTREGABLES CLAVE",
+    keyDeliverablesSub: "Todo lo necesario para publicar o compartir",
+    exploreVaultTitle: "Explorar todos los archivos y mapa de carpetas",
+    browseAllFiles: "Ver todos los archivos",
+    filterFilesPh: "Filtrar archivos…",
+    folderMapEyebrow: "MAPA DE CARPETAS — HAZ CLIC PARA ABRIR",
+    switchLangTitle: "Cambiar idioma (EN / ES)",
+    toggleThemeTitle: "Cambiar tema oscuro / claro",
+    reconnecting: "Reconectando…",
+    closedPremBadge: "ENTREGA COMPLETA",
+    closedPremTitle: "Control devuelto a tu agente de código",
+    closedPremBody: "Tokentide Studio ha sincronizado todos los entregables y se ha cerrado correctamente. Ya puedes cerrar esta pestaña: tu agente tiene todos los resultados.",
+    closedSetupBadge: "VUELTA AL AGENTE",
+    closedSetupTitle: "Continúa en lenguaje natural con tu agente",
+    closedSetupBody: "Tokentide Studio se ha cerrado correctamente y ha devuelto el control a tu agente de código. Ya puedes cerrar esta ventana y describir tu vídeo directamente en el chat.",
+    closedErrBadge: "VUELTA AL AGENTE",
+    closedErrTitle: "Devolviendo el control a tu agente de código",
+    closedErrBody: "Studio encontró un problema visual y ha devuelto la sesión a tu agente para que tu vídeo continúe sin interrupciones en el chat.",
+    closedCloseTab: "Cerrar pestaña",
+    closedArchivePrefix: "Archivo de estreno offline guardado en: ",
+    toastArchive: "Modo archivo — inicia studio.py para interactuar en vivo.",
+    toastAutoCapOn: "Tu agente capturará las pantallas de la app automáticamente ✓",
+    toastApproved: "¡Aprobado! Iniciando producción…",
+    toastSubmitFail: "No se pudo enviar la selección — revisa el servidor de Studio.",
+    toastCpOk: "Confirmado — reanudando agente ✓",
+    toastCpRev: "Comentarios enviados ✓",
+    toastCpFail: "No se pudo enviar la respuesta — revisa el servidor de Studio.",
+    toastPathCopied: "Ruta del proyecto copiada ✓",
+    toastCopied: "Copiado al portapapeles ✓",
+    toastUploadOk: "Subido",
+    toastUploadFail: "Error al subir",
+    toastUploadTooBig: "El archivo supera el límite de 25 MB:",
+    toastMatchScore: "Duración de la música ajustada a",
   },
 };
 
@@ -1831,10 +2088,17 @@ function renderDurationPanel(dr) {
     </div>`;
 }
 
+function lsGet(k, fallback = "") {
+  try { return localStorage.getItem(k) || fallback; } catch (_) { return fallback; }
+}
+function lsSet(k, v) {
+  try { localStorage.setItem(k, v); } catch (_) {}
+}
+
 const state = {
   data: BOOT.initialState || {},
   lang: (BOOT.initialState && BOOT.initialState.ui_lang === "es") ? "es" : "en",
-  theme: localStorage.getItem("tt_studio_theme") || "dark",
+  theme: lsGet("tt_studio_theme", "dark"),
   viewStep: (BOOT.initialState && BOOT.initialState.step) || "brief",
   lastRenderedStep: null,
   activePreset: "hybrid",
@@ -1847,12 +2111,16 @@ const state = {
   prodTab: "shots",
   premiereMedia: "master",
   shareFmt: "x",
-  shareRef: (() => { try { return localStorage.getItem("tt_studio_ref") || ""; } catch (_) { return ""; } })(),
+  shareRef: lsGet("tt_studio_ref", ""),
   vaultFilter: "all",
   vaultQuery: "",
   uploadCat: "product",
   repricing: false,
+  quoteSeq: 0,
   submitting: false,
+  cpBusy: false,
+  closing: false,
+  lastSnapSig: "",
   checkpointPicks: {},
   checkpointNote: "",
   draft: null,
@@ -1935,13 +2203,21 @@ function buildShareReceipt() {
     : `Produced this ${durEn}video ${inEn}with Tokentide Cinema Studio for ${costStr}${saveEn} · ${url}`;
 }
 async function apiPost(path, body) {
-  if (!BOOT.live) { toast("Archive mode — start studio.py to interact live."); return null; }
-  const r = await fetch(path + "?t=" + encodeURIComponent(BOOT.token), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Studio-Token": BOOT.token },
-    body: JSON.stringify(body || {}),
-  });
-  return await r.json();
+  if (!BOOT.live) { toast(t("toastArchive")); return null; }
+  try {
+    const r = await fetch(path + "?t=" + encodeURIComponent(BOOT.token), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Studio-Token": BOOT.token },
+      body: JSON.stringify(body || {}),
+    });
+    const text = await r.text();
+    let parsed = null;
+    try { parsed = text ? JSON.parse(text) : {}; } catch (_) { parsed = { ok: false, error: text || `HTTP ${r.status}` }; }
+    if (!r.ok && parsed && parsed.ok === undefined) parsed.ok = false;
+    return parsed;
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err || "Network error") };
+  }
 }
 
 function initDraftFromState(d) {
@@ -1961,6 +2237,7 @@ function initDraftFromState(d) {
     canvas: p.canvas || "16:9",
     platforms: Array.isArray(p.platforms) && p.platforms.length ? [...p.platforms] : ["youtube"],
     languages: Array.isArray(p.languages) && p.languages.length ? [...p.languages] : ["en"],
+    voice_locale: String((d.wizard && d.wizard.selections && d.wizard.selections.voice_locale) || p.voice_locale || ""),
     budget_usd: Number(p.budget_usd || 50),
     lane: p.lane || "standard",
     tier,
@@ -2043,14 +2320,24 @@ function startTideCanvas() {
 /* ============================================================================
    SSE LIVE SYNC
    ============================================================================ */
+function snapshotSig(d) {
+  if (!d || typeof d !== "object") return "";
+  try {
+    const mk = d.market ? Object.assign({}, d.market, { utc_time: "", tau: 0 }) : null;
+    return JSON.stringify(Object.assign({}, d, { server_time: "", market: mk }));
+  } catch (_) { return ""; }
+}
+
 function connectSSE() {
   if (!BOOT.live) { updateTopChrome(); return; }
   if (state.sse) { try { state.sse.close(); } catch (_) {} }
+  state.lastSnapSig = snapshotSig(state.data);
   const es = new EventSource("/studio/stream?t=" + encodeURIComponent(BOOT.token));
   state.sse = es;
   es.addEventListener("state", (ev) => {
     try {
       const next = JSON.parse(ev.data);
+      const sig = snapshotSig(next);
       const prevStep = state.data.step;
       // The agent restarted Studio on a newer plugin version: load the new page. Choices not yet approved
       // live only in this tab, so on the setup steps ask first instead of reloading under the user.
@@ -2072,53 +2359,75 @@ function connectSSE() {
       } else if (next.step === "production" && prevStep !== "production" && !["production", "premiere"].includes(state.viewStep)) {
         state.viewStep = "production";
       }
-      if (next.status === "closed" || next.close_requested) showClosedCurtain(next.premiere_html);
+      if (next.status === "closed" || next.close_requested) {
+        showClosedCurtain(next.premiere_html, next.close_reason, next.step);
+        return;
+      }
+      if (sig && sig === state.lastSnapSig) {
+        updateTopChrome();
+        return;
+      }
+      state.lastSnapSig = sig;
       render();
     } catch (_) {}
   });
   es.addEventListener("closed", (ev) => {
     let info = {}; try { info = JSON.parse(ev.data); } catch (_) {}
-    showClosedCurtain(info.premiere_html);
+    showClosedCurtain(info.premiere_html, info.source || info.reason, info.step);
   });
   es.onerror = () => {
     const pill = document.getElementById("conn-pill");
     if (pill && !document.getElementById("closed-curtain").classList.contains("hidden")) return;
-    if (pill) { pill.dataset.state = "offline"; document.getElementById("conn-label").textContent = "Reconnecting…"; }
+    if (pill) { pill.dataset.state = "offline"; document.getElementById("conn-label").textContent = t("reconnecting"); }
   };
   es.onopen = () => updateTopChrome();
 }
 window.addEventListener("pagehide", () => {
-  if (BOOT.live && navigator.sendBeacon) navigator.sendBeacon("/studio/beacon?t=" + encodeURIComponent(BOOT.token), "{}");
+  if (BOOT.live && !state.closing && navigator.sendBeacon) navigator.sendBeacon("/studio/beacon?t=" + encodeURIComponent(BOOT.token), "{}");
 });
 function reportFatalUiError(err) {
   if (!BOOT.live || reportFatalUiError._sent) return;
   reportFatalUiError._sent = true;
+  state.closing = true;
   const msg = (err && (err.message || err.reason)) ? String(err.message || err.reason) : String(err || "Unexpected Studio UI error");
   try {
     const payload = JSON.stringify({ error: msg.slice(0, 400), step: state.viewStep });
     if (navigator.sendBeacon) navigator.sendBeacon("/studio/client-error?t=" + encodeURIComponent(BOOT.token), new Blob([payload], { type: "application/json" }));
-    else fetch("/studio/client-error?t=" + encodeURIComponent(BOOT.token), { method: "POST", headers: { "Content-Type": "application/json", "X-Studio-Token": BOOT.token }, body: payload });
+    else fetch("/studio/client-error?t=" + encodeURIComponent(BOOT.token), { method: "POST", headers: { "Content-Type": "application/json", "X-Studio-Token": BOOT.token }, body: payload }).catch(() => {});
   } catch (_) {}
   try {
     document.getElementById("closed-curtain").classList.remove("hidden");
-    const box = document.querySelector(".closed-box");
-    if (box) {
-      box.querySelector("h2").textContent = "Returning control to your coding agent";
-      box.querySelector("p").textContent = "Studio hit a display issue and handed your session right back to the coding agent so your video continues uninterrupted in chat.";
-    }
+    const badge = document.getElementById("closed-badge");
+    const title = document.getElementById("closed-title");
+    const desc = document.getElementById("closed-desc");
+    const btn = document.getElementById("closed-close-btn");
+    if (badge) badge.textContent = t("closedErrBadge");
+    if (title) title.textContent = t("closedErrTitle");
+    if (desc) desc.textContent = t("closedErrBody");
+    if (btn) btn.textContent = t("closedCloseTab");
   } catch (_) {}
 }
 window.addEventListener("error", (ev) => reportFatalUiError(ev.error || ev.message));
-window.addEventListener("unhandledrejection", (ev) => reportFatalUiError(ev.reason));
+window.addEventListener("unhandledrejection", (ev) => {
+  const reason = ev && ev.reason;
+  const name = reason && reason.name ? String(reason.name) : "";
+  if (name === "AbortError" || name === "NotAllowedError") return;
+  reportFatalUiError(reason);
+});
 
 /* ============================================================================
    TOP CHROME & NAVIGATION
    ============================================================================ */
 function updateTopChrome() {
   document.documentElement.dataset.theme = state.theme;
+  document.documentElement.lang = state.lang;
   document.body.dataset.step = state.viewStep;
-  document.getElementById("lang-btn").textContent = state.lang.toUpperCase();
-  document.getElementById("theme-btn").innerHTML = state.theme === "dark" ? SUN_SVG : MOON_SVG;
+  const langBtn = document.getElementById("lang-btn");
+  langBtn.textContent = state.lang.toUpperCase();
+  langBtn.title = t("switchLangTitle");
+  const themeBtn = document.getElementById("theme-btn");
+  themeBtn.innerHTML = state.theme === "dark" ? SUN_SVG : MOON_SVG;
+  themeBtn.title = t("toggleThemeTitle");
 
   const d = state.data || {};
   const pill = document.getElementById("conn-pill");
@@ -2186,38 +2495,61 @@ async function refreshQuote(silent = false, forceLive = false) {
     state.liveQuote = Object.assign({ tier: dr.tier, lane: dr.lane, plan, budget_usd: dr.budget_usd }, tb);
     return;
   }
+  const reqSeq = ++state.quoteSeq;
+  const reqTier = dr.tier;
   state.repricing = true;
   if (!silent) renderStickyBar();
   const res = await apiPost("/studio/reprice", {
-    tier: dr.tier, resolution: dr.resolution, lane: dr.lane, models: dr.models,
+    tier: reqTier, resolution: dr.resolution, lane: dr.lane, models: dr.models,
     budget_usd: dr.budget_usd, plan, force_live: forceLive,
   });
+  if (reqSeq !== state.quoteSeq) return;
   state.repricing = false;
   if (res && res.ok && res.quote) {
     state.liveQuote = res.quote;
-    if (res.quote.models) dr.models = Object.assign({}, dr.models, res.quote.models);
+    if (res.quote.models && reqTier === dr.tier) dr.models = Object.assign({}, dr.models, res.quote.models);
   }
   render();
 }
 
 function selectTier(tierId) {
   const dr = state.draft;
-  const tiers = (state.data.tiers && state.data.tiers.tiers) || {};
+  const tiersDoc = state.data.tiers || {};
+  const tiers = tiersDoc.tiers || {};
   const tb = tiers[tierId] || {};
   dr.tier = tierId;
   dr.resolution = tb.video_resolution || (tierId === "max" ? "1080p" : "720p");
   dr.plan.resolution = dr.resolution;
   if (tb.models) dr.models = Object.assign({}, tb.models);
-  if (tb.lines) {
+  const basePl = tiersDoc.plan || {};
+  const samePlan = dr.lane === "standard"
+    && Number(dr.plan.videos) === Number(basePl.videos ?? dr.plan.videos)
+    && Number(dr.plan.shots) === Number(basePl.shots ?? dr.plan.shots)
+    && Number(dr.plan.takes) === Number(basePl.takes ?? dr.plan.takes)
+    && Number(dr.plan.clip_seconds) === Number(basePl.clip_seconds ?? dr.plan.clip_seconds);
+  if (tb.lines && samePlan) {
     state.liveQuote = Object.assign({ tier: tierId, lane: dr.lane, plan: dr.plan, budget_usd: dr.budget_usd, spent_usd: (state.data.spend && state.data.spend.spent_usd) || 0 }, tb);
   }
   render();
-  refreshQuote(true);
+  refreshQuote(samePlan);
 }
 
 /* ============================================================================
    ACT 1: SERENE, ZERO-INTIMIDATION BRIEF + COLLAPSED ADVANCED DRAWER
    ============================================================================ */
+function formatAdvSummary(dr, durInfo) {
+  const pl = dr.plan;
+  const isEs = state.lang === "es";
+  const vidTxt = isEs ? `${pl.videos} vídeo${pl.videos === 1 ? "" : "s"}` : `${pl.videos} video${pl.videos === 1 ? "" : "s"}`;
+  const shotTxt = isEs ? `${pl.shots} plano${pl.shots === 1 ? "" : "s"} IA` : `${pl.shots} AI shot${pl.shots === 1 ? "" : "s"}`;
+  const audTxt = isEs
+    ? `${dr.voiceover_enabled ? "Voz + " : ""}${dr.music_enabled ? "Música" : "Sin música"}`
+    : `${dr.voiceover_enabled ? "Voice + " : ""}${dr.music_enabled ? "Music" : "No Music"}`;
+  const capTxt = isEs ? `tope $${dr.budget_usd}` : `$${dr.budget_usd} cap`;
+  const laneTxt = dr.lane === "lowtide" ? "Low Tide" : (isEs ? "Standard" : "Standard Tide");
+  return `${vidTxt} · ~${fmtDur(durInfo.perVideoSec)} · ${shotTxt} · ${audTxt} · ${capTxt} · ${laneTxt}`;
+}
+
 function renderBrief() {
   const dr = state.draft;
   const d = state.data;
@@ -2226,9 +2558,7 @@ function renderBrief() {
   const pl = dr.plan;
 
   const durInfo = computeDurationInfo(dr);
-  const advSummary = `${pl.videos} video${pl.videos === 1 ? "" : "s"} · ~${fmtDur(durInfo.perVideoSec)} · ${pl.shots} AI shot${pl.shots === 1 ? "" : "s"} · `
-    + `${dr.voiceover_enabled ? "Voice + " : ""}${dr.music_enabled ? "Music" : "No Music"} · $${dr.budget_usd} cap · `
-    + `${dr.lane === "lowtide" ? "Low Tide" : "Standard Tide"}`;
+  const advSummary = formatAdvSummary(dr, durInfo);
 
   return `
   <section class="stage">
@@ -2240,57 +2570,105 @@ function renderBrief() {
       </div>
     </div>
 
+    <aside class="plain-lang-notice" id="plain-lang-notice" role="note" aria-label="${esc(t("plainLangBadge"))}">
+      <div class="plain-lang-left">
+        <div class="plain-lang-icon" aria-hidden="true">💬</div>
+        <div class="plain-lang-body">
+          <div class="plain-lang-head">
+            <span class="badge badge-dusk">${esc(t("plainLangBadge"))}</span>
+            <span class="plain-lang-title">${esc(t("plainLangTitle"))}</span>
+          </div>
+          <p class="plain-lang-text">${esc(t("plainLangBody"))}</p>
+        </div>
+      </div>
+      ${BOOT.live ? `
+        <div class="plain-lang-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-brief-return-agent">${esc(t("plainLangBtn"))}</button>
+        </div>
+      ` : ""}
+    </aside>
+
     <div class="brief-layout">
       <!-- Primary Serene Setup Card -->
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card">
           <div class="field">
-            <label for="f-title"><span>Video title</span></label>
-            <input class="input" id="f-title" value="${esc(dr.title)}" placeholder="e.g. Product Launch Film">
+            <label for="f-title"><span>${esc(t("videoTitleLbl"))}</span></label>
+            <input class="input" id="f-title" value="${esc(dr.title)}" placeholder="${esc(t("videoTitlePh"))}">
           </div>
 
           <div class="field">
-            <label><span>Shape &amp; screen orientation</span><span class="num" style="color:var(--tt-accent)">${dr.canvas === "16:9" ? "1920×1080" : dr.canvas === "9:16" ? "1080×1920" : "1080×1080"}</span></label>
+            <label><span>${esc(t("canvasLbl"))}</span><span class="num" style="color:var(--tt-accent)">${dr.canvas === "16:9" ? "1920×1080" : dr.canvas === "9:16" ? "1080×1920" : "1080×1080"}</span></label>
             <div class="canvas-grid">
               ${[
-                { id: "16:9", cls: "r169", name: "16:9 Widescreen", sub: "YouTube · Web · Guides" },
-                { id: "9:16", cls: "r916", name: "9:16 Vertical", sub: "Shorts · Reels · TikTok" },
-                { id: "1:1", cls: "r11", name: "1:1 Square", sub: "LinkedIn · Feeds" },
+                { id: "16:9", cls: "r169", name: t("canvas169"), sub: t("canvas169Sub") },
+                { id: "9:16", cls: "r916", name: t("canvas916"), sub: t("canvas916Sub") },
+                { id: "1:1", cls: "r11", name: t("canvas11"), sub: t("canvas11Sub") },
               ].map(c => `
                 <button type="button" class="canvas-opt ${dr.canvas === c.id ? "selected" : ""}" data-canvas="${c.id}">
                   <div class="canvas-frame-wrap"><div class="canvas-frame ${c.cls}"></div></div>
-                  <strong>${c.name}</strong>
-                  <span>${c.sub}</span>
+                  <strong>${esc(c.name)}</strong>
+                  <span>${esc(c.sub)}</span>
                 </button>
               `).join("")}
             </div>
           </div>
 
           <div class="field">
-            <label><span class="lbl-help"><span>Production style</span>${helpIcon("production_style")}</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto-configures pacing &amp; shots</span></label>
+            <label><span class="lbl-help"><span>${esc(t("prodStyleLbl"))}</span>${helpIcon("production_style")}</span><span style="color:var(--tt-fg-subtle);font-weight:500">${esc(t("prodStyleHint"))}</span></label>
             <div class="preset-grid">
               ${[
-                { id: "capture", icon: "⚡", title: "App / Screen Guide", desc: "Sharp real screenshots + voice & music ($0 AI clips)" },
-                { id: "hybrid", icon: "✦", title: "Studio Film", desc: "Recommended · AI cinema + voice, score & captions" },
-                { id: "cinema", icon: "🎬", title: "Cinematic Hero", desc: "Richer 6-shot story arc + custom score & SFX" },
+                { id: "capture", icon: "⚡", title: t("presetCapTitle"), desc: t("presetCapDesc") },
+                { id: "hybrid", icon: "✦", title: t("presetHybTitle"), desc: t("presetHybDesc") },
+                { id: "cinema", icon: "🎬", title: t("presetCinTitle"), desc: t("presetCinDesc") },
               ].map(pr => `
                 <button type="button" class="preset-opt ${state.activePreset === pr.id ? "selected" : ""}" data-preset="${pr.id}">
                   <div style="display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between">
-                    <strong>${pr.icon} ${pr.title}</strong>
-                    ${pr.id === "hybrid" ? `<span class="badge badge-lagoon">Default</span>` : ""}
+                    <strong>${pr.icon} ${esc(pr.title)}</strong>
+                    ${pr.id === "hybrid" ? `<span class="badge badge-lagoon">${esc(t("defaultBadge"))}</span>` : ""}
                   </div>
-                  <span>${pr.desc}</span>
+                  <span>${esc(pr.desc)}</span>
                 </button>
               `).join("")}
             </div>
           </div>
 
           <div class="field">
-            <label><span class="lbl-help"><span>Where will you share it?</span>${helpIcon("platforms")}</span><span style="color:var(--tt-fg-subtle);font-weight:500">Auto safe-zones &amp; copy</span></label>
+            <label><span class="lbl-help"><span>${esc(t("shareWhereLbl"))}</span>${helpIcon("platforms")}</span><span style="color:var(--tt-fg-subtle);font-weight:500">${esc(t("shareWhereHint"))}</span></label>
             <div class="chips">
               ${PLATFORMS.map(p => `<button type="button" class="chip ${dr.platforms.includes(p.id) ? "selected" : ""}" data-plat="${p.id}">${esc(p.label)}</button>`).join("")}
             </div>
           </div>
+
+          ${dr.voiceover_enabled ? `
+          <div class="field" style="margin-bottom:0">
+            <label for="f-voice-locale">
+              <span>${esc(state.lang === "es" ? "Dialecto y acento de la voz (TTS)" : "Voice Dialect & Accent (TTS)")}</span>
+              <span style="color:var(--tt-accent);font-weight:560">${esc(dr.voice_locale || (state.lang === "es" ? "Confirma antes de generar" : "Confirm before generating"))}</span>
+            </label>
+            <select class="select" id="f-voice-locale">
+              <option value="" ${!dr.voice_locale ? "selected" : ""}>${esc(state.lang === "es" ? "— Selecciona dialecto / acento exacto —" : "— Choose exact dialect / accent —")}</option>
+              ${[
+                ["es-ES", "Español — España (es-ES)"],
+                ["es-MX", "Español — México (es-MX)"],
+                ["es-AR", "Español — Argentina (es-AR)"],
+                ["es-CO", "Español — Colombia (es-CO)"],
+                ["es-419", "Español — Neutro LatAm (es-419)"],
+                ["en-US", "English — United States (en-US)"],
+                ["en-GB", "English — United Kingdom (en-GB)"],
+                ["en-AU", "English — Australia (en-AU)"],
+                ["pt-BR", "Português — Brasil (pt-BR)"],
+                ["pt-PT", "Português — Portugal (pt-PT)"],
+                ["fr-FR", "Français — France (fr-FR)"],
+                ["fr-CA", "Français — Canada (fr-CA)"],
+                ["de-DE", "Deutsch — Deutschland (de-DE)"],
+                ["it-IT", "Italiano — Italia (it-IT)"],
+                ["ja-JP", "日本語 — Japan (ja-JP)"],
+                ["zh-CN", "中文 — Mandarin (zh-CN)"],
+              ].map(([val, lbl]) => `<option value="${val}" ${dr.voice_locale === val ? "selected" : ""}>${esc(lbl)}</option>`).join("")}
+            </select>
+          </div>
+          ` : ""}
         </div>
 
         <!-- Collapsed-by-default Advanced Studio Settings -->
@@ -2299,78 +2677,78 @@ function renderBrief() {
             <div class="adv-trigger-left">
               <span class="adv-icon">⚙</span>
               <div style="min-width:0">
-                <strong style="font-size:0.94rem">Advanced Studio Settings</strong>
+                <strong style="font-size:0.94rem">${esc(t("advSettingsTitle"))}</strong>
                 <div class="adv-summary num" id="adv-brief-summary">${esc(advSummary)}</div>
               </div>
             </div>
-            <span class="adv-chev">${state.openAdvBrief ? "Hide" : "Customize"} ${CHEV_SVG}</span>
+            <span class="adv-chev">${esc(state.openAdvBrief ? t("hide") : t("customize"))} ${CHEV_SVG}</span>
           </button>
           ${state.openAdvBrief ? `
             <div class="adv-body">
               <div style="margin-top:14px;display:flex;flex-direction:column;gap:18px">
                 <div>
-                  <div class="eyebrow" style="margin-bottom:10px">SHOT &amp; AUDIO BLUEPRINT</div>
+                  <div class="eyebrow" style="margin-bottom:10px">${esc(t("blueprintEyebrow"))}</div>
                   <div class="matrix">
                     ${[
-                      { k: "videos", lbl: "Videos in batch", min: 1, max: 10, step: 1, unit: "", help: "plan_videos" },
-                      { k: "shots", lbl: "Generative AI shots", min: 0, max: 14, step: 1, unit: "", help: "plan_shots" },
-                      { k: "takes", lbl: "Video takes / shot", min: 1, max: 4, step: 1, unit: "×", help: "plan_takes" },
-                      { k: "clip_seconds", lbl: "Seconds / clip", min: 4, max: 15, step: 1, unit: "s", help: "plan_clip_seconds" },
-                      { k: "keyframes", lbl: "Keyframe variants", min: 0, max: 4, step: 1, unit: "", help: "plan_keyframes" },
-                      { k: "scenes", lbl: "Scene plates", min: 0, max: 8, step: 1, unit: "", help: "plan_scenes" },
-                      { k: "music_seconds", lbl: "Score duration", min: 0, max: 300, step: 10, unit: "s", help: "plan_music_seconds" },
-                      { k: "sfx", lbl: "Sound effects", min: 0, max: 12, step: 1, unit: "", help: "plan_sfx" },
+                      { k: "videos", lbl: state.lang === "es" ? "Vídeos en el lote" : "Videos in batch", min: 1, max: 10, step: 1, unit: "", help: "plan_videos" },
+                      { k: "shots", lbl: state.lang === "es" ? "Planos de vídeo IA" : "Generative AI shots", min: 0, max: 14, step: 1, unit: "", help: "plan_shots" },
+                      { k: "takes", lbl: state.lang === "es" ? "Tomas / plano" : "Video takes / shot", min: 1, max: 4, step: 1, unit: "×", help: "plan_takes" },
+                      { k: "clip_seconds", lbl: state.lang === "es" ? "Segundos / clip" : "Seconds / clip", min: 4, max: 15, step: 1, unit: "s", help: "plan_clip_seconds" },
+                      { k: "keyframes", lbl: state.lang === "es" ? "Variantes keyframe" : "Keyframe variants", min: 0, max: 4, step: 1, unit: "", help: "plan_keyframes" },
+                      { k: "scenes", lbl: state.lang === "es" ? "Fondos de escena" : "Scene plates", min: 0, max: 8, step: 1, unit: "", help: "plan_scenes" },
+                      { k: "music_seconds", lbl: state.lang === "es" ? "Duración música" : "Score duration", min: 0, max: 300, step: 10, unit: "s", help: "plan_music_seconds" },
+                      { k: "sfx", lbl: state.lang === "es" ? "Efectos de sonido" : "Sound effects", min: 0, max: 12, step: 1, unit: "", help: "plan_sfx" },
                     ].map(m => `
                       <div class="metric-ctrl">
-                        <div class="m-head"><span class="lbl-help"><span>${m.lbl}</span>${helpIcon(m.help)}</span><span class="m-val" id="mv-${m.k}">${pl[m.k] ?? 0}${m.unit}</span></div>
+                        <div class="m-head"><span class="lbl-help"><span>${esc(m.lbl)}</span>${helpIcon(m.help)}</span><span class="m-val" id="mv-${m.k}">${pl[m.k] ?? 0}${m.unit}</span></div>
                         <input type="range" min="${m.min}" max="${m.max}" step="${m.step}" value="${pl[m.k] ?? 0}" data-plan="${m.k}" data-unit="${m.unit}">
                       </div>
                     `).join("")}
                   </div>
                   <div class="chips" style="margin-top:12px;align-items:center">
-                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.voiceover_enabled ? "selected" : ""}" data-toggle="voiceover_enabled">${dr.voiceover_enabled ? "✓" : "+"} Voice-Over</button>${helpIcon("voiceover_toggle")}</span>
-                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.music_enabled ? "selected" : ""}" data-toggle="music_enabled">${dr.music_enabled ? "✓" : "+"} Original Music</button>${helpIcon("music_toggle")}</span>
-                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.captions_enabled ? "selected" : ""}" data-toggle="captions_enabled">${dr.captions_enabled ? "✓" : "+"} Burn-in Captions</button>${helpIcon("burn_captions")}</span>
+                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.voiceover_enabled ? "selected" : ""}" data-toggle="voiceover_enabled">${dr.voiceover_enabled ? "✓" : "+"} ${esc(t("voiceOverChip"))}</button>${helpIcon("voiceover_toggle")}</span>
+                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.music_enabled ? "selected" : ""}" data-toggle="music_enabled">${dr.music_enabled ? "✓" : "+"} ${esc(t("origMusicChip"))}</button>${helpIcon("music_toggle")}</span>
+                    <span class="chip-help-wrap"><button type="button" class="chip ${dr.captions_enabled ? "selected" : ""}" data-toggle="captions_enabled">${dr.captions_enabled ? "✓" : "+"} ${esc(t("burnCaptionsChip"))}</button>${helpIcon("burn_captions")}</span>
                   </div>
                   ${renderDurationPanel(dr)}
                 </div>
 
                 <div class="grid-2">
                   <div class="field" style="margin:0">
-                    <label for="f-budget"><span class="lbl-help"><span>Hard spending cap (USD)</span>${helpIcon("budget_cap")}</span><span class="num" style="color:var(--tt-success)">Auto-enforced</span></label>
+                    <label for="f-budget"><span class="lbl-help"><span>${esc(t("budgetCapLbl"))}</span>${helpIcon("budget_cap")}</span><span class="num" style="color:var(--tt-success)">${esc(t("autoEnforced"))}</span></label>
                     <input class="input num" id="f-budget" type="number" min="1" max="2000" step="5" value="${esc(dr.budget_usd)}">
                   </div>
                   <div class="field" style="margin:0">
-                    <label><span class="lbl-help"><span>Tokentide inference lane</span></span><span class="num" style="color:var(--tt-fg-subtle)">${esc(mk.utc_time || "UTC")}</span></label>
+                    <label><span class="lbl-help"><span>${esc(t("laneLbl"))}</span></span><span class="num" style="color:var(--tt-fg-subtle)">${esc(mk.utc_time || "UTC")}</span></label>
                     <div class="lane-switch">
                       <div class="lane-btn standard ${dr.lane === "standard" ? "active" : ""}" data-lane="standard" role="button" tabindex="0">
                         <div class="lane-head">
                           <strong>Standard ${mk.standard_multiplier ? `<span class="num" style="color:var(--tt-accent)">${mk.standard_multiplier.toFixed(2)}×</span>` : ""}</strong>
                           ${helpIcon("standard_lane")}
                         </div>
-                        <span>Immediate · priority</span>
+                        <span>${esc(t("stdLaneSub"))}</span>
                       </div>
                       <div class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-lane="lowtide" role="button" tabindex="0">
                         <div class="lane-head">
                           <strong>Low Tide ${mk.lowtide_multiplier ? `<span class="num" style="color:var(--tt-lowtide)">${mk.lowtide_multiplier.toFixed(2)}×</span>` : ""}</strong>
                           ${helpIcon("lowtide", "warn")}
                         </div>
-                        <span>${mk.lowtide_open === false ? "Closed now · falls back" : "Best-effort · slower"}</span>
+                        <span>${esc(mk.lowtide_open === false ? t("ltLaneClosed") : t("ltLaneOpen"))}</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <div class="field" style="margin:0">
-                  <label><span class="lbl-help"><span>Genre / workflow depth</span>${helpIcon("genre")}</span></label>
+                  <label><span class="lbl-help"><span>${esc(t("genreLbl"))}</span>${helpIcon("genre")}</span></label>
                   <div class="chips">
                     ${GENRES.map(g => `<button type="button" class="chip ${dr.type === g.id ? "selected" : ""}" data-genre="${g.id}">${esc(state.lang === "es" ? g.es : g.label)}</button>`).join("")}
                   </div>
                 </div>
 
                 <div class="field" style="margin:0">
-                  <label for="f-notes"><span class="lbl-help"><span>Director notes — style, voice, music mood</span>${helpIcon("director_notes")}</span></label>
-                  <textarea class="textarea" id="f-notes" placeholder="e.g. Crisp editorial tone, warm narrator, minimal electronic score…">${esc(dr.creative_notes)}</textarea>
+                  <label for="f-notes"><span class="lbl-help"><span>${esc(t("notesLbl"))}</span>${helpIcon("director_notes")}</span></label>
+                  <textarea class="textarea" id="f-notes" placeholder="${esc(t("notesPh"))}">${esc(dr.creative_notes)}</textarea>
                 </div>
               </div>
             </div>
@@ -2381,12 +2759,12 @@ function renderBrief() {
       <!-- Optional Visual References & Agent Auto-Capture Card -->
       <div class="card">
         <div class="card-title">
-          <span>${esc(t("refsTitle"))} <span style="font-weight:450;color:var(--tt-fg-subtle)">(optional)</span></span>
+          <span>${esc(t("refsTitle"))} <span style="font-weight:450;color:var(--tt-fg-subtle)">${esc(t("optionalParen"))}</span></span>
           ${dr.auto_capture.enabled
             ? `<span class="badge badge-mint">● ${esc(t("autoCapBadge"))}</span>`
             : existingAssets.length
-              ? `<span class="badge badge-mint">${existingAssets.length} ready</span>`
-              : `<span class="badge badge-muted">Optional</span>`}
+              ? `<span class="badge badge-mint">${existingAssets.length} ${esc(t("readySuffix"))}</span>`
+              : `<span class="badge badge-muted">${esc(t("optionalBadge"))}</span>`}
         </div>
 
         <!-- Option A: Agent Autonomous Screenshot Capture -->
@@ -2418,15 +2796,15 @@ function renderBrief() {
 
         <!-- Option B: Manual Upload Dropzone (works standalone or combined with Auto-Capture) -->
         <div style="font-size:0.78rem;font-weight:600;color:var(--tt-fg-muted);margin-bottom:8px">${esc(t("orUpload"))}</div>
-        <div class="dropzone" id="ref-dropzone">
+        <div class="dropzone" id="ref-dropzone" role="button" tabindex="0">
           <input type="file" id="ref-input" multiple accept="image/*,video/*,audio/*,.ttf,.otf" class="hidden">
           <div style="font-size:19px;margin-bottom:4px;color:var(--tt-accent)">✦</div>
-          <strong style="font-size:0.88rem">Drop files here or click to browse</strong>
-          <div style="font-size:0.75rem;color:var(--tt-fg-subtle);margin-top:3px">Saves straight to <code class="num">assets/${esc(state.uploadCat)}/</code></div>
+          <strong style="font-size:0.88rem">${esc(t("dropPrompt"))}</strong>
+          <div style="font-size:0.75rem;color:var(--tt-fg-subtle);margin-top:3px">${esc(t("savesStraightTo"))} <code class="num">assets/${esc(state.uploadCat)}/</code></div>
         </div>
 
         <div style="margin-top:11px">
-          <div style="font-size:0.73rem;color:var(--tt-fg-subtle);margin-bottom:6px;display:flex;align-items:center;gap:6px"><span>Save uploads as:</span>${helpIcon("upload_cats")}</div>
+          <div style="font-size:0.73rem;color:var(--tt-fg-subtle);margin-bottom:6px;display:flex;align-items:center;gap:6px"><span>${esc(t("saveUploadsAs"))}</span>${helpIcon("upload_cats")}</div>
           <div class="chips">
             ${UPLOAD_CATS.map(c => `<button type="button" class="chip" style="padding:5px 10px;font-size:0.75rem;${state.uploadCat === c.id ? "border-color:var(--tt-accent);color:var(--tt-accent);background:var(--tt-accent-soft)" : ""}" data-ucat="${c.id}">${esc(state.lang === "es" ? c.es : c.label)}</button>`).join("")}
           </div>
@@ -2460,29 +2838,58 @@ function renderTier() {
   const sotaSfx = tiersDoc.max_sota_sfx || [];
   const jobs = tiersDoc.jobs || {};
 
+  const isEs = state.lang === "es";
+  const newReleases = tiersDoc.new_releases || [];
+  const tierPerks = (lv) => {
+    const tb = tiers[lv] || {};
+    const nm = tb.names || {};
+    const res = tb.video_resolution || (lv === "max" ? "1080p" : "720p");
+    const vid = nm.i2v ? `${nm.i2v} (${res})` : (lv === "max" ? "1080p / 4K Pareto flagship" : "Pareto HD video");
+    const imgs = [nm.keyframe, nm.scene].filter((v, i, a) => v && a.indexOf(v) === i).join(" / ");
+    const aud = [nm.tts, nm.music, nm.sfx].filter(Boolean).join(" · ");
+    if (lv === "essential") {
+      return isEs
+        ? [`Vídeo: ${vid}`, imgs ? `Imágenes Pareto: ${imgs}` : "Modelos visuales económicos en frontera Pareto", aud ? `Audio: ${aud}` : "Locución, música y subtítulos nítidos"]
+        : [`Video: ${vid}`, imgs ? `Pareto visuals: ${imgs}` : "Lowest-cost Pareto visual models", aud ? `Audio: ${aud}` : "Voice-over, score & crisp captions"];
+    }
+    if (lv === "pro") {
+      return isEs
+        ? [`Vídeo Pareto Pro: ${vid}`, imgs ? `Imágenes: ${imgs}` : "Mejor relación calidad/precio Pareto en imágenes", aud ? `Audio: ${aud}` : "Voz, música original y SFX Pareto"]
+        : [`Pareto Pro video: ${vid}`, imgs ? `Visuals: ${imgs}` : "Best Pareto price/quality image models", aud ? `Audio: ${aud}` : "Pareto voice, original score & SFX"];
+    }
+    return isEs
+      ? [`Flagship ≥1080p: ${vid}`, imgs ? `Imágenes flagship: ${imgs}` : "Máximo Elo Pareto en imágenes", "Pickers SOTA y revisiones interactivas"]
+      : [`Flagship ≥1080p: ${vid}`, imgs ? `Flagship visuals: ${imgs}` : "Top Pareto Elo image models", "Live SOTA pickers & interactive checkpoints"];
+  };
   const cards = [
     {
       id: "essential",
-      title: state.lang === "es" ? "Esencial" : "Essential",
+      title: isEs ? "Esencial" : "Essential",
       ribbon: `<span class="badge badge-muted">${esc(t("agile"))}</span>`,
-      tagline: "Fast, lightweight studio quality for rapid drafts, testing hooks, and posting often.",
-      perks: ["Lowest cost per video", "Arena-rated budget visual models", "Voice-over, score & crisp captions included"],
+      tagline: isEs
+        ? "Calidad de estudio rápida y ligera en la franja económica de la frontera Pareto."
+        : "Fast, lightweight studio quality from the lowest-cost band of the live Pareto frontier.",
+      perks: tierPerks("essential"),
       cls: "tier-essential",
     },
     {
       id: "pro",
       title: "Pro",
       ribbon: `<span class="badge badge-lagoon">★ ${esc(t("recommended"))}</span>`,
-      tagline: "The sweet spot for flagship everyday videos — sharp, expressive, and wonderfully priced.",
-      perks: ["1080p crisp master (Seedance 2.5 Flash)", "Studio voice (ElevenLabs v4 Turbo) + Lyria 3 Pro score", "Tactile sound design (ElevenLabs SFX v2)"],
+      tagline: isEs
+        ? "El equilibrio óptimo calidad/precio en la frontera Pareto en vivo de hoy."
+        : "Today's optimal quality-per-dollar sweet spot on Tokentide's live Pareto frontier.",
+      perks: tierPerks("pro"),
       cls: "tier-pro",
     },
     {
       id: "max",
       title: "Max",
       ribbon: `<span class="badge badge-dusk">✦ ${esc(t("flagship"))}</span>`,
-      tagline: "Our highest-resolution hero cinema tier with native 1080p / 4K models & concierge sign-offs.",
-      perks: ["Native 1080p / 4K video (Seedance 2.5 or SOTA pick)", "Top Arena-rated flagship keyframe models", "Interactive creative & keyframe checkpoints"],
+      tagline: isEs
+        ? "Máximo Elo Pareto con vídeo ≥1080p / 4K nativo y revisiones guiadas."
+        : "Highest Pareto Elo overall with native ≥1080p / 4K video & concierge sign-offs.",
+      perks: tierPerks("max"),
       cls: "tier-max",
     },
   ];
@@ -2492,13 +2899,19 @@ function renderTier() {
   const modelSummary = [activeNames.i2v || dr.models.i2v, activeNames.tts || dr.models.tts, activeNames.music || dr.models.music].filter(Boolean).join(" · ");
 
   const renderSelect = (jobKey, label, helpKey) => {
-    const list = (jobs[jobKey] && jobs[jobKey].rated) || [];
+    const ratedList = (jobs[jobKey] && jobs[jobKey].rated) || [];
+    const freshList = (jobs[jobKey] && jobs[jobKey].new_unrated) || [];
+    const seen = new Set(ratedList.map(m => m.id));
+    const list = [...ratedList, ...freshList.filter(m => !seen.has(m.id)).map(m => ({ ...m, _isNew: true }))];
     const cur = dr.models[jobKey] || "";
     if (!list.length) return "";
     return `<div class="field" style="margin:0">
       <label><span class="lbl-help"><span>${label}</span>${helpKey ? helpIcon(helpKey) : ""}</span><span class="num" style="font-size:0.72rem;color:var(--tt-fg-subtle)">@${jobKey}</span></label>
       <select class="select" data-model-job="${jobKey}">
-        ${list.map(m => `<option value="${esc(m.id)}" ${m.id === cur ? "selected" : ""}>${esc(m.name || m.id)}${m.lb_rank ? ` (#${m.lb_rank} Arena)` : ""}${m.privacy === "private" ? " [Private]" : ""}</option>`).join("")}
+        ${list.map(m => {
+          const tag = m._isNew ? " (🆕 New)" : (m.is_pareto && m.lb_score ? ` (Pareto · Elo ${Math.round(m.lb_score)})` : (m.lb_score ? ` (Elo ${Math.round(m.lb_score)})` : (m.lb_rank ? ` (#${m.lb_rank})` : "")));
+          return `<option value="${esc(m.id)}" ${m.id === cur ? "selected" : ""}>${esc(m.name || m.id)}${tag}${m.privacy === "private" ? " [Private]" : ""}</option>`;
+        }).join("")}
       </select>
     </div>`;
   };
@@ -2546,7 +2959,7 @@ function renderTier() {
             ${c.perks.map(pk => `<li>${esc(pk)}</li>`).join("")}
           </ul>
           <div class="tier-select-bar">
-            <span style="color:${selected ? (c.id === "max" ? "var(--tt-lowtide)" : "var(--tt-accent)") : "var(--tt-fg-muted)"}">${selected ? "Selected" : "Choose " + c.title}</span>
+            <span style="color:${selected ? (c.id === "max" ? "var(--tt-lowtide)" : "var(--tt-accent)") : "var(--tt-fg-muted)"}">${esc(selected ? t("selected") : (t("choosePrefix") + " " + c.title))}</span>
             <span class="radio-ring"></span>
           </div>
         </article>`;
@@ -2559,11 +2972,11 @@ function renderTier() {
         <div class="adv-trigger-left">
           <span class="adv-icon">✦</span>
           <div style="min-width:0">
-            <strong style="font-size:0.94rem">Advanced: View &amp; Customize Individual Models ${dr.tier === "max" ? `<span class="badge badge-dusk" style="margin-left:6px">SOTA 1080p / 4K Available</span>` : ""}</strong>
+            <strong style="font-size:0.94rem">${esc(t("advModelsTitle"))} ${dr.tier === "max" ? `<span class="badge badge-dusk" style="margin-left:6px">SOTA 1080p / 4K</span>` : ""}</strong>
             <div class="adv-summary num">${esc(modelSummary || "Auto-selected from Tokentide live catalog")} · ${esc(dr.resolution)}</div>
           </div>
         </div>
-        <span class="adv-chev">${state.openAdvModels ? "Hide" : "Customize Models"} ${CHEV_SVG}</span>
+        <span class="adv-chev">${esc(state.openAdvModels ? t("hide") : t("customizeModels"))} ${CHEV_SVG}</span>
       </button>
       ${state.openAdvModels ? `
         <div class="adv-body">
@@ -2579,13 +2992,19 @@ function renderTier() {
 
             ${sotaVid.length ? `
               <div>
-                <div class="lbl-help" style="margin-bottom:10px"><span class="eyebrow" style="color:var(--tt-lowtide)">SOTA HIGH-RESOLUTION VIDEO ENGINES (@i2v)</span>${helpIcon("model_i2v")}</div>
+                <div class="lbl-help" style="margin-bottom:10px"><span class="eyebrow" style="color:var(--tt-lowtide)">SOTA HIGH-RESOLUTION VIDEO ENGINES (@i2v · ≥1080p)</span>${helpIcon("model_i2v")}</div>
                 <div class="sota-grid">
                   ${sotaVid.map(opt => `
                     <div class="sota-card ${dr.models.i2v === opt.id ? "selected" : ""}" data-pick-job="i2v" data-pick-id="${esc(opt.id)}">
                       <div class="sota-head">
                         <strong>${esc(opt.name)}</strong>
-                        ${opt.arena_rank ? `<span class="badge badge-dusk">#${opt.arena_rank} Arena</span>` : `<span class="badge badge-muted">Latest</span>`}
+                        ${opt.new_unrated
+                          ? `<span class="badge badge-mint">🆕 New</span>`
+                          : (opt.is_pareto && opt.quality_elo
+                            ? `<span class="badge badge-dusk">Pareto · Elo ${Math.round(opt.quality_elo)}</span>`
+                            : (opt.quality_elo
+                              ? `<span class="badge badge-dusk">Elo ${Math.round(opt.quality_elo)}</span>`
+                              : (opt.arena_rank ? `<span class="badge badge-dusk">#${opt.arena_rank} Arena</span>` : `<span class="badge badge-muted">Latest</span>`)))}
                       </div>
                       <div class="sota-meta">
                         <span>${esc((opt.resolutions || ["1080p"]).join(" / "))}</span>
@@ -2593,6 +3012,26 @@ function renderTier() {
                         ${opt.end_frame ? "<span>· End Frame</span>" : ""}
                       </div>
                       <div class="sota-price">${opt.clip_usd != null ? money(opt.clip_usd) + " / 5s clip" : "Live quote"}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            ${newReleases.length ? `
+              <div>
+                <div class="lbl-help" style="margin-bottom:10px"><span class="eyebrow" style="color:var(--tt-success)">🆕 ${esc(isEs ? "RECIÉN LANZADOS EN TOKENTIDE (PENDIENTES DE BENCHMARK PARETO)" : "NEWLY RELEASED ON TOKENTIDE (PENDING PARETO BENCHMARK)")}</span></div>
+                <div class="sota-grid">
+                  ${newReleases.map(nr => `
+                    <div class="sota-card lagoon ${dr.models[nr.job] === nr.id ? "selected" : ""}" data-pick-job="${esc(nr.job)}" data-pick-id="${esc(nr.id)}">
+                      <div class="sota-head">
+                        <strong>${esc(nr.name)}</strong>
+                        <span class="badge badge-mint">@${esc(nr.job)} · ${nr.age_days != null ? `${nr.age_days}d` : "NEW"}</span>
+                      </div>
+                      <div class="sota-meta">
+                        <span>${esc((nr.resolutions && nr.resolutions.length) ? nr.resolutions.join(" / ") : (isEs ? "Recién estrenado" : "Just launched"))}</span>
+                      </div>
+                      <div class="sota-price">${esc(nr.price_label || "Live quote")}</div>
                     </div>
                   `).join("")}
                 </div>
@@ -2690,7 +3129,7 @@ function renderQuote() {
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card">
           <div class="card-title">
-            <span>What's Included</span>
+            <span>${esc(t("whatsIncluded"))}</span>
             <span class="badge badge-lagoon num">${esc(dr.tier.toUpperCase())} · ${esc(dr.canvas)} · ~${fmtDur(durInfo.perVideoSec)} · ${esc(dr.resolution)}</span>
           </div>
           <div class="summary-tiles">
@@ -2727,11 +3166,11 @@ function renderQuote() {
             <div class="adv-trigger-left">
               <span class="adv-icon">≡</span>
               <div>
-                <strong style="font-size:0.92rem">Full Itemized Receipt (${lines.length} line items)</strong>
-                <div class="adv-summary">Inspect exact per-model unit prices, quantities, and quote sources</div>
+                <strong style="font-size:0.92rem">${esc(t("fullReceiptTitle"))} (${lines.length})</strong>
+                <div class="adv-summary">${state.lang === "es" ? "Revisa precios unitarios, cantidades y fuentes de cada modelo" : "Inspect exact per-model unit prices, quantities, and quote sources"}</div>
               </div>
             </div>
-            <span class="adv-chev">${state.openAdvReceipt ? "Hide" : "View Breakdown"} ${CHEV_SVG}</span>
+            <span class="adv-chev">${esc(state.openAdvReceipt ? t("hide") : t("viewBreakdown"))} ${CHEV_SVG}</span>
           </button>
           ${state.openAdvReceipt ? `
             <div class="adv-body">
@@ -2763,7 +3202,7 @@ function renderQuote() {
 
       <!-- Right: Clean Launch Console -->
       <div class="card launch-console">
-        <div class="eyebrow" style="margin-bottom:8px">${esc(dr.tier.toUpperCase())} TOTAL ESTIMATE</div>
+        <div class="eyebrow" style="margin-bottom:8px">${esc(dr.tier.toUpperCase())} ${esc(t("totalEstimate"))}</div>
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
           <div class="total-hero num ${dr.tier === "max" ? "text-dusk" : "text-tide"}">${money(total)}</div>
           <div class="num" style="font-size:0.84rem;color:var(--tt-fg-muted)">${money(q.per_video_usd ?? total)} / video</div>
@@ -2785,40 +3224,40 @@ function renderQuote() {
               <strong>Standard</strong>
               ${helpIcon("standard_lane")}
             </div>
-            <span>Immediate · priority</span>
+            <span>${esc(t("stdLaneSub"))}</span>
           </div>
           <div class="lane-btn lowtide ${dr.lane === "lowtide" ? "active" : ""}" data-quote-lane="lowtide" role="button" tabindex="0">
             <div class="lane-head">
               <strong>Low Tide ${q.lowtide_usd ? `<span class="num" style="color:var(--tt-lowtide)">${money(q.lowtide_usd)}</span>` : ""}</strong>
               ${helpIcon("lowtide", "warn")}
             </div>
-            <span>${mk.lowtide_open === false ? "Closed now · falls back" : "Best-effort · slower"}</span>
+            <span>${esc(mk.lowtide_open === false ? t("ltLaneClosed") : t("ltLaneOpen"))}</span>
           </div>
         </div>
 
         ${overCap ? `
           <div style="margin-bottom:16px;padding:12px 14px;border-radius:14px;background:var(--tt-danger-soft);border:1px solid color-mix(in oklch, var(--tt-danger) 36%, transparent)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.84rem;color:var(--tt-danger)">
-              <span class="lbl-help"><span>Above your $${cap} budget cap</span>${helpIcon("budget_cap")}</span>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-raise-cap">Raise cap to $${Math.ceil(total + 5)}</button>
+              <span class="lbl-help"><span>${esc(t("aboveCap"))} ($${cap})</span>${helpIcon("budget_cap")}</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-raise-cap">${esc(t("raiseCapTo"))} $${Math.ceil(total + 5)}</button>
             </div>
           </div>
         ` : `
           <div style="margin-bottom:16px">
             <div style="display:flex;justify-content:space-between;font-size:0.8rem">
-              <span class="lbl-help" style="color:var(--tt-fg-muted)"><span>Within your budget cap</span>${helpIcon("budget_cap")}</span>
+              <span class="lbl-help" style="color:var(--tt-fg-muted)"><span>${esc(t("withinCap"))}</span>${helpIcon("budget_cap")}</span>
               <span class="num" style="color:var(--tt-success)">${money(total)} / ${money(cap)}</span>
             </div>
             <div class="budget-bar"><div class="budget-fill" style="width:${pctCap}%"></div></div>
           </div>
         `}
 
-        <button type="button" class="btn ${dr.tier === "max" ? "btn-dusk" : "btn-primary"} btn-lg btn-block" id="btn-launch" ${state.submitting ? "disabled" : ""}>
-          ${state.submitting ? "Starting production…" : esc(t("approveLaunch"))}
+        <button type="button" class="btn ${dr.tier === "max" ? "btn-dusk" : "btn-primary"} btn-lg btn-block" id="btn-launch" ${state.submitting || !BOOT.live ? "disabled" : ""}>
+          ${state.submitting ? esc(t("startingProd")) : esc(t("approveLaunch"))}
         </button>
         <div style="display:flex;justify-content:space-between;margin-top:12px">
           <button type="button" class="btn btn-ghost btn-sm" data-go-local="tier">${esc(t("back"))}</button>
-          <span style="font-size:0.76rem;color:var(--tt-fg-subtle);align-self:center">Agent starts immediately</span>
+          <span style="font-size:0.76rem;color:var(--tt-fg-subtle);align-self:center">${esc(t("agentStartsNow"))}</span>
         </div>
       </div>
     </div>
@@ -2853,11 +3292,11 @@ function renderProduction() {
     return "pending";
   };
   const milestones = [
-    { label: "Plan & References", status: groupStatus([0, 1, 2, 5]) },
-    { label: "Visual Frames", status: groupStatus([6]) },
-    { label: "Video Motion", status: groupStatus([7]) },
-    { label: "Voice, Music & Edit", status: groupStatus([8, 9]) },
-    { label: "Quality & Delivery", status: groupStatus([10, 11]) },
+    { label: t("msPlan"), status: groupStatus([0, 1, 2, 5]) },
+    { label: t("msFrames"), status: groupStatus([6]) },
+    { label: t("msMotion"), status: groupStatus([7]) },
+    { label: t("msAudio"), status: groupStatus([8, 9]) },
+    { label: t("msQa"), status: groupStatus([10, 11]) },
   ];
 
   return `
@@ -2866,13 +3305,13 @@ function renderProduction() {
       <div>
         <div class="eyebrow">${esc(t("prodEyebrow"))}</div>
         <h1><span class="text-tide">${esc(d.headline || t("prodTitle"))}</span></h1>
-        <p>${esc(d.detail || "Your coding agent is directing the production live. Sit back — we'll alert you only if a creative pick is needed.")}</p>
+        <p>${esc(d.detail || t("prodDefaultDetail"))}</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="badge badge-muted num" id="elapsed-clock">00:00</span>
-        ${(d.premiere && d.premiere.master) ? `<button type="button" class="btn btn-primary btn-sm" data-go-local="premiere">Watch Premiere →</button>` : ""}
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-open-folder-prod">📂 Folder</button>
-        <span class="chip-help-wrap"><button type="button" class="btn btn-ghost btn-sm" id="btn-close-prod">Close Studio</button>${helpIcon("close_studio")}</span>
+        ${(d.premiere && d.premiere.master) ? `<button type="button" class="btn btn-primary btn-sm" data-go-local="premiere">${esc(t("watchPremiere"))}</button>` : ""}
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-open-folder-prod">📂 ${esc(t("folderBtn"))}</button>
+        <span class="chip-help-wrap"><button type="button" class="btn btn-ghost btn-sm" id="btn-close-prod">${esc(t("closeStudioBtn"))}</button>${helpIcon("close_studio")}</span>
       </div>
     </div>
 
@@ -2937,11 +3376,11 @@ function renderProduction() {
         <div class="adv-trigger-left">
           <span class="adv-icon">🎬</span>
           <div>
-            <strong style="font-size:0.94rem">Inspect Live Shots, Media Gallery, Audio &amp; Director Feed</strong>
+            <strong style="font-size:0.94rem">${esc(t("inspectConsole"))}</strong>
             <div class="adv-summary">${shots.length} shots · ${mediaAssets.length} visuals · ${jobs.length} queue jobs · ${(d.activity || []).length} events</div>
           </div>
         </div>
-        <span class="adv-chev">${state.openAdvProd ? "Hide" : "Open Console"} ${CHEV_SVG}</span>
+        <span class="adv-chev">${esc(state.openAdvProd ? t("hide") : t("openConsole"))} ${CHEV_SVG}</span>
       </button>
       ${state.openAdvProd ? `
         <div class="adv-body">
@@ -3002,17 +3441,17 @@ function renderCheckpointDrawer(cp, shots) {
           ${cands.map((rel, idx) => {
             const picked = state.checkpointPicks[s.id] === (idx + 1);
             return `<div class="pick-card ${picked ? "picked" : ""}" data-cp-shot="${esc(s.id)}" data-cp-idx="${idx + 1}">
-              ${cp.type === "take_select" ? `<video src="${esc(fileUrl(rel))}" muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()"></video>` : `<img src="${esc(fileUrl(rel))}" alt="">`}
+              ${cp.type === "take_select" ? `<video src="${esc(fileUrl(rel))}" muted loop playsinline data-hover-video="1"></video>` : `<img src="${esc(fileUrl(rel))}" alt="">`}
               <div class="pick-cap"><strong class="num">Option #${idx + 1}</strong><span class="badge ${picked ? "badge-lagoon" : "badge-muted"}">${picked ? "SELECTED" : "PICK"}</span></div>
             </div>`;
           }).join("")}
         </div>
       </div>`;
     }).join("") : ""}
-    <div class="field"><input class="input" id="cp-note" value="${esc(state.checkpointNote)}" placeholder="Optional note for your director agent…"></div>
+    <div class="field"><input class="input" id="cp-note" value="${esc(state.checkpointNote)}" placeholder="${esc(t("cpNotePh"))}"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button type="button" class="btn btn-dusk" id="btn-cp-approve">✓ Confirm &amp; Continue →</button>
-      <button type="button" class="btn btn-ghost" id="btn-cp-revise">Request Changes</button>
+      <button type="button" class="btn btn-dusk" id="btn-cp-approve" ${state.cpBusy ? "disabled" : ""}>${esc(t("cpConfirm"))}</button>
+      <button type="button" class="btn btn-ghost" id="btn-cp-revise" ${state.cpBusy ? "disabled" : ""}>${esc(t("cpRevise"))}</button>
     </div>
   </div>`;
 }
@@ -3024,7 +3463,7 @@ function renderProdShots(shots) {
     const img = s.keyframe_selected || s.image || (s.keyframe_candidates && s.keyframe_candidates[0]);
     return `<div class="shot-card">
       <div class="shot-media" ${vid || img ? `data-preview-path="${esc(vid || img)}" data-preview-type="${vid ? "video" : "image"}" data-preview-title="Shot ${esc(s.id)}"` : ""}>
-        ${vid ? `<video src="${esc(fileUrl(vid))}" muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()"></video>` : img ? `<img src="${esc(fileUrl(img))}" alt="">` : `<span style="font-size:0.82rem;color:var(--tt-fg-subtle)">Rendering…</span>`}
+        ${vid ? `<video src="${esc(fileUrl(vid))}" muted loop playsinline data-hover-video="1"></video>` : img ? `<img src="${esc(fileUrl(img))}" alt="">` : `<span style="font-size:0.82rem;color:var(--tt-fg-subtle)">Rendering…</span>`}
       </div>
       <div class="shot-body">
         <div style="display:flex;justify-content:space-between;align-items:center"><strong class="num">${esc(s.id)} · ${esc(s.purpose || "shot")}</strong><span class="badge ${s.modality === "generative" ? "badge-lagoon" : "badge-mint"}">${s.modality === "generative" ? "AI CINEMA" : "$0 REAL"}</span></div>
@@ -3037,7 +3476,7 @@ function renderProdMedia(items) {
   if (!items.length) return `<div style="padding:28px;text-align:center;color:var(--tt-fg-muted)">Keyframes &amp; clips will stream in here as they render.</div>`;
   return `<div class="pick-grid">${items.map(a => `
     <div class="pick-card" data-preview-path="${esc(a.rel_path)}" data-preview-type="${esc(a.media_type)}" data-preview-title="${esc(a.title)}">
-      ${a.media_type === "video" ? `<video src="${esc(fileUrl(a.rel_path))}" muted playsinline onmouseover="this.play()" onmouseout="this.pause()"></video>` : `<img src="${esc(fileUrl(a.rel_path))}" alt="" loading="lazy">`}
+      ${a.media_type === "video" ? `<video src="${esc(fileUrl(a.rel_path))}" muted playsinline data-hover-video="1"></video>` : `<img src="${esc(fileUrl(a.rel_path))}" alt="" loading="lazy">`}
       <div class="pick-cap"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</span><span class="badge badge-muted">${esc(a.badge)}</span></div>
     </div>`).join("")}</div>`;
 }
@@ -3063,7 +3502,7 @@ function renderAssetCard(a) {
       ${a.media_type === "image"
         ? `<img src="${esc(fileUrl(a.rel_path))}" alt="${esc(a.title)}" loading="lazy">`
         : a.media_type === "video"
-          ? `<video src="${esc(fileUrl(a.rel_path))}" muted playsinline onmouseover="this.play()" onmouseout="this.pause()"></video><span class="play-pill">▶ Video</span>`
+          ? `<video src="${esc(fileUrl(a.rel_path))}" muted playsinline data-hover-video="1"></video><span class="play-pill">▶ Video</span>`
           : `<div style="text-align:center"><div style="font-size:30px;margin-bottom:4px">${a.media_type === "audio" ? "🎵" : a.media_type === "markdown" ? "📝" : a.media_type === "json" ? "🧬" : "📄"}</div><span class="badge badge-muted">${esc(a.media_type.toUpperCase())}</span></div>`}
     </div>
     <div class="asset-body">
@@ -3153,24 +3592,24 @@ function renderPremiere() {
 
       <div class="card" style="display:flex;flex-direction:column;gap:14px">
         <div class="card-title" style="margin:0">
-          <span>Production Receipt</span>
+          <span>${esc(t("prodReceipt"))}</span>
           <span class="badge badge-mint">✓ READY</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div class="metric-ctrl">
-            <div class="m-head"><span>Total Spent</span></div>
+            <div class="m-head"><span>${esc(t("totalSpent"))}</span></div>
             <div class="num" style="font-size:1.55rem;font-weight:700">${money(spend.spent_usd || 0)}</div>
           </div>
           <div class="metric-ctrl" style="background:var(--tt-lowtide-soft);border-color:color-mix(in oklch, var(--tt-lowtide) 30%, transparent)">
-            <div class="m-head"><span class="lbl-help" style="color:var(--tt-lowtide)"><span>Tide Saved</span>${helpIcon("tide_saved")}</span></div>
+            <div class="m-head"><span class="lbl-help" style="color:var(--tt-lowtide)"><span>${esc(t("tideSaved"))}</span>${helpIcon("tide_saved")}</span></div>
             <div class="num text-dusk" style="font-size:1.55rem;font-weight:700">${spend.saved_usd > 0 ? money(spend.saved_usd) : "—"}</div>
           </div>
         </div>
         <ul class="tier-models">
-          <li><span class="tm-k">Canvas</span><span class="tm-v num">${esc(canvas)} · ${renderMeta.width ? `${renderMeta.width}×${renderMeta.height}` : "1080p"}</span></li>
-          <li><span class="tm-k lbl-help"><span>Loudness</span>${helpIcon("loudness")}</span><span class="tm-v num">${renderMeta.loudness && renderMeta.loudness.integrated ? renderMeta.loudness.integrated + " LUFS" : "−14 LUFS Master"}</span></li>
+          <li><span class="tm-k">Canvas</span><span class="tm-v num">${esc(canvas)} · ${renderMeta.width ? `${esc(renderMeta.width)}×${esc(renderMeta.height)}` : "1080p"}</span></li>
+          <li><span class="tm-k lbl-help"><span>Loudness</span>${helpIcon("loudness")}</span><span class="tm-v num">${renderMeta.loudness && renderMeta.loudness.integrated ? esc(renderMeta.loudness.integrated) + " LUFS" : "−14 LUFS Master"}</span></li>
           <li><span class="tm-k">Tier</span><span class="tm-v">${esc((d.project && d.project.models_tier || "pro").toUpperCase())}</span></li>
-          <li><span class="tm-k">Deliverables</span><span class="tm-v num">${assets.length} files saved locally</span></li>
+          <li><span class="tm-k">${esc(t("deliverables"))}</span><span class="tm-v num">${assets.length}</span></li>
         </ul>
         <div class="share-receipt-box">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -3195,13 +3634,13 @@ function renderPremiere() {
     <!-- 2. Output Folder Hero Bar -->
     <div class="vault-hero-bar">
       <div style="min-width:0">
-        <div class="eyebrow">YOUR OUTPUT FOLDER</div>
-        <div style="font-size:1.1rem;font-weight:660;margin-top:3px">All produced videos, thumbnails, subtitles, and upload copy live right here</div>
+        <div class="eyebrow">${esc(t("outputFolderEyebrow"))}</div>
+        <div style="font-size:1.1rem;font-weight:660;margin-top:3px">${esc(t("outputFolderDesc"))}</div>
         <span class="vault-path">${esc(d.project_dir || "")}</span>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-dir">Copy Path</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-open-folder-mid">📂 Open Folder</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-dir">${esc(t("copyPath"))}</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-open-folder-mid">📂 ${esc(t("openFolderShort"))}</button>
       </div>
     </div>
 
@@ -3209,8 +3648,8 @@ function renderPremiere() {
     <div style="margin-bottom:22px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:12px;flex-wrap:wrap">
         <div>
-          <div class="eyebrow">KEY DELIVERABLES</div>
-          <h2 style="margin:4px 0 0;font-size:1.35rem;letter-spacing:-0.025em">What you need to publish or share</h2>
+          <div class="eyebrow">${esc(t("keyDeliverables"))}</div>
+          <h2 style="margin:4px 0 0;font-size:1.35rem;letter-spacing:-0.025em">${esc(t("keyDeliverablesSub"))}</h2>
         </div>
       </div>
       <div class="asset-grid">${heroAssets.map(renderAssetCard).join("")}</div>
@@ -3222,11 +3661,11 @@ function renderPremiere() {
         <div class="adv-trigger-left">
           <span class="adv-icon">📂</span>
           <div>
-            <strong style="font-size:0.95rem">Explore All Studio Files &amp; Folder Map (${assets.length} files across ${folders.filter(f => f.count > 0).length} folders)</strong>
-            <div class="adv-summary">Inspect every raw keyframe, clip take, audio stem, QA check, spec, and cost ledger</div>
+            <strong style="font-size:0.95rem">${esc(t("exploreVaultTitle"))} (${assets.length} · ${folders.filter(f => f.count > 0).length})</strong>
+            <div class="adv-summary">${state.lang === "es" ? "Inspecciona cada fotograma clave, toma, pista de audio, revisión QA, spec y registro de costes" : "Inspect every raw keyframe, clip take, audio stem, QA check, spec, and cost ledger"}</div>
           </div>
         </div>
-        <span class="adv-chev">${state.openAllVault ? "Hide" : "Browse All Files"} ${CHEV_SVG}</span>
+        <span class="adv-chev">${esc(state.openAllVault ? t("hide") : t("browseAllFiles"))} ${CHEV_SVG}</span>
       </button>
       ${state.openAllVault ? `
         <div class="adv-body">
@@ -3246,12 +3685,12 @@ function renderPremiere() {
                   <button type="button" class="chip ${state.vaultFilter === k ? "selected" : ""}" data-vfilter="${k}">${esc(lbl)} <span class="num" style="opacity:0.75">${n}</span></button>
                 `).join("")}
               </div>
-              <input class="input" id="vault-search" style="max-width:260px;min-height:38px;padding:7px 13px;font-size:0.84rem" placeholder="Filter files…" value="${esc(state.vaultQuery)}">
+              <input class="input" id="vault-search" style="max-width:260px;min-height:38px;padding:7px 13px;font-size:0.84rem" placeholder="${esc(t("filterFilesPh"))}" value="${esc(state.vaultQuery)}">
             </div>
 
             <div class="asset-grid" style="margin-bottom:24px">${filtered.map(renderAssetCard).join("")}</div>
 
-            <div class="eyebrow" style="margin-bottom:10px">FOLDER MAP — CLICK ANY FOLDER TO OPEN</div>
+            <div class="eyebrow" style="margin-bottom:10px">${esc(t("folderMapEyebrow"))}</div>
             <div class="folder-grid">
               ${folders.filter(f => f.exists).map(f => `
                 <div class="folder-card" data-open-sub="${esc(f.name)}">
@@ -3260,7 +3699,7 @@ function renderPremiere() {
                     <span class="badge ${f.count > 0 ? "badge-lagoon" : "badge-muted"} num">${f.count} file${f.count === 1 ? "" : "s"}</span>
                   </div>
                   <strong style="font-size:0.86rem">${esc(state.lang === "es" ? f.title_es : f.title)}</strong>
-                  <p>${esc(f.description)}</p>
+                  <p>${esc((state.lang === "es" && f.description_es) ? f.description_es : f.description)}</p>
                 </div>
               `).join("")}
             </div>
@@ -3280,17 +3719,17 @@ function renderStickyBar() {
   bar.classList.remove("hidden");
   const dr = state.draft;
   const q = state.liveQuote || {};
-  const est = q.total_usd != null ? money(q.total_usd) : "Live Quote";
+  const est = q.total_usd != null ? money(q.total_usd) : t("liveQuoteLbl");
   bar.innerHTML = `
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <div>
-        <div class="eyebrow" style="color:var(--tt-fg-subtle)">YOUR SETUP</div>
+        <div class="eyebrow" style="color:var(--tt-fg-subtle)">${esc(t("yourSetup"))}</div>
         <div style="font-size:0.88rem;font-weight:600">
           <span style="color:var(--tt-accent)">${esc(dr.tier.toUpperCase())}</span> · ${esc(dr.canvas)} · ${esc(dr.lane === "lowtide" ? "Low Tide" : "Standard")}
         </div>
       </div>
       <div class="num" style="padding:6px 12px;border-radius:12px;background:var(--tt-surface-sunken);border:1px solid var(--tt-line);font-size:0.96rem;font-weight:700">
-        ${state.repricing ? "Pricing…" : est}
+        ${state.repricing ? esc(t("pricingNow")) : est}
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:center">
@@ -3330,7 +3769,7 @@ async function openPreview(rel, mediaType, title) {
       const txt = await resp.text();
       body.innerHTML = `<pre>${esc(txt.slice(0, 60000))}</pre>`;
       copyBtn.classList.remove("hidden");
-      copyBtn.onclick = () => { navigator.clipboard.writeText(txt); toast("Copied to clipboard ✓"); };
+      copyBtn.onclick = () => { copyText(txt); toast(t("toastCopied")); };
     } catch (e) {
       body.innerHTML = `<div style="color:var(--tt-fg-muted)">Preview unavailable (${esc(String(e))}).</div>`;
     }
@@ -3339,17 +3778,41 @@ async function openPreview(rel, mediaType, title) {
 function closeModal() { document.getElementById("modal-backdrop").classList.add("hidden"); document.getElementById("modal-body").innerHTML = ""; }
 async function revealPath(rel, reveal = true) {
   const res = await apiPost("/studio/open-folder", { path: rel || "", reveal });
-  if (res && res.ok) toast(res.message + " ✓");
-  else if (res) toast("Folder path: " + (res.path || state.data.project_dir));
+  if (res && res.ok) toast((res.message || "Opened") + " ✓");
+  else if (res && res.path) toast("Folder path: " + res.path);
+  else if (res && state.data && state.data.project_dir) toast("Folder path: " + state.data.project_dir);
 }
-async function closeStudioAndReturn() {
-  const res = await apiPost("/studio/close", { source: "button" });
-  showClosedCurtain(res && res.premiere_html);
+async function closeStudioAndReturn(source = "button") {
+  if (state.closing) return;
+  state.closing = true;
+  const res = await apiPost("/studio/close", { source });
+  showClosedCurtain(res && res.premiere_html, source, (res && res.step) || state.viewStep);
   setTimeout(() => { try { window.close(); } catch (_) {} }, 900);
 }
-function showClosedCurtain(premiereHtml) {
+function showClosedCurtain(premiereHtml, reason = "", step = "") {
+  state.closing = true;
+  const isSetup = reason === "plain_language_handoff" || ["brief", "tier", "quote"].includes(step || state.viewStep);
+  const badge = document.getElementById("closed-badge");
+  const title = document.getElementById("closed-title");
+  const desc = document.getElementById("closed-desc");
+  const extra = document.getElementById("closed-extra");
+  const btn = document.getElementById("closed-close-btn");
+  if (reason === "ui_error") {
+    if (badge) badge.textContent = t("closedErrBadge");
+    if (title) title.textContent = t("closedErrTitle");
+    if (desc) desc.textContent = t("closedErrBody");
+  } else if (isSetup) {
+    if (badge) badge.textContent = t("closedSetupBadge");
+    if (title) title.textContent = t("closedSetupTitle");
+    if (desc) desc.textContent = t("closedSetupBody");
+  } else {
+    if (badge) badge.textContent = t("closedPremBadge");
+    if (title) title.textContent = t("closedPremTitle");
+    if (desc) desc.textContent = t("closedPremBody");
+  }
+  if (btn) btn.textContent = t("closedCloseTab");
+  if (extra) extra.textContent = premiereHtml ? (t("closedArchivePrefix") + premiereHtml) : "";
   document.getElementById("closed-curtain").classList.remove("hidden");
-  if (premiereHtml) document.getElementById("closed-extra").textContent = "Offline Premiere Archive saved: " + premiereHtml;
   if (state.sse) { try { state.sse.close(); } catch (_) {} }
 }
 
@@ -3363,6 +3826,25 @@ function render() {
   const app = document.getElementById("app");
   const stepChanged = state.lastRenderedStep !== state.viewStep;
   state.lastRenderedStep = state.viewStep;
+
+  // Preserve active form focus/selection and Premiere video playback across live SSE updates
+  let focusInfo = null;
+  let mediaSnap = null;
+  if (!stepChanged) {
+    const ae = document.activeElement;
+    if (ae && ae.id && app.contains(ae) && ["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName)) {
+      focusInfo = {
+        id: ae.id,
+        start: typeof ae.selectionStart === "number" ? ae.selectionStart : null,
+        end: typeof ae.selectionEnd === "number" ? ae.selectionEnd : null,
+      };
+    }
+    const tv = app.querySelector(".theater-viewport video");
+    if (tv && tv.getAttribute("src")) {
+      mediaSnap = { src: tv.getAttribute("src"), time: tv.currentTime || 0, paused: tv.paused, muted: tv.muted, vol: tv.volume };
+    }
+  }
+
   if (state.viewStep === "brief") app.innerHTML = renderBrief();
   else if (state.viewStep === "tier") app.innerHTML = renderTier();
   else if (state.viewStep === "quote") app.innerHTML = renderQuote();
@@ -3371,6 +3853,29 @@ function render() {
   if (stepChanged) { const sec = app.querySelector(".stage"); if (sec) sec.classList.add("stage-enter"); }
   renderStickyBar();
   bindEvents();
+
+  if (focusInfo) {
+    const el = document.getElementById(focusInfo.id);
+    if (el) {
+      el.focus({ preventScroll: true });
+      if (focusInfo.start !== null && typeof el.setSelectionRange === "function") {
+        try { el.setSelectionRange(focusInfo.start, focusInfo.end ?? focusInfo.start); } catch (_) {}
+      }
+    }
+  }
+  if (mediaSnap) {
+    const ntv = app.querySelector(".theater-viewport video");
+    if (ntv && ntv.getAttribute("src") === mediaSnap.src) {
+      ntv.muted = mediaSnap.muted;
+      ntv.volume = mediaSnap.vol;
+      const restore = () => {
+        try { if (mediaSnap.time > 0) ntv.currentTime = mediaSnap.time; } catch (_) {}
+        if (!mediaSnap.paused) { const p = ntv.play(); if (p && p.catch) p.catch(() => {}); }
+      };
+      if (ntv.readyState >= 1) restore();
+      else ntv.addEventListener("loadedmetadata", restore, { once: true });
+    }
+  }
 }
 
 function bindEvents() {
@@ -3396,13 +3901,23 @@ function bindEvents() {
   const tVault = document.getElementById("toggle-all-vault");
   if (tVault) tVault.onclick = () => { state.openAllVault = !state.openAllVault; render(); };
 
+  // Safe hover preview for video thumbnails (never leaks AbortError unhandled rejections)
+  app.querySelectorAll("video[data-hover-video]").forEach(v => {
+    v.addEventListener("mouseenter", () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); });
+    v.addEventListener("mouseleave", () => { try { v.pause(); } catch (_) {} });
+  });
+
+  // First-page plain-language handoff shortcut
+  const bRet = document.getElementById("btn-brief-return-agent");
+  if (bRet) bRet.onclick = () => closeStudioAndReturn("plain_language_handoff");
+
   // Auto-Capture Agent Toggle & Fields
   const tac = document.getElementById("toggle-autocap");
   if (tac) {
     const flipAuto = () => {
       dr.auto_capture.enabled = !dr.auto_capture.enabled;
       render();
-      if (dr.auto_capture.enabled) toast("Agent will capture live app screenshots automatically ✓");
+      if (dr.auto_capture.enabled) toast(t("toastAutoCapOn"));
     };
     tac.onclick = flipAuto;
     tac.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipAuto(); } };
@@ -3413,7 +3928,24 @@ function bindEvents() {
   // Brief inputs
   const ft = document.getElementById("f-title"); if (ft) ft.oninput = () => { dr.title = ft.value; };
   const fn = document.getElementById("f-notes"); if (fn) fn.oninput = () => { dr.creative_notes = fn.value; };
-  const fb = document.getElementById("f-budget"); if (fb) fb.onchange = () => { dr.budget_usd = Math.max(1, Number(fb.value || 50)); refreshQuote(true); };
+  const fb = document.getElementById("f-budget");
+  if (fb) {
+    fb.oninput = () => {
+      const val = Number(fb.value);
+      if (Number.isFinite(val) && val >= 1) {
+        dr.budget_usd = val;
+        updateLiveDurationUI();
+      }
+    };
+    fb.onchange = () => { dr.budget_usd = Math.max(1, Number(fb.value || 50)); fb.value = dr.budget_usd; refreshQuote(true); };
+  }
+
+  const fvl = document.getElementById("f-voice-locale");
+  if (fvl) fvl.onchange = () => {
+    dr.voice_locale = fvl.value;
+    if (dr.voice_locale) dr.languages = [dr.voice_locale.split("-")[0].toLowerCase()];
+    render();
+  };
 
   app.querySelectorAll("[data-canvas]").forEach(b => b.onclick = () => { dr.canvas = b.dataset.canvas; render(); });
   app.querySelectorAll("[data-genre]").forEach(b => b.onclick = () => { dr.type = b.dataset.genre; render(); });
@@ -3450,11 +3982,7 @@ function bindEvents() {
     }
     const as = document.getElementById("adv-brief-summary");
     if (as) {
-      const di = computeDurationInfo(dr);
-      const pl = dr.plan;
-      as.textContent = `${pl.videos} video${pl.videos === 1 ? "" : "s"} · ~${fmtDur(di.perVideoSec)} · ${pl.shots} AI shot${pl.shots === 1 ? "" : "s"} · `
-        + `${dr.voiceover_enabled ? "Voice + " : ""}${dr.music_enabled ? "Music" : "No Music"} · $${dr.budget_usd} cap · `
-        + `${dr.lane === "lowtide" ? "Low Tide" : "Standard Tide"}`;
+      as.textContent = formatAdvSummary(dr, computeDurationInfo(dr));
     }
   };
   const bindMatchScore = () => {
@@ -3465,7 +3993,7 @@ function bindEvents() {
       dr.music_enabled = sec > 0;
       render();
       refreshQuote(true);
-      toast(`Score duration matched to ${sec}s ✓`);
+      toast(`${t("toastMatchScore")} ${sec}s ✓`);
     };
   };
   bindMatchScore();
@@ -3473,7 +4001,17 @@ function bindEvents() {
   app.querySelectorAll("[data-plan]").forEach(inp => {
     inp.oninput = () => {
       const k = inp.dataset.plan; dr.plan[k] = Number(inp.value);
-      if (k === "music_seconds") dr.music_enabled = dr.plan[k] > 0;
+      if (k === "music_seconds") {
+        const nextMus = dr.plan[k] > 0;
+        if (nextMus !== dr.music_enabled) {
+          dr.music_enabled = nextMus;
+          const mBtn = app.querySelector('[data-toggle="music_enabled"]');
+          if (mBtn) {
+            mBtn.classList.toggle("selected", dr.music_enabled);
+            mBtn.textContent = `${dr.music_enabled ? "✓" : "+"} ${t("origMusicChip")}`;
+          }
+        }
+      }
       const out = document.getElementById("mv-" + k);
       if (out) out.textContent = inp.value + (inp.dataset.unit || "");
       updateLiveDurationUI();
@@ -3495,11 +4033,13 @@ function bindEvents() {
 
   const dz = document.getElementById("ref-dropzone"), ri = document.getElementById("ref-input");
   if (dz && ri) {
-    dz.onclick = () => ri.click();
+    ri.onclick = (e) => e.stopPropagation();
+    dz.onclick = (e) => { if (e.target === ri) return; ri.click(); };
+    dz.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ri.click(); } };
     dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
     dz.ondragleave = () => dz.classList.remove("dragover");
     dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("dragover"); handleUploadFiles(e.dataTransfer.files); };
-    ri.onchange = () => handleUploadFiles(ri.files);
+    ri.onchange = async () => { await handleUploadFiles(ri.files); ri.value = ""; };
   }
 
   // Tier & Advanced Models
@@ -3524,9 +4064,11 @@ function bindEvents() {
 
   const launch = document.getElementById("btn-launch");
   if (launch) launch.onclick = async () => {
+    if (state.submitting) return;
     state.submitting = true; render();
     const res = await apiPost("/studio/select", {
       title: dr.title, type: dr.type, canvas: dr.canvas, platforms: dr.platforms, languages: dr.languages,
+      voice_locale: dr.voice_locale,
       budget_usd: dr.budget_usd, lane: dr.lane, tier: dr.tier, resolution: dr.resolution, models: dr.models,
       plan: Object.assign({}, dr.plan, {
         resolution: dr.resolution,
@@ -3538,8 +4080,8 @@ function bindEvents() {
       auto_capture: dr.auto_capture,
     });
     state.submitting = false;
-    if (res && res.ok) { state.viewStep = "production"; toast("Approved! Starting production…"); }
-    else toast("Could not submit selection — check Studio server.");
+    if (res && res.ok) { state.viewStep = "production"; toast(t("toastApproved")); }
+    else toast(t("toastSubmitFail"));
     render();
   };
 
@@ -3548,9 +4090,25 @@ function bindEvents() {
   app.querySelectorAll("[data-cp-shot]").forEach(el => el.onclick = () => { state.checkpointPicks[el.dataset.cpShot] = Number(el.dataset.cpIdx); render(); });
   const cpNote = document.getElementById("cp-note"); if (cpNote) cpNote.oninput = () => { state.checkpointNote = cpNote.value; };
   const cpOk = document.getElementById("btn-cp-approve");
-  if (cpOk) cpOk.onclick = async () => { await apiPost("/studio/checkpoint", { approved: true, picks: state.checkpointPicks, note: state.checkpointNote }); state.checkpointNote = ""; toast("Confirmed — resuming agent ✓"); };
+  if (cpOk) cpOk.onclick = async () => {
+    if (state.cpBusy) return;
+    state.cpBusy = true; render();
+    const res = await apiPost("/studio/checkpoint", { approved: true, picks: state.checkpointPicks, note: state.checkpointNote });
+    state.cpBusy = false;
+    if (res && res.ok) { state.checkpointNote = ""; toast(t("toastCpOk")); }
+    else toast(t("toastCpFail"));
+    render();
+  };
   const cpRev = document.getElementById("btn-cp-revise");
-  if (cpRev) cpRev.onclick = async () => { await apiPost("/studio/checkpoint", { approved: false, picks: state.checkpointPicks, note: state.checkpointNote || "Please revise." }); state.checkpointNote = ""; toast("Feedback sent ✓"); };
+  if (cpRev) cpRev.onclick = async () => {
+    if (state.cpBusy) return;
+    state.cpBusy = true; render();
+    const res = await apiPost("/studio/checkpoint", { approved: false, picks: state.checkpointPicks, note: state.checkpointNote || "Please revise." });
+    state.cpBusy = false;
+    if (res && res.ok) { state.checkpointNote = ""; toast(t("toastCpRev")); }
+    else toast(t("toastCpFail"));
+    render();
+  };
 
   // Premiere & Vault
   app.querySelectorAll("[data-pmedia]").forEach(b => b.onclick = () => { state.premiereMedia = b.dataset.pmedia; render(); });
@@ -3562,13 +4120,13 @@ function bindEvents() {
   app.querySelectorAll("[data-open-sub]").forEach(el => el.onclick = () => revealPath(el.dataset.openSub, false));
 
   ["btn-open-folder-top", "btn-open-folder-side", "btn-open-folder-mid", "btn-open-folder-prod"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = () => revealPath("", false); });
-  ["btn-close-studio-top", "btn-close-studio-side", "btn-close-prod"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = closeStudioAndReturn; });
-  const cdir = document.getElementById("btn-copy-dir"); if (cdir) cdir.onclick = () => { copyText(state.data.project_dir || ""); toast("Project path copied ✓"); };
+  ["btn-close-studio-top", "btn-close-studio-side", "btn-close-prod"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = () => closeStudioAndReturn("button"); });
+  const cdir = document.getElementById("btn-copy-dir"); if (cdir) cdir.onclick = () => { copyText(state.data.project_dir || ""); toast(t("toastPathCopied")); };
   app.querySelectorAll("[data-sfmt]").forEach(b => b.onclick = () => { state.shareFmt = b.dataset.sfmt; render(); });
   const sref = document.getElementById("share-ref-input");
   if (sref) sref.oninput = () => {
     state.shareRef = sref.value;
-    try { localStorage.setItem("tt_studio_ref", state.shareRef); } catch (_) {}
+    lsSet("tt_studio_ref", state.shareRef);
     const pre = document.getElementById("share-receipt-preview");
     if (pre) pre.textContent = buildShareReceipt();
   };
@@ -3578,18 +4136,30 @@ function bindEvents() {
 
 async function handleUploadFiles(fileList) {
   if (!fileList || !fileList.length) return;
+  if (!BOOT.live) { toast(t("toastArchive")); return; }
+  const MAX_BYTES = 25 * 1024 * 1024;
   for (const file of Array.from(fileList)) {
-    const b64 = await new Promise((resolve, reject) => {
-      const fr = new FileReader(); fr.onload = () => resolve(String(fr.result || "")); fr.onerror = reject; fr.readAsDataURL(file);
-    });
+    if (file.size > MAX_BYTES) {
+      toast(`${t("toastUploadTooBig")} ${file.name}`);
+      continue;
+    }
+    let b64 = "";
+    try {
+      b64 = await new Promise((resolve, reject) => {
+        const fr = new FileReader(); fr.onload = () => resolve(String(fr.result || "")); fr.onerror = () => reject(new Error("read_failed")); fr.readAsDataURL(file);
+      });
+    } catch (_) {
+      toast(`${t("toastUploadFail")} ${file.name}`);
+      continue;
+    }
     const res = await apiPost("/studio/upload", { category: state.uploadCat, filename: file.name, data_base64: b64 });
-    if (res && res.ok) toast("Uploaded " + file.name + " ✓");
-    else toast("Upload failed for " + file.name);
+    if (res && res.ok) toast(`${t("toastUploadOk")} ${file.name} ✓`);
+    else toast(`${t("toastUploadFail")} ${file.name}${res && res.error ? ` (${res.error})` : ""}`);
   }
 }
 
 document.getElementById("lang-btn").onclick = () => { state.lang = state.lang === "en" ? "es" : "en"; render(); };
-document.getElementById("theme-btn").onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; localStorage.setItem("tt_studio_theme", state.theme); updateTopChrome(); };
+document.getElementById("theme-btn").onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; lsSet("tt_studio_theme", state.theme); updateTopChrome(); };
 document.getElementById("modal-close").onclick = closeModal;
 document.getElementById("modal-backdrop").onclick = (e) => { if (e.target.id === "modal-backdrop") closeModal(); };
 document.addEventListener("keydown", (e) => {

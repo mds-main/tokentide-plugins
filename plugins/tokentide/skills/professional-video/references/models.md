@@ -18,44 +18,36 @@ made. Specs then refer to the choice by alias (`@i2v`, `@keyframe`, …).
 10. Cost model
 11. Fallback snapshot (Nov 2026) — only if the API is unreachable
 
-## 1. Default Pro tier, flagship Max concierge & the first question
-Unless the user explicitly states different models or another tier in their request, propose the **Pro**
-tier by default:
-- **Video (Pro):** **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, native `720p` clips
-  with optional native sound, assembled into a crisp `1080p` master; `seedance-2-5-flash-reference-to-video-basic`
-  for R2V)
-- **Video (Max flagship):** **Seedance 2.5** (`seedance-2-5-image-to-video-basic`, higher-resolution native
-  **`1080p` / `4K`** clips by default) — **PLUS** a live, dynamically fetched menu of state-of-the-art
-  `1080p`/`4K` video models from Tokentide's catalog (`model_tiers.md` → *Max — State-of-the-art
-  high-resolution video options*) so the user can pick their favorite SOTA model and resolution.
-- **Voice-over (Pro & Max):** **ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`)
-- **Music (Pro & Max):** **Lyria 3 Pro** (`lyria-3-pro`, SOTA cinematic composition up to ~3 min/cue at a
-  flat per-track price; chain per-act cues via `audio.py score` for longer videos) — **PLUS** a live SOTA
-  music menu in `model_tiers.md` featuring **ElevenLabs Music v2.5** (`elevenlabs-music-v2-5`, exact 3–600 s
-  continuous tracks + native `force_instrumental: true`), **MiniMax Music 2.6** (`minimax-music-v26`, vocal
-  songs or instrumental), and **Sonilo V1.1 Music** (`sonilo-v1-1-music`, commercial-use-safe 1–600 s).
-- **Sound effects (Pro & Max):** **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`, SOTA foley,
-  impacts & native `loop: true` ambient beds, 1–22 s, pennies per video; pair with `sonilo-v1-1-sound-effects`
-  only if a single non-looped bed > 22 s is needed).
-- **Images:** live Tokentide Pareto frontier (Artificial Analysis + Arena) Pro-level or Max-level picks from `models.py tiers`.
+## 1. Live Pareto tiers, flagship Max concierge & the first question
+**Always run `models.py tiers --project P --videos <n>` BEFORE proposing models** (or call connector
+`get_pareto_models` across `video_i2v`, `image`, `image_edit`, `tts`, `music` + `list_models` when
+shell-less) so every recommendation reflects **today's live Tokentide Pareto frontier** — never recite
+hard-coded model names from memory!
 
-Ask in the user's language, with the multiple-choice question tool when the app has one (plain words, no
-model jargon):
+All three tiers are computed dynamically from `/v1/models/pareto` (combining Artificial Analysis + Arena
+open leaderboards against live Tokentide prices, with Arena HF fallback):
+- **Essential:** highest-rated model in the lowest-cost third of the live Pareto frontier for every job.
+- **Pro (Recommended default):** best quality-per-dollar sweet spot in the middle band of the live Pareto
+  frontier across video, images, voice-over, music and SFX.
+- **Max (Flagship `>= 1080p` / `4K`):** highest Pareto Elo overall for every job — **strictly requiring
+  `>= 1080p` / `4K` capability for video** — paired with live dynamically fetched menus of SOTA
+  `>= 1080p`/`4K` video and SOTA music/SFX models (`model_tiers.md`) and concierge creative checkpoints.
+- **🆕 Newly released (pending benchmark):** `models.py tiers` also spotlights models launched on Tokentide
+  within the last 30 days that are not scored on Artificial Analysis / Arena yet, with live quoted prices,
+  so you can offer brand-new releases as optional picks without distorting the Elo-backed tiers.
 
-> Before we generate anything: by default I recommend our **Pro** tier — **Seedance 2.5 Flash** (`720p`
-> clips mastered to `1080p`) for video, **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for
-> original music, and **ElevenLabs Sound Effects v2** for FX, paired with the best-value live Pro image
-> models on Tokentide — and I'll show you the full itemized estimated quote for the whole video (video,
-> images, voice-over, music and SFX) before spending anything. How would you like to choose the models?
-> 1. **Pro (Recommended).** Seedance 2.5 Flash (`720p` clips → `1080p` master) + ElevenLabs v4 Turbo +
->    Lyria 3 Pro music + ElevenLabs Sound Effects v2 + live Pro image models.
-> 2. **Max (Flagship 1080p / 4K studio experience).** Higher-resolution **Seedance 2.5** (`1080p` / `4K`) by
->    default — or pick from live state-of-the-art `1080p`/`4K` video and SOTA music models (Lyria 3 Pro /
->    ElevenLabs Music v2.5) — plus top flagship image, voice & SFX models with concierge creative checkpoints.
-> 3. **Compare Essential / Pro / Max levels.** Show all three price/quality tiers side by side from
->    Tokentide's live catalog (powered by Tokentide's daily Pareto frontier across image, video, voice and music, with Arena fallback).
-> 4. **I'll choose my own models.** Tell me which models you'd like; I'll check Tokentide availability and
->    give you the full itemized quote first.
+Read the actual winners from `P/model_tiers.md` and ask in the user's language, with the multiple-choice
+question tool when available (plain words, plugging in the real live names and totals from `model_tiers.md`):
+
+> Before we generate anything, I checked today's live Tokentide Pareto frontier and prices. By default I
+> recommend **Pro** (`<live Pro video>`, `<live Pro image/edit>`, `<live Pro TTS>`, `<live Pro music>`,
+> `<live Pro SFX>`), and I'll show the full itemized quote before spending anything. How would you like
+> to choose the models?
+> 1. **Pro (Recommended).** Today's live Pareto sweet spot across video, images, voice, music and SFX (`<Pro quote>`).
+> 2. **Max (Flagship `>= 1080p` / `4K`).** Today's highest Pareto Elo `>= 1080p`/`4K` video leader (`<live Max video>`)
+>    + top Pareto image, voice, music and SFX models, with SOTA pickers and concierge checkpoints (`<Max quote>`).
+> 3. **Essential.** Best-rated low-cost Pareto models (`<Essential quote>`).
+> 4. **I'll choose my own models** *(or try a 🆕 newly launched model from Tokentide, e.g. `<live 🆕 model>` if any)*.
 
 - For a new batch in a project that already has models, add: **keep the same models as last time**
   (then re-price the whole video with `models.py cost`, §5).
@@ -76,72 +68,54 @@ model jargon):
    One name can cover several jobs (Kling makes video and images): use it only for the jobs the user meant.
    **ElevenLabs TTS v4 is never a default:** when the user says "ElevenLabs v4", use ElevenLabs TTS v4 Turbo
    (`match` suggests it); choose `elevenlabs-tts-v4` only if they explicitly want that exact, non-Turbo model.
-3. Jobs the user didn't name: fill them from the **Pro default stack** (`models.py tiers` → `--tier pro`:
-   **Seedance 2.5 Flash** for video, **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for music,
-   **ElevenLabs Sound Effects v2** for SFX, and Pro-level images) and state every model you filled in, so
-   the user can change any of them.
+3. Jobs the user didn't name: fill them from today's live Pareto **Pro** tier (`models.py tiers` →
+   `--tier pro`) and state every model you filled in, so the user can change any of them.
 4. `python3 SKILL_DIR/scripts/models.py choose --project P --tier pro <user_overrides...>`
    (`--tier default` is an exact alias; `i2v_audio`, for shots with real sound, defaults to the video model
    when it makes sound — Seedance 2.5 Flash includes native audio).
 5. Show the itemized quote for the whole video (§5) and get it approved.
 
-## 3. Path B: recommended levels: Arena ratings and the skill's estimate
+## 3. Path B: recommended levels — Tokentide Pareto frontier, Arena ratings & new releases
 ```bash
 python3 SKILL_DIR/scripts/models.py tiers --project P --videos <n>
 ```
-- **Video and images** are rated by the **Arena leaderboard** (arena.ai): Bradley-Terry scores from blind,
-  pairwise votes by real people. Arena publishes its leaderboards as an open dataset under **CC BY 4.0**
-  (https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), which allows commercial reuse with credit.
-  The script reads it through Hugging Face's dataset viewer (plain JSON, no website scraping) and keeps it a day
-  in `P/arena.json`. Boards: image to video (video clips), multi-image editing (product images: a real product
-  placed into a scene; image editing overall when that category can't be read), text to image (backgrounds).
-- **Voice and music** have no open leaderboard the skill may use, so their levels come from **the skill's own
-  estimate**: a rough prior per maker or model family, adjusted for recency (newest version first, 🆕) and
-  tier words (HD/Max vs Turbo/Flash). Present those as "our recommendation", never as independent ratings.
-- It takes the **30 most recent models** per job from the live catalog, prices them (free quotes for video and
-  music, catalog prices for images and voices) and writes `P/model_tiers.md` (read it) and `.json`: per job the
-  Essential, Pro and Max model, and per level the cost per video and for the batch, marked quote or estimate.
-- **Not rated by Arena** lists recent video and image models Arena doesn't rate yet (new, or not on its
-  leaderboard): they are not offered as levels. Offer a brand-new one as a test take instead (§8).
-- **Credit Arena** whenever you show its ratings, with the credit line at the top of `model_tiers.md` (or in
-  short: "Quality ratings: Arena leaderboard (arena.ai), CC BY 4.0; combined with Tokentide prices; Arena doesn't
-  endorse these recommendations"). Don't use Arena's logo.
-- Arena's dataset unreachable (no network, or a sandbox that allows only api.tokentide.app: allow
-  `datasets-server.huggingface.co`): the script uses an older `arena.json` if there is one (it says so), else
-  every level rests on the estimate and `model_tiers.md` says "No leaderboard ratings this time"; tell the user
-  the levels are "estimated, without independent ratings". `--ratings none` does the same on purpose;
-  `--refresh-ratings` reads the dataset again; `--ranks FILE` uses a hand-made ratings file instead.
+- **Primary quality source — Tokentide daily Pareto API (`/v1/models/pareto`):** combines **Artificial
+  Analysis** and **Arena** (CC BY 4.0) Elo ratings across `video_i2v`, `video_t2v`, `image`, `image_edit`,
+  `tts` and `music`, calibrated and priced against Tokentide's live catalog. Cached 24 h in `P/arena.json`.
+- **Automatic fallback:** if any board is unavailable from `/v1/models/pareto`, `models.py` falls back
+  per-board to **Arena's open Hugging Face dataset** (`lmarena-ai/leaderboard-dataset`, CC BY 4.0) for video
+  and images, and to the skill's estimate (`AUDIO_PRIOR`, always used for SFX where no public Elo board exists).
+- It considers the **30 most recent models plus all Pareto-frontier models** per job from the live catalog,
+  quotes them live (HD `>= 720p` baseline for Essential/Pro video, `>= 1080p` for Max video; default `1K`
+  resolution for images matching `/v1/models/pareto`), and writes `P/model_tiers.md` and `.json`.
+- **🆕 Newly released (pending benchmark):** models added in the last 30 days that aren't on Artificial
+  Analysis / Arena yet are quoted live and highlighted in their own table in `model_tiers.md` so you can
+  offer them as optional picks without distorting the Pareto levels.
+- **Credit the sources** whenever you show ratings, using the credit line at the top of `model_tiers.md`.
 - Then ask the user to pick a level (§4) and `python3 SKILL_DIR/scripts/models.py choose --project P --tier <level>`.
 
 ## 4. Presenting the levels and announcing the models
-Ask in the user's language, in plain words: no scores, no frontier, no per-second prices. Use the batch totals
-from `model_tiers.md`:
+Ask in the user's language, in plain words, plugging in the real model names and batch totals from `model_tiers.md`:
 
-> Here are three levels for your 3 videos. Video and image models are rated by the Arena leaderboard
-> (arena.ai, blind votes by real people); for voice and music it's our own recommendation. Prices are Tokentide's
-> prices right now.
-> - **Essential**: the best-rated models among the most affordable ones. Ideal for testing ideas and posting
->   often. Quote: $5.80.
-> - **Pro (Recommended default)**: **Seedance 2.5 Flash** (`720p` clips → `1080p` master) for video,
->   **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for music, and **ElevenLabs Sound Effects v2**
->   for FX, paired with the best-value Pro image models. Ideal for main videos, walkthroughs and campaigns. Quote: $18.
-> - **Max (Flagship 1080p / 4K)**: **Seedance 2.5** at native `1080p` (or `4K`) by default — plus a curated
->   live menu of state-of-the-art `1080p`/`4K` video and SOTA music models (Lyria 3 Pro / ElevenLabs Music v2.5)
->   to choose from — paired with the highest-rated image, voice and SFX models and white-glove creative sign-offs.
->   For launches and hero films. Quote: $38.
+> Here are three levels for your N videos, ranked on today's Tokentide Pareto frontier (Artificial Analysis +
+> Arena quality ratings against live Tokentide prices):
+> - **Essential**: `<live Essential models>` — best rated among the lowest-cost models. Quote: `$X`.
+> - **Pro (Recommended)**: `<live Pro models>` — best quality-per-dollar balance on the frontier. Quote: `$Y`.
+> - **Max (Flagship `>= 1080p` / `4K`)**: `<live Max models>` — highest-rated flagship models (`>= 1080p`/`4K`
+>   video) plus live SOTA video/music pickers and creative sign-offs. Quote: `$Z`.
+> - *(If `model_tiers.md` lists 🆕 newly released models pending benchmark, mention them in one line as an optional pick.)*
 
 ### Flagship Max concierge interaction (when the user chooses Max)
 Make **Max** feel like working with a boutique creative director — elevated, tailored, zero guesswork:
 1. **Present the live SOTA video & music/SFX pickers** from `P/model_tiers.md` (using the multiple-choice
    question tool when available):
-   - **Video:** lead with **Seedance 2.5 (`1080p` / `4K`, Max default)** alongside the top dynamically fetched
-     `1080p`/`4K` SOTA alternatives currently live on Tokentide (with Arena rank when rated, supported
-     resolutions, audio/end-frame strengths, and live 5 s price), and confirm **`1080p`** vs **`4K`**.
-   - **Music & SFX:** default to **Lyria 3 Pro** (richest cinematic musicality up to ~3 min/cue; chain per-act
-     with `audio.py score` for longer stories) + **ElevenLabs Sound Effects v2** (SOTA foley & native looping
-     ambience), and offer **ElevenLabs Music v2.5** (`music=elevenlabs-music-v2-5`) whenever the user wants a
-     single continuous track > 3 min (up to 10 min) with strict native `force_instrumental: true`, or
-     **MiniMax Music 2.6** (`music=minimax-music-v26`) for structured vocal songs.
+   - **Video:** lead with today's live Pareto **Max** winner (`>= 1080p`/`4K`) alongside the top dynamically
+     fetched `>= 1080p`/`4K` SOTA alternatives and any 🆕 brand-new high-res releases live on Tokentide
+     (with Pareto Elo, supported resolutions, audio/end-frame strengths, and live 5 s price), and confirm
+     **`1080p`** vs **`4K`**.
+   - **Music & SFX:** lead with today's live Pareto **Max** music and SFX picks from `model_tiers.md`, and
+     highlight capability-specific alternatives (e.g. a continuous 3–600 s engine with native
+     `force_instrumental: true` when the track exceeds 3 min, or a vocal-lyrics engine for songs).
    - Run `models.py choose --project P --tier max` plus any `i2v=<id>` / `music=<id>` / `sfx=<id>` overrides.
 2. **White-glove creative checkpoints:** Before animating video clips, briefly confirm the Visual Bible /
    Style Master look, voice tone & language, music mood/key/BPM & soundscape plan, and show the keyframe
@@ -213,36 +187,37 @@ It prints **QUOTE** or **ESTIMATE**:
 - Once the specs exist, `video.py run --spec … --dry-run` quotes each video exactly; re-quote before a big batch.
 
 ## 6. How the levels are picked
-- Per job: the 30 most recent models of that kind in the live catalog (image-to-video models for video, image
-  editors with ≥ 2 input images for product shots, image generators for backgrounds, voices from both
-  `/audio/speech` and the queued audio route, music models excluding lyrics-required-only models, and SFX models).
-- Only rated (Arena, or the estimate for voice, music and SFX) and priced models count. They form a
-  **price/quality frontier**: the models no other model beats on both price and quality. Its price range is
-  split in three equal steps (on a log scale): **Essential** = the best rated in the cheapest third; **Pro**
-  *(recommended default)* = pinned to **Seedance 2.5 Flash** (`720p`) for video, **ElevenLabs TTS v4 Turbo**
-  for voice, **Lyria 3 Pro** for music, and **ElevenLabs Sound Effects v2** for SFX when available in the live
-  catalog, plus the best rated up to the second third for images; **Max** = pinned to **Seedance 2.5**
-  (`1080p`/`4K`) + **ElevenLabs TTS v4 Turbo** + **Lyria 3 Pro** + **ElevenLabs Sound Effects v2** (with live
-  SOTA video & music/SFX pickers) plus the best rated at any price for images. With three or more frontier
-  models the levels are three different models; with fewer, levels share a model (§4 says how to explain it).
-  A model off the frontier is never offered as a level: some other model is both cheaper and better rated.
-- Unit prices: per second of video (at the planned resolution, or the nearest one the model offers), per image,
-  per 1,000 characters of voice, per music track/cue, per sound effect.
-- Some models are never picked by default (ElevenLabs TTS v4: the skill uses ElevenLabs TTS v4 Turbo instead), so
-  they never appear as a level or an option.
-- Clips with real sound use the level's video model when it makes sound, else the best-rated one with sound that
-  costs no more. Sound effects are ranked on their own frontier (Essential = low-cost SFX; Pro & Max = SOTA
-  ElevenLabs Sound Effects v2, falling back to the top frontier SFX model when unavailable).
+- Per job: the 30 most recent models of that kind in the live catalog plus every model on Tokentide's live
+  Pareto frontier (image-to-video models for video, image editors with ≥ 2 input images for product shots,
+  image generators for backgrounds, voices from both `/audio/speech` and the queued audio route, music models
+  excluding lyrics-required-only models, and SFX models).
+- Only rated (`/v1/models/pareto`, Arena HF fallback, or the estimate for SFX / offline) and priced models
+  count. They form a **price/quality Pareto frontier**: the models no other model beats on both price and
+  quality. Its price range is split in three equal steps (on a log scale):
+  - **Essential** = best rated in the cheapest third;
+  - **Pro** *(recommended default)* = best rated up to the second third (the price/quality sweet spot);
+  - **Max** *(flagship)* = highest rated at any price — and for **video (`i2v`)**, strictly filtered to
+    models supporting **`>= 1080p`** (quoted at `>= 1080p`) so Max is always the flagship HD/4K leader.
+  No model is hard-coded to any tier: as soon as a newer model enters the Pareto frontier, Essential, Pro
+  and Max update automatically. With three or more frontier models the levels are three different models;
+  with fewer (for example when one model dominates both price and quality, as often happens on `tts` or
+  `music`), levels share that winner (§4 says how to explain it).
+- Unit prices: per second of video (HD `>= 720p` baseline for Essential/Pro, `>= 1080p` for Max), per image
+  (default resolution matching `/v1/models/pareto`), per 1,000 characters of voice, per music track/cue, per
+  sound effect.
+- Policy exclusions: models in `NOT_DEFAULT` (`elevenlabs-tts-v4` -> `elevenlabs-tts-v4-turbo`) are never
+  picked by default unless explicitly requested by the user.
+- `@i2v_audio` uses the level's video model when it makes sound, else the best-rated one with sound that costs
+  no more. `@r2v` automatically picks the `-reference-to-video` sibling of the level's `@i2v` model when
+  available, else the highest-rated compatible R2V model.
 
 ## 7. Apps without a shell
-Same flow with the connector's tools: `list_models` (types `video`, `inpaint`, `image`, `tts`, `music`) for the
-available models and their prices, `get_model` for a model's release date and details, `price_video_job` /
-`price_music_job` for free quotes. For ratings, read Arena's dataset with your web tool as JSON, e.g.
-`https://datasets-server.huggingface.co/first-rows?dataset=lmarena-ai/leaderboard-dataset&config=image_to_video&split=latest`
-(configs `image_to_video`, `image_edit`, `text_to_image`; use the `overall` rows, or `multi_image_edit` for product
-images), and judge voice and music yourself (say it's your recommendation). Pick the three levels by the same rules
-(§6) among recent models, add up the plan (§10) by hand, credit Arena, and call the total a quote only if every
-line came from a quote or a listed price; otherwise an estimate.
+Same flow with the connector's tools: call `get_pareto_models` for `video_i2v`, `image`, `image_edit`, `tts`
+and `music` (with `include_dominated: true` when comparing tiers) plus `list_models` (`video`, `inpaint`,
+`image`, `tts`, `music`) to spot **🆕 newly released** models (<30 days) and SFX models, and
+`price_video_job` / `price_music_job` for free live quotes. Pick Essential / Pro / Max by the exact same rules
+(§6, with Max video requiring `>= 1080p`), add up the plan (§10) by hand, credit Artificial Analysis + Arena,
+and call the total a quote only if every line came from a live quote or listed price; otherwise an estimate.
 
 ## 8. Detailed options per job and switching later
 `models.py recommend --project P` lists Premium / Alt premium / Balanced / Budget / Newest
@@ -251,30 +226,21 @@ and price. Use it to switch one job, to find a Private model for a confidential 
 appears: offer one test take next to the current pick. Switch with `models.py choose --project P <job>=<id>`;
 never switch silently mid-batch. Re-run `tiers` (or `recommend`) before each new batch.
 
-## 9. Capability rules & defaults
-- **Required defaults (always propose first unless the user specifies otherwise):** **Seedance 2.5 Flash**
-  (`seedance-2-5-flash-image-to-video-basic`) for video, **ElevenLabs TTS v4 Turbo**
-  (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro** (`lyria-3-pro`) for music, and **ElevenLabs
-  Sound Effects v2** (`elevenlabs-sound-effects-v2`) for sound effects.
-- **Music model routing (getting the best score per use case):**
-  - **Lyria 3 Pro (`lyria-3-pro`, Pro & Max default, $0.10 list flat/cue):** richest cinematic musicality and
-    structure up to ~3 min/cue. Accepts no `duration_seconds` or `force_instrumental` API param (`audio.py`
-    automatically embeds a duration hint `+3 s` and anti-vocal guard in the prompt). Always run
-    `audio.py check-instrumental` to verify 0 leaked vocals; for >2.5–3 min or multi-act arcs, generate
-    per-act cues in one shared key/BPM/palette and chain with `audio.py score --cues ...`.
-  - **ElevenLabs Music v2.5 (`elevenlabs-music-v2-5`, SOTA Max alternative, $0.69 list/60 s bucket):** pick
-    when you want exact `duration_seconds` from **3 s to 600 s (10 min)** in a single continuous track AND
-    strict native `force_instrumental: true` (zero vocal-leak risk).
-  - **MiniMax Music 2.6 (`minimax-music-v26`, $0.18 list flat):** best for structured songs with custom
-    lyrics (`[Verse]`/`[Chorus]` via `lyrics_prompt`) or native `force_instrumental: true` (300-char prompt limit).
-  - **Sonilo V1.1 Music (`sonilo-v1-1-music`, $0.002875/s list):** commercial-use-safe, exact 1–600 s duration.
-- **SFX model routing:**
-  - **ElevenLabs Sound Effects v2 (`elevenlabs-sound-effects-v2`, Pro & Max default, $0.0023/s list):**
-    SOTA foley, impacts, tactile UI and **native `loop: true`** seamless ambient beds (`1–22 s`, ≤450-char
-    prompt). Pair with `audio.py sfx-prep` to calibrate loudness directly to VO p95 and shape J/L-cut beds.
-  - **Sonilo V1.1 Sound Effects (`sonilo-v1-1-sound-effects`, $0.00207/s list):** switch when you need a
-    single non-looped ambient bed longer than 22 s (up to **180 s**) or commercial-use-safe SFX.
-  - **MMAudio V2 (`mmaudio-v2-text-to-audio`, $0.00092/s list):** low-cost Essential drafts (1–30 s).
+## 9. Capability rules & routing
+- **Always start from live Pareto (`models.py tiers`):** never hard-code model IDs in specs or proposals;
+  only override the live Pareto pick when a shot requires a specific capability below or the user names a model.
+- **Music capability overrides:**
+  - Flat-rate cinematic engines (e.g. `lyria-3-pro`, ~3 min/cue): richest musicality; accept no
+    `duration_seconds` or `force_instrumental` API param (`audio.py` injects duration + anti-vocal guards;
+    always run `audio.py check-instrumental` and chain per-act cues with `audio.py score --cues ...`).
+  - Continuous long-track engines (e.g. `elevenlabs-music-v2-5`, 3–600 s): override when you need a single
+    continuous track > 3 min AND strict native `force_instrumental: true`.
+  - Structured vocal songs (e.g. `minimax-music-v26`): override when custom `[Verse]`/`[Chorus]` lyrics are wanted.
+  - Commercial-safe duration-exact engines (e.g. `sonilo-v1-1-music`, 1–600 s): override when required.
+- **SFX capability overrides:**
+  - Native looping engines (e.g. `elevenlabs-sound-effects-v2`, 1–22 s, `loop: true`, ≤450-char prompt):
+    pair with `audio.py sfx-prep` to calibrate loudness to VO p95 and shape J/L-cut beds.
+  - Long single-pass ambient beds > 22 s (up to 180 s): switch to `sonilo-v1-1-sound-effects`.
 - **If Seedance `-basic` returns `409 needs_consent` on a person-bearing shot** → explain plainly to the
   user and offer switching those shots to **Kling (V3 / O3)** or **Veo (3.x)** (and `@r2v` with `elements`
   for multi-shot facial continuity). Never silently override the user's model choice without telling them.

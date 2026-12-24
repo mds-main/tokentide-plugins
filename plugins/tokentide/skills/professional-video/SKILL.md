@@ -4,7 +4,7 @@ description: Plan, direct and produce complete videos — cinematic films, perso
 license: Proprietary (Tokentide Plugin License, see LICENSE in the plugin root). Use only with the Tokentide service.
 metadata:
   internal: true
-  version: 1.8.3
+  version: 1.8.5
 ---
 
 # Professional Video Studio (Tokentide)
@@ -65,18 +65,20 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
 - **Right-size pre-production to the request.** Full market/VOC/competitor research for growth campaigns;
   verified workflow/fact storyboard for tutorials, explainers and documentaries; creative treatment and
   visual bible for personal, narrative, artistic, event or commercial films. Never force irrelevant steps.
-- **Default Pro tier and concierge Max tier.** Unless the user explicitly requests other models or
-  another tier, propose **Pro (Recommended)** by default — **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p` clips → `1080p` master) for
-  video, **ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro**
-  (`lyria-3-pro`) for original music, and **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`)
-  for sound effects, paired with live Tokentide Pareto-frontier Pro image models (backed by `/v1/models/pareto`
-  combining Artificial Analysis + Arena Elo across image, edit, video, TTS and music, with automatic Arena HF
-  fallback) — alongside **Essential** and our
-  flagship **Max** tier (higher-res **`1080p` / `4K`** using **Seedance 2.5** by default + **Lyria 3 Pro**
-  & **ElevenLabs Sound Effects v2**, plus live dynamically fetched SOTA `1080p`/`4K` video and SOTA
-  music/SFX menus — including **ElevenLabs Music v2.5** for continuous 3–600 s tracks with native
-  `force_instrumental` — with a white-glove interactive studio workflow).
-  Specs use aliases (`@i2v`, `@tts`, `@music`, `@sfx`), never hard-coded ids.
+- **100% live Pareto-driven tiers (never hard-coded models).** Always run `models.py tiers` (or
+  connector `get_pareto_models` when headless without a shell) BEFORE proposing models so every tier
+  uses today's live Tokentide Pareto frontier (`/v1/models/pareto`, combining Artificial Analysis +
+  Arena Elo across `video_i2v`, `image`, `image_edit`, `tts`, and `music` against live Tokentide
+  prices, with automatic Arena HF fallback):
+  - **Essential:** highest-rated model in the lowest-cost band of the live Pareto frontier.
+  - **Pro (Recommended default):** best quality-per-dollar sweet spot in the middle band of the live
+    Pareto frontier across video, images, voice, music and SFX.
+  - **Max (Flagship `1080p` / `4K`):** highest Pareto Elo overall, **strictly requiring `>= 1080p` / `4K`
+    capability for video**, paired with live SOTA video/music/SFX pickers and white-glove creative checkpoints.
+  - **🆕 Newly released (pending benchmark):** always mention recent catalog launches (<30 days old, not
+    yet on AA/Arena) surfaced by `models.py tiers` as optional picks so users can try brand-new releases
+    immediately without waiting for leaderboards.
+  Never recite stale model names from memory; specs use aliases (`@i2v`, `@tts`, `@music`, `@sfx`), never hard-coded ids.
 - **Honest, lawful craft.** Disclose realistic AI when publishing, confirm consent for real people, prove
   factual claims, never leak secrets/PII in captures (`references/compliance.md`).
 - **Interactive Tokentide Cinema Studio UI (`references/studio-ui.md`).** On any local machine with a
@@ -87,6 +89,14 @@ user never creates, copies or pastes a key. Never ask for one, and never print i
   production phase and interactive checkpoint, culminating in a Cinema Premiere & Asset Vault that explains
   every produced file, opens the output folder natively, and hands control cleanly back to the coding agent
   UI when the user closes Studio. (Fall back cleanly to chat if headless, away, or user prefers CLI-only.)
+- **Never guess the spoken voice dialect/accent from text.** Written conversation tells you the base
+  language (`es`, `en`, `pt`, `fr`), rarely the regional dialect (`es-ES` vs `es-MX` vs `es-AR`, `en-US`
+  vs `en-GB` vs `en-AU`, `pt-BR` vs `pt-PT`, `fr-FR` vs `fr-CA`) — and the wrong accent ruins every
+  generated audio take. Whenever the video includes voice-over (TTS) or spoken on-camera dialogue without
+  a user-supplied voice recording, **ALWAYS ask the user to confirm the exact regional dialect/accent**
+  in Phase 0 (unless they already stated it), store `voice_locale` in `project.json` and `voiceover.locale`
+  in the spec, write the script in that regional lexicon, pass `--locale` to `audio.py tts`, and verify
+  accent accuracy with a short 1-sentence audition clip (~100 chars) before synthesizing long narration.
 - **Spend deliberately.** Paid steps wait for an approved price (*Spending approval*, next). Respect budget
   caps and batch non-urgent generation late in the UTC day or with `--lane lowtide`.
 
@@ -145,24 +155,20 @@ For full production use Python 3.8+, FFmpeg and a shell with access to `api.toke
 `datasets-server.huggingface.co` for model ratings. Use web search and browser or computer tools when capturing
 a site or app. The connector links the scripts at sign-in. Without a shell, use its image, video and music tools
 for planning and generation. Local editing and frame inspection require the full plugin.
-0. **Model proposal** (`references/models.md` §1): in the user's language, with the multiple-choice
-   question tool when available, propose the **Pro** tier by default unless the user already named
-   different models or another tier:
-   - **"Pro (Recommended)"**: **Seedance 2.5 Flash** (`seedance-2-5-flash-image-to-video-basic`, `720p`
-     native clips assembled into a crisp `1080p` master) for video, **ElevenLabs TTS v4 Turbo**
-     (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro** (`lyria-3-pro`) for original music, and
-     **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`) for SFX, paired with Tokentide's live
-     Arena-rated Pro image models.
-   - **"Max (Flagship 1080p / 4K studio experience)"**: defaults to **Seedance 2.5**
-     (`seedance-2-5-image-to-video-basic`) at `1080p` (or `4K`) + **ElevenLabs TTS v4 Turbo** + **Lyria 3 Pro**
-     music + **ElevenLabs Sound Effects v2** + top flagship image models, AND lets you choose among
-     dynamically fetched state-of-the-art `1080p`/`4K` video models and SOTA music/SFX models (e.g.
-     **ElevenLabs Music v2.5** for continuous 3–600 s tracks with native `force_instrumental`) from
-     Tokentide's live catalog with bespoke creative & keyframe sign-offs.
-   - **"Compare Essential / Pro / Max levels"**: compare the newest Tokentide models (Arena leaderboard
-     ratings for video and images; skill's estimate for voice and music) across all three price/quality
-     tiers.
-   - **"I'll choose my own models"**: the user names specific models; you verify Tokentide availability.
+0. **Live Pareto model proposal** (`references/models.md` §1): **run `models.py tiers` first** (or call
+   connector `get_pareto_models` across `video_i2v`, `image`, `image_edit`, `tts`, `music` + `list_models`
+   when shell-less) so you read **today's exact live winners** from `P/model_tiers.md` — never quote model
+   names from memory! Then, in the user's language, propose **Pro (Recommended)** by default alongside
+   **Essential**, **Max (Flagship `>= 1080p` / `4K`)**, and any **🆕 newly released (pending benchmark)**
+   models from `P/model_tiers.md`:
+   - **"Pro (Recommended)"**: today's live Pareto sweet-spot picks from `model_tiers.md` (video, images,
+     voice-over, music and SFX) with their live itemized quote.
+   - **"Max (Flagship `>= 1080p` / `4K` studio experience)"**: today's highest Pareto Elo `>= 1080p`/`4K`
+     video leader + highest Pareto Elo image, voice, music and SFX models, PLUS live SOTA `1080p`/`4K`
+     video and SOTA music/SFX menus with concierge creative & keyframe sign-offs.
+   - **"Essential"**: today's best-rated models in the lowest-cost band of the live Pareto frontier.
+   - **"I'll choose my own models"** (or try a **🆕 newly launched** unbenchmarked model listed in `model_tiers.md`):
+     verify availability with `models.py match` and fill unnamed jobs from live Pareto `--tier pro`.
    For a new batch in an existing project, add "keep the same models as last time". Skip when the request
    is research/strategy only. If the user is away, *Spending approval* says which level to use and whether
    you may spend. (When a video uses mostly real captures/footage with zero or few AI clips, note plainly
@@ -191,12 +197,16 @@ for planning and generation. Local editing and frame inspection require the full
      Host: `https://api.tokentide.app/v1`.
    - First time in an environment, `python3 SKILL_DIR/scripts/selftest.py` verifies the full pipeline
      against a local mock API (no key, no cost).
-2. **Smart brief** — ask once, in one concise message, ONLY for what isn't stated and cannot be discovered
-   yourself: core intent/tone, canvas (`16:9` / `9:16` / `1:1`), target length, language & voice/music
-   preference, destination(s), budget cap (default $50), and any **real visual references only the user
-   possesses** (from your Reality Inventory in Phase 1). If the user is away, choose sensible defaults for
-   the brief and list them; paid steps still follow *Spending approval*.
-3. **Project:** `python3 SKILL_DIR/scripts/init_project.py "<Title>" --type <general|campaign|guide|personal|commercial|explainer|story> --canvas <16:9|9:16|1:1> --platforms <...> --budget-usd 50 --languages en`
+2. **Smart brief & mandatory voice dialect gate** — ask once, in one concise message, ONLY for what isn't
+   stated and cannot be discovered yourself: core intent/tone, canvas (`16:9` / `9:16` / `1:1`), target
+   length, **spoken language & exact regional dialect/accent** whenever voice-over or spoken dialogue is
+   used without a supplied voice recording (e.g. if Spanish: `es-ES` Spain vs `es-MX` Mexico vs `es-AR`
+   Argentina vs `es-CO` Colombia vs neutral LatAm; if English: `en-US` vs `en-GB` vs `en-AU`; if Portuguese:
+   `pt-BR` vs `pt-PT`; if French: `fr-FR` vs `fr-CA` — **never assume the dialect from text alone**),
+   music preference, destination(s), budget cap (default $50), and any **real visual references only the
+   user possesses** (from your Reality Inventory in Phase 1). If the user is away, choose sensible defaults
+   for the brief and list them; paid steps still follow *Spending approval*.
+3. **Project:** `python3 SKILL_DIR/scripts/init_project.py "<Title>" --type <general|campaign|guide|personal|commercial|explainer|story> --canvas <16:9|9:16|1:1> --platforms <...> --budget-usd 50 --languages <lang> [--voice-locale <BCP-47, e.g. es-ES|en-GB>]`
    creates `P = projects/<slug>/` with `assets/{people,captures,product,brand,fonts,references,footage,scenes,music,sfx}/`.
 4. **Interactive Tokentide Studio UI (RECOMMENDED on local machines — `references/studio-ui.md`) OR chat quote gate:**
    - **Local interactive path (default when a local browser is available and the user isn't away / CLI-only):**
@@ -223,21 +233,15 @@ for planning and generation. Local editing and frame inspection require the full
    - **Chat-native / headless / user-away path (`references/models.md`):**
      - **Pro default (unless the user specifies otherwise):** run
        `models.py tiers --project P --videos <n>` then `models.py choose --project P --tier pro` (`--tier default`
-       is an exact alias; sets `@i2v`/`@i2v_audio` = **Seedance 2.5 Flash**
-       `seedance-2-5-flash-image-to-video-basic`, `@r2v` = `seedance-2-5-flash-reference-to-video-basic`,
-       `@tts` = **ElevenLabs TTS v4 Turbo** `elevenlabs-tts-v4-turbo`, `@music` = **Lyria 3 Pro**
-       `lyria-3-pro`, `@sfx` = **ElevenLabs Sound Effects v2** `elevenlabs-sound-effects-v2`, plus live
-       Arena-rated Pro `@keyframe` & `@scene`).
+       is an exact alias; selects today's live Pareto Pro winners across `@i2v`, `@i2v_audio`, `@r2v`,
+       `@keyframe`, `@scene`, `@tts`, `@music` and `@sfx` — never hard-coded).
      - **User's custom models** (§2): `models.py match "<name>" ... --project P` → fill any unnamed jobs
-       from `--tier pro` (so unnamed video stays Seedance 2.5 Flash, voice stays ElevenLabs v4 Turbo,
-       music stays Lyria 3 Pro, and SFX stays ElevenLabs SFX v2) → `models.py choose --project P ...`.
-     - **Compare levels & flagship Max concierge** (§3–4): present **Essential**, **Pro** (`720p` clips,
-       recommended default) and **Max** (`1080p` / `4K` flagship) from `P/model_tiers.md` in plain words in
-       the user's language → `models.py choose --project P --tier <level>`. **When the user picks Max**, give
-       them the most premium interactive experience: show the live dynamically fetched **SOTA `1080p`/`4K`
-       video** and **SOTA music/SFX** tables from `P/model_tiers.md` (`Seedance 2.5` + `Lyria 3 Pro` +
-       `ElevenLabs Sound Effects v2` as Max defaults alongside top live SOTA alternatives such as
-       `ElevenLabs Music v2.5` for exact 3–600 s continuous tracks with native `force_instrumental`), let
+       from live Pareto `--tier pro` → `models.py choose --project P --tier pro <overrides...>`.
+     - **Compare levels & flagship Max concierge** (§3–4): present **Essential**, **Pro** (recommended
+       default), **Max** (`>= 1080p` / `4K` flagship) and any **🆕 newly released (pending benchmark)** models
+       from `P/model_tiers.md` in plain words in the user's language → `models.py choose --project P --tier <level>`.
+       **When the user picks Max**, show the live dynamically fetched **SOTA `>= 1080p`/`4K` video** and
+       **SOTA music/SFX** tables from `P/model_tiers.md` (led by today's live Pareto Max winners), let
        them pick their preferred video model, resolution (`1080p` vs `4K`), and score engine, and include
        concierge creative checkpoints (Visual Bible / Style Master preview, voice & score mood confirmation,
        and side-by-side keyframe review) before animating clips.
@@ -302,9 +306,8 @@ Pass the **Grounding Readiness Gate** (`visual-grounding.md` §9) before Phase 5
   visual anchor per shot), optional narration or minimal title cards, and musical energy curve.
 
 **Approval gate:** present one concise screen with the creative
-direction/storyboard, visual anchor map, script/beat outline, chosen models (defaulting to **Seedance 2.5
-Flash** for video, **ElevenLabs TTS v4 Turbo** for voice-over, **Lyria 3 Pro** for music, and **ElevenLabs
-Sound Effects v2** for SFX unless the user chose otherwise), and the final itemized quote from
+direction/storyboard, visual anchor map, script/beat outline, chosen models (from today's live Pareto
+`models.py tiers` unless the user picked specific models), and the final itemized quote from
 `models.py cost`. Continue once the user approves the plan and its price (*Spending approval*).
 
 ## Phase 5 — Video specs (`P/briefs/vNN.json`)
@@ -361,9 +364,16 @@ Copy `P/briefs/_example_spec.json` (`references/post-production.md` §1; storycr
 4. Problems → decision tree in `references/qa-rubric.md` §4 (`409` on Seedance `-basic` = switch to Kling/Veo).
 
 ## Phase 8 — Voice-over, original score & sound design (broadcast craft)
-- **Voice-over & hybrid live dialogue** (omit or set `voiceover.enabled: false` when pure music + visuals/titles hit harder):
-  `audio.py tts --spec P/briefs/vNN.json` (2.3–3.0 w/s; `audio.py voices`; custom Voice IDs where
-  supported). Never pick ElevenLabs TTS v4 by default (`elevenlabs-tts-v4-turbo` instead, unless v4 is
+- **Voice-over, dialect fidelity & hybrid live dialogue** (omit or set `voiceover.enabled: false` when pure music + visuals/titles hit harder):
+  confirm `voiceover.locale` (BCP-47 dialect such as `es-ES`, `es-MX`, `en-US`, `en-GB` — never assumed from
+  text alone) and write the script in that exact regional lexicon before calling
+  `audio.py tts --spec P/briefs/vNN.json --locale <BCP-47>` (2.3–3.0 w/s; `audio.py voices`; custom Voice
+  IDs where supported; `audio.py` automatically forwards `language_code` when supported and matches
+  dialect-encoded voices like Kokoro `af_`/`bf_`/`ef_`/`pf_`). For non-English regional dialects on models
+  without an API `language_code` lock (such as ElevenLabs stock voices, where Spanish can drift between
+  `es-ES` and LatAm), generate and listen to a **1-sentence dialect audition (~100 chars)** first — or let
+  the user provide a regional ElevenLabs custom Voice ID — before generating the full narration. Never pick
+  ElevenLabs TTS v4 by default (`elevenlabs-tts-v4-turbo` instead, unless v4 is
   explicitly requested). Never re-run queued TTS for the same take. When blending narration with live
   on-camera dialogue or featured song lyrics, generate short per-beat VO clips, trim silence cleanly, and
   keep VO completely off live dialogue beats; audit per-stem LUFS across native dialogue clips and VO beats

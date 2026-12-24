@@ -50,7 +50,11 @@ TEMPLATE_PATH = common.TEMPLATES_DIR / "studio.html"
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 UPLOAD_CATEGORIES = {"people", "product", "brand", "captures", "references", "fonts", "footage", "music", "sfx"}
 VALID_STEPS = ("brief", "tier", "quote", "production", "premiere")
-SECRET_NAME_PATTERNS = re.compile(r"(^\.env|api[_-]?key|secret|token|credentials|server\.json$)", re.I)
+SECRET_NAME_PATTERNS = re.compile(
+    r"(^\.env|api[_-]?key|(?:^|[._-])secrets?(?:$|[._-])|(?:^|[._-])tokens?(?:$|[._-])|credentials|server\.json$)",
+    re.I,
+)
+_STATE_LOCK = threading.RLock()
 
 DEFAULT_PHASES = [
     {"id": 0, "key": "setup", "title": "Setup, Tiers & Quote", "es": "Configuración, nivel y presupuesto", "status": "active", "progress": 0, "detail": ""},
@@ -67,27 +71,38 @@ DEFAULT_PHASES = [
 
 FOLDER_GUIDE = [
     ("renders", "Final Videos & Covers", "Vídeos finales y portadas",
-     "Broadcast-ready H.264 master MP4s (−14 LUFS loudness), optional no-music cut, cover thumbnails, and render metrics."),
+     "Broadcast-ready H.264 master MP4s (−14 LUFS loudness), optional no-music cut, cover thumbnails, and render metrics.",
+     "Másteres MP4 H.264 listos para publicar (−14 LUFS), versión opcional sin música, portadas y métricas de render."),
     ("post", "Publishing & Delivery Kits", "Kits de publicación",
-     "Platform-tailored titles, descriptions, chapters, hashtags, compliance checklists, and posting JSON for every destination."),
+     "Platform-tailored titles, descriptions, chapters, hashtags, compliance checklists, and posting JSON for every destination.",
+     "Títulos, descripciones, capítulos, hashtags, lista de cumplimiento y JSON adaptados a cada plataforma."),
     ("captions", "Subtitles & Timed Captions", "Subtítulos",
-     "Uploadable .srt subtitle tracks for YouTube/LinkedIn/accessibility and styled .ass burn-in caption files."),
+     "Uploadable .srt subtitle tracks for YouTube/LinkedIn/accessibility and styled .ass burn-in caption files.",
+     "Pistas .srt listas para subir a YouTube/LinkedIn y archivos .ass con estilo para subtítulos incrustados."),
     ("audio", "Voice, Original Score & SFX", "Voz, música y efectos",
-     "Narration takes, word-level transcript timings, mastered instrumental score, and calibrated sound-effect stems."),
+     "Narration takes, word-level transcript timings, mastered instrumental score, and calibrated sound-effect stems.",
+     "Tomas de locución, marcas de tiempo por palabra, banda sonora instrumental masterizada y efectos calibrados."),
     ("clips", "Raw Video Takes", "Tomas de vídeo",
-     "Generated video clips per shot with sidecar provenance metadata so you can re-cut or swap any take later."),
+     "Generated video clips per shot with sidecar provenance metadata so you can re-cut or swap any take later.",
+     "Clips generados por plano con metadatos de trazabilidad para remontar o cambiar cualquier toma más adelante."),
     ("keyframes", "Approved Visual Frames", "Fotogramas clave",
-     "Reference-locked hero keyframes and variants used to anchor likeness, product fidelity, and style before motion."),
+     "Reference-locked hero keyframes and variants used to anchor likeness, product fidelity, and style before motion.",
+     "Fotogramas iniciales aprobados y variantes usadas para fijar apariencia, producto y estilo antes de animar."),
     ("assets", "Visual Grounding & Sources", "Referencias y capturas",
-     "Your uploaded references (people, product, logos, fonts, footage), autonomous live captures, and Style Masters."),
+     "Your uploaded references (people, product, logos, fonts, footage), autonomous live captures, and Style Masters.",
+     "Tus referencias subidas (personas, producto, logos, fuentes, clips), capturas en vivo y referencias de estilo."),
     ("qa", "Quality Verification", "Control de calidad",
-     "Contact sheets, timestamped frame strips, and safe-zone overlays confirming sharpness and zero cropped text."),
+     "Contact sheets, timestamped frame strips, and safe-zone overlays confirming sharpness and zero cropped text.",
+     "Hojas de contacto, tiras de fotogramas y guías de zona segura que verifican nitidez y textos sin recortes."),
     ("strategy", "Treatment & Storyboard", "Guion y estrategia",
-     "Creative treatment, shot-by-shot storyboard, visual bible, or growth strategy documents."),
+     "Creative treatment, shot-by-shot storyboard, visual bible, or growth strategy documents.",
+     "Tratamiento creativo, guion gráfico plano a plano, biblia visual o estrategia de crecimiento."),
     ("briefs", "Production Specs", "Especificaciones",
-     "Declarative JSON video specs (v01.json, …) — the single source of truth used to re-render or iterate any shot."),
+     "Declarative JSON video specs (v01.json, …) — the single source of truth used to re-render or iterate any shot.",
+     "Especificaciones JSON declarativas (v01.json, …) que sirven como fuente única para volver a renderizar o iterar."),
     ("logs", "Spend Ledger & Job Queue", "Registro y costes",
-     "Exact per-call Tokentide billing ledger (with official API list price comparison & tide savings) and queued job records."),
+     "Exact per-call Tokentide billing ledger (with official API list price comparison & tide savings) and queued job records.",
+     "Registro exacto de cada llamada en Tokentide (comparativa oficial y ahorro de marea) y cola de trabajos."),
 ]
 
 
@@ -183,20 +198,46 @@ def load_json_opt(path: Path):
         return None
 
 
+def _atomic_write_json(path: Path, data) -> None:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        os.replace(tmp, p)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
 def load_state(root: Path, step: str = "brief", lang: str = "auto") -> dict:
     p = state_path(root)
-    st = load_json_opt(p)
-    if isinstance(st, dict) and st:
+    with _STATE_LOCK:
+        st = load_json_opt(p)
+        if not (isinstance(st, dict) and st) and p.is_file():
+            # Guard against a brief concurrent cross-process rename before resetting state.
+            for _ in range(2):
+                time.sleep(0.02)
+                st = load_json_opt(p)
+                if isinstance(st, dict) and st:
+                    return st
+        if isinstance(st, dict) and st:
+            return st
+        st = default_state(root, step=step, lang=lang)
+        _atomic_write_json(p, st)
         return st
-    st = default_state(root, step=step, lang=lang)
-    common.save_json(p, st)
-    return st
 
 
 def save_state(root: Path, st: dict) -> dict:
-    st["updated_at"] = common.now_iso()
-    common.save_json(state_path(root), st)
-    return st
+    with _STATE_LOCK:
+        st["updated_at"] = common.now_iso()
+        _atomic_write_json(state_path(root), st)
+        return st
 
 
 def push_activity(st: dict, title: str, detail: str = "", kind: str = "info") -> None:
@@ -621,12 +662,13 @@ def scan_assets(root: Path) -> tuple[list[dict], list[dict]]:
     assets.sort(key=lambda a: (0 if a["is_primary"] else 1, cat_order.get(a["category"], 9), a["rel_path"]))
 
     folders = []
-    for key, title, title_es, desc in FOLDER_GUIDE:
+    for key, title, title_es, desc, desc_es in FOLDER_GUIDE:
         folders.append({
             "name": key,
             "title": title,
             "title_es": title_es,
             "description": desc,
+            "description_es": desc_es,
             "count": folder_counts.get(key, 0),
             "size_human": format_bytes(folder_sizes.get(key, 0)),
             "exists": (base / key).is_dir(),
@@ -1032,6 +1074,11 @@ class StudioRuntime:
                 self.clients.discard(q)
 
     def schedule_shutdown(self, delay: float = 0.8) -> None:
+        with self.lock:
+            if self.beacon_timer:
+                self.beacon_timer.cancel()
+                self.beacon_timer = None
+
         def _do():
             self.stop_event.set()
             srv = self.server
@@ -1237,17 +1284,34 @@ def make_handler(rt: StudioRuntime):
             partial = False
             if rng and rng.startswith("bytes="):
                 m = re.match(r"bytes=(\d*)-(\d*)", rng)
-                if m:
+                if m and size > 0:
                     s_str, e_str = m.groups()
                     if s_str:
-                        start = int(s_str)
-                        end = int(e_str) if e_str else size - 1
+                        req_start = int(s_str)
+                        req_end = int(e_str) if e_str else size - 1
                     elif e_str:
-                        start = max(0, size - int(e_str))
-                    end = min(end, size - 1)
-                    if start <= end < size:
+                        suffix_len = int(e_str)
+                        req_start = max(0, size - suffix_len) if suffix_len > 0 else size
+                        req_end = size - 1
+                    else:
+                        req_start, req_end = size, -1
+                    req_end = min(req_end, size - 1)
+                    if 0 <= req_start <= req_end < size:
+                        start, end = req_start, req_end
                         partial = True
-            length = max(0, end - start + 1)
+                    else:
+                        self.send_response(416)
+                        self.send_header("Content-Range", f"bytes */{size}")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                else:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+            length = max(0, end - start + 1) if size > 0 else 0
             self.send_response(206 if partial else 200)
             self.send_header("Content-Type", ctype)
             self.send_header("Accept-Ranges", "bytes")
@@ -1305,6 +1369,8 @@ def make_handler(rt: StudioRuntime):
                     return self._send_json(400, {"error": f"invalid_category: {cat}"})
                 raw_name = Path(str(body.get("filename") or "upload.bin")).name
                 safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", raw_name).strip("._") or "reference.png"
+                if SECRET_NAME_PATTERNS.search(safe_name):
+                    return self._send_json(400, {"error": "disallowed_filename"})
                 b64 = str(body.get("data_base64") or "")
                 if "," in b64 and b64.startswith("data:"):
                     b64 = b64.split(",", 1)[1]
@@ -1372,23 +1438,29 @@ def make_handler(rt: StudioRuntime):
                 body = self._read_json() or {}
                 src = str(body.get("source") or "button")
                 st = load_state(rt.root)
+                step_before = st.get("step")
                 st["status"] = "closed"
                 st["close_requested"] = True
                 st["close_reason"] = src
                 st["closed_at"] = common.now_iso()
-                push_activity(st, "Studio closed — returning to coding agent", "All results synced cleanly.", "done")
+                if src == "plain_language_handoff":
+                    push_activity(st, "Returning to coding agent for plain-language brief",
+                                  "User chose to describe the video directly in chat.", "done")
+                else:
+                    push_activity(st, "Studio closed — returning to coding agent", "All results synced cleanly.", "done")
                 save_state(rt.root, st)
                 premiere_path = None
-                try:
-                    premiere_path = str(export_static_html(rt.root))
-                    st["premiere_html"] = premiere_path
-                    save_state(rt.root, st)
-                except Exception:
-                    pass
-                append_event(rt.root, "close_requested", {"source": src, "step": st.get("step")})
-                rt.broadcast("closed", {"closed": True, "premiere_html": premiere_path})
+                if step_before in ("production", "premiere"):
+                    try:
+                        premiere_path = str(export_static_html(rt.root))
+                        st["premiere_html"] = premiere_path
+                        save_state(rt.root, st)
+                    except Exception:
+                        pass
+                append_event(rt.root, "close_requested", {"source": src, "step": step_before})
+                rt.broadcast("closed", {"closed": True, "source": src, "step": step_before, "premiere_html": premiere_path})
                 rt.schedule_shutdown(0.8)
-                return self._send_json(200, {"ok": True, "closed": True, "premiere_html": premiere_path})
+                return self._send_json(200, {"ok": True, "closed": True, "source": src, "step": step_before, "premiere_html": premiere_path})
 
             if path == "/studio/client-error":
                 body = self._read_json() or {}
@@ -1407,7 +1479,8 @@ def make_handler(rt: StudioRuntime):
                 return self._send_json(200, {"ok": True, "fallback_to_agent": True})
 
             if path == "/studio/beacon":
-                rt.schedule_beacon_close(6.0, source="tab_closed")
+                if not rt.stop_event.is_set() and not load_state(rt.root).get("close_requested"):
+                    rt.schedule_beacon_close(6.0, source="tab_closed")
                 return self._send_json(200, {"ok": True})
 
             if path == "/studio/notify":
@@ -1440,6 +1513,15 @@ def apply_user_selection(root: Path, body: dict) -> dict:
         meta["platforms"] = [str(x).strip().lower() for x in body["platforms"] if str(x).strip()]
     if isinstance(body.get("languages"), list) and body["languages"]:
         meta["languages"] = [str(x).strip() for x in body["languages"] if str(x).strip()]
+    if body.get("voice_locale") is not None:
+        vl = str(body["voice_locale"]).strip()
+        if vl:
+            meta["voice_locale"] = vl
+            base_lang = vl.replace("_", "-").split("-")[0].lower()
+            if base_lang and not meta.get("languages"):
+                meta["languages"] = [base_lang]
+        else:
+            meta.pop("voice_locale", None)
     if body.get("budget_usd") is not None:
         try:
             meta["budget_usd"] = round(max(1.0, float(body["budget_usd"])), 2)
@@ -1472,6 +1554,7 @@ def apply_user_selection(root: Path, body: dict) -> dict:
         "canvas": meta.get("canvas"),
         "platforms": meta.get("platforms"),
         "languages": meta.get("languages"),
+        "voice_locale": meta.get("voice_locale") or "",
         "budget_usd": meta.get("budget_usd"),
         "tier": meta.get("models_tier"),
         "resolution": meta.get("video_resolution"),
@@ -1854,10 +1937,12 @@ def cmd_wait(a):
                     "premiere_html": st.get("premiere_html"), "closed_at": st.get("closed_at"),
                 }, indent=2))
                 return
-            _emit_fallback(
-                reason, st,
-                "Tokentide Studio closed or reported an error — return session control to the coding agent and continue the video workflow directly in chat.",
+            fallback_msg = (
+                "The user closed Studio to describe their video in plain language — continue the video workflow directly in chat."
+                if reason == "plain_language_handoff"
+                else "Tokentide Studio closed or reported an error — return session control to the coding agent and continue the video workflow directly in chat."
             )
+            _emit_fallback(reason, st, fallback_msg)
             return
 
         if target in ("selection", "approval", "any") and wiz.get("selection_submitted"):
@@ -1943,7 +2028,7 @@ def cmd_complete(a):
     save_state(root, st)
     pushed = _notify_server(root)
 
-    if a.wait_close:
+    if a.wait_close and (pushed or _ping_server(load_json_opt(server_path(root)) or {})):
         w_args = argparse.Namespace(project=str(root), wait_for="close", timeout=a.timeout, poll=0.35, checkpoint_id=None)
         cmd_wait(w_args)
         return

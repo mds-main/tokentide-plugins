@@ -94,12 +94,13 @@ def _tt(privacy):
             "lowtide": {"multiplier": MULT["lowtide"], "open": True, "eligible": True}}
 
 
-def _vid(mid, created, durs, res, audio=True, end=False, privacy="anonymized", aspects=("9:16", "16:9", "1:1"), name=None):
+def _vid(mid, created, durs, res, audio=True, audio_configurable=True, end=False, privacy="anonymized", aspects=("9:16", "16:9", "1:1"), name=None):
     return {"id": mid, "type": "video", "created": _ts(created), "tokentide": _tt(privacy),
             "model_spec": {"name": name or mid, "privacy": privacy,
                            "constraints": {"durations": list(durs), "resolutions": list(res),
-                                                               "aspect_ratios": list(aspects), "promptCharacterLimit": 4096},
-                           "capabilities": {"supportsAudioConfig": audio, "supportsEndImage": end}}}
+                                           "aspect_ratios": list(aspects), "promptCharacterLimit": 4096,
+                                           "audio": audio, "audio_configurable": audio_configurable},
+                           "capabilities": {"supportsAudioConfig": audio and audio_configurable, "supportsEndImage": end}}}
 
 
 def _img(mid, created, pricing, inputs=None, privacy="anonymized", name=None):
@@ -115,7 +116,17 @@ QUOTE_FIELDS = {
     "audio": {"model", "duration_seconds", "character_count"},
 }
 
+_RECENT_DATE = (_dt.date.today() - _dt.timedelta(days=5)).isoformat()
+
 MODELS = [
+    _vid("kling-v4-5-preview-image-to-video", _RECENT_DATE, [f"{i}s" for i in range(3, 46)], ["480p", "1080p"],
+         audio=True, audio_configurable=False, end=True, aspects=(), name="Kling 4.5 Preview"),
+    _vid("muse-video-2-image-to-video", _RECENT_DATE, [f"{i}s" for i in range(4, 31)], ["720p"],
+         audio=True, audio_configurable=False, end=False, name="Muse Video 2"),
+    _vid("muse-video-2-reference-to-video", _RECENT_DATE, [f"{i}s" for i in range(4, 31)], ["720p"],
+         audio=True, audio_configurable=False, end=False, name="Muse Video 2 R2V"),
+    _vid("seedance-2-6-flash-image-to-video-basic", _RECENT_DATE, [f"{i}s" for i in range(4, 31)], ["720p", "1080p"],
+         audio=True, audio_configurable=True, end=True, aspects=(), name="Seedance 2.6 Flash"),
     _vid("veo3.1-full-image-to-video", "2025-10-15", ["4s", "6s", "8s"], ["720p", "1080p", "4k"], name="Veo 3.1 Full Quality"),
     _vid("kling-v3-pro-image-to-video", "2026-02-05", ["5s", "10s", "15s"], ["720p", "1080p"], end=True, name="Kling V3 Pro"),
     _vid("kling-v3-standard-image-to-video", "2026-02-05", ["5s", "10s", "15s"], ["720p", "1080p"], end=True,
@@ -143,7 +154,12 @@ MODELS = [
          name="Krea 2 Turbo"),
     {"id": "tts-kokoro", "type": "tts", "created": _ts("2025-03-19"), "tokentide": _tt("private"),
      "model_spec": {"name": "Kokoro Text to Speech", "privacy": "private", "pricing": {"input": {"usd": 3.5}},
-                    "voices": ["af_sky", "am_adam", "ef_dora"]}},
+                    "voices": ["af_sky", "am_adam", "bf_emma", "ef_dora"]}},
+    {"id": "tts-xai-v1-studio", "type": "music", "created": _ts("2026-04-17"), "tokentide": _tt("private"),
+     "model_spec": {"name": "xAI TTS v1", "privacy": "private",
+                    "pricing": {"per_thousand_characters": {"usd": 0.01875}}, "prompt_character_limit": 5000,
+                    "voices": ["eve", "ara", "leo"], "default_voice": "eve",
+                    "supports_custom_voice_id": False, "supports_language_code": True, "supports_speed": True}},
     # A voice model on the queued audio route (type music, billed per thousand characters), like ElevenLabs TTS v4.
     {"id": "elevenlabs-tts-v4", "type": "music", "created": _ts("2026-09-29"), "tokentide": _tt("anonymized"),
      "model_spec": {"name": "ElevenLabs TTS v4", "privacy": "anonymized",
@@ -234,7 +250,7 @@ def list_price(b, kind):
     if kind == "audio":
         chars = b.get("character_count") or (len(b.get("prompt") or "") if "tts" in m else 0)
         if chars:
-            rate_1k = 0.046 if "turbo" in m else 0.092
+            rate_1k = 0.046 if "turbo" in m else (0.01875 if "xai" in m else 0.092)
             return round(rate_1k * chars / 1000, 6)
         if "lyria" in m:
             return 0.10
@@ -252,7 +268,18 @@ def list_price(b, kind):
             return round(0.00092 * float(b.get("duration_seconds") or 2), 4)
         return round(0.004 * float(b.get("duration_seconds") or 30), 4)
     secs = float(str(b.get("duration", "5s")).rstrip("s") or 5)
-    rate = 0.62 if "veo" in m else 0.2 if "pro" in m or "max" in m else 0.06 if ("fast" in m or "flash" in m) else 0.11
+    if "kling-v4-5" in m:
+        rate = 0.246 if b.get("resolution") == "1080p" else 0.062
+    elif "muse-video-2" in m:
+        rate = 0.05
+    elif "veo" in m:
+        rate = 0.62
+    elif "pro" in m or "max" in m:
+        rate = 0.2
+    elif "fast" in m or "flash" in m:
+        rate = 0.06
+    else:
+        rate = 0.11
     rate *= 1.25 if b.get("audio") else 1.0
     return round(rate * secs, 4)
 
@@ -412,13 +439,19 @@ class Mock(BaseHTTPRequestHandler):
                     "cost_unit": "usd_per_5s_video",
                     "data": [
                         {"id": "seedance-2-5-flash-image-to-video-basic", "name": "Seedance 2.5 Flash", "creator": "ByteDance",
-                         "quality_score": 1240.0, "is_pareto": True, "frontier_rank": 1, "sources": ["artificial_analysis", "arena_hf"],
+                         "quality_score": 1105.0, "is_pareto": True, "frontier_rank": 1, "sources": ["artificial_analysis", "arena_hf"],
                          "pricing": {"standard_unit_usd": "0.213000", "list_unit_usd": "0.300000"}},
+                        {"id": "muse-video-2-image-to-video", "name": "Muse Video 2", "creator": "Meta",
+                         "quality_score": 1183.0, "is_pareto": True, "frontier_rank": 2, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.177500", "list_unit_usd": "0.250000"}},
+                        {"id": "kling-v4-5-preview-image-to-video", "name": "Kling 4.5 Preview", "creator": "Kling AI",
+                         "quality_score": 1194.0, "is_pareto": True, "frontier_rank": 3, "sources": ["artificial_analysis"],
+                         "pricing": {"standard_unit_usd": "0.873300", "list_unit_usd": "1.230000"}},
                         {"id": "seedance-2-5-image-to-video-basic", "name": "Seedance 2.5", "creator": "ByteDance",
-                         "quality_score": 1295.0, "is_pareto": True, "frontier_rank": 2, "sources": ["artificial_analysis", "arena_hf"],
-                         "pricing": {"standard_unit_usd": "0.497000", "list_unit_usd": "0.700000"}},
+                         "quality_score": 1108.0, "is_pareto": False, "frontier_rank": None, "sources": ["artificial_analysis", "arena_hf"],
+                         "pricing": {"standard_unit_usd": "0.390500", "list_unit_usd": "0.550000"}},
                         {"id": "kling-v3-pro-image-to-video", "name": "Kling V3 Pro", "creator": "Kuaishou",
-                         "quality_score": 1340.0, "is_pareto": True, "frontier_rank": 3, "sources": ["artificial_analysis", "arena_hf"],
+                         "quality_score": 1060.0, "is_pareto": False, "frontier_rank": None, "sources": ["artificial_analysis", "arena_hf"],
                          "pricing": {"standard_unit_usd": "0.710000", "list_unit_usd": "1.000000"}},
                     ],
                 },
@@ -583,13 +616,16 @@ class Mock(BaseHTTPRequestHandler):
             if not lpl and not b.get("image"):
                 return self._err(400, "invalid_request", "image is required", param="image")
             return self._send(200, MEDIA["img.png"], "image/png", charge=self._charge(0.04))
-        if p in ("/video/quote", "/audio/quote") and b.get("model") and b.get("resolution"):
+        if p in ("/video/quote", "/audio/quote") and b.get("model"):
             # Like Tokentide: a value the model doesn't list is refused before Venice, naming the parameter.
             m = next((x for x in MODELS if x["id"] == b["model"]), None)
-            ress = ((m or {}).get("model_spec") or {}).get("constraints", {}).get("resolutions")
-            if ress and b["resolution"] not in ress:
+            cons = ((m or {}).get("model_spec") or {}).get("constraints") or {}
+            ress = cons.get("resolutions")
+            if b.get("resolution") and ress and b["resolution"] not in ress:
                 return self._err(400, "invalid_request", f"resolution must be one of {', '.join(ress)} for "
                                  f"`{b['model']}` (values are case-sensitive).", param="resolution")
+            if p.startswith("/video/") and b.get("audio") is False and cons.get("audio_configurable") is False:
+                return self._err(400, "invalid_request", f"audio cannot be disabled for `{b['model']}`.", param="audio")
         if p in ("/video/quote", "/audio/quote"):
             kind = p.split("/")[1]
             # Venice's quote schemas reject unknown fields, and Tokentide forwards free quotes as sent.
@@ -617,7 +653,8 @@ class Mock(BaseHTTPRequestHandler):
                 return self._hang_up()
             allowed = {"model", "prompt", "negative_prompt", "duration", "resolution", "aspect_ratio", "audio",
                        "image_url", "end_image_url", "reference_image_urls", "elements", "seed", "duration_seconds",
-                       "force_instrumental", "loop", "lyrics_prompt", "lyrics_optimizer", "voice"} - {STATE["refused_field"]}
+                       "force_instrumental", "loop", "lyrics_prompt", "lyrics_optimizer", "voice",
+                       "language_code", "speed"} - {STATE["refused_field"]}
             bad = sorted(set(b) - allowed)
             if bad:
                 return self._err(400, "invalid_request", f"Unknown field {bad[0]}", param=bad[0])
@@ -1125,33 +1162,36 @@ def main():
     tiers = common.load_json(root / "model_tiers.json")
     got = {lv: tiers["tiers"][lv]["models"] for lv in M.LEVELS}
     dflt = tiers["default"]["models"]
-    check("default stack is an exact alias of Pro (Seedance 2.5 Flash + ElevenLabs v4 Turbo + Lyria 3 Pro + ElevenLabs SFX v2)",
+    dflt_tts_line = next((r for r in tiers["default"].get("lines") or [] if r.get("job") == "tts"), {})
+    check("default stack is an exact alias of live Pareto/Arena Pro (no hardcoded pins; char-count TTS quote)",
           dflt == got["pro"]
-          and dflt.get("i2v") == "seedance-2-5-flash-image-to-video-basic"
-          and dflt.get("i2v_audio") == "seedance-2-5-flash-image-to-video-basic"
-          and dflt.get("tts") == "elevenlabs-tts-v4-turbo"
-          and dflt.get("music") == "lyria-3-pro"
-          and dflt.get("sfx") == "elevenlabs-sound-effects-v2"
+          and bool(dflt.get("i2v")) and bool(dflt.get("i2v_audio"))
+          and dflt.get("tts") == "tts-xai-v1-studio"
+          and dflt_tts_line.get("basis") == "quote"
+          and abs(float(dflt_tts_line.get("list_usd") or 0) - 0.004875) < 0.0005
+          and bool(dflt.get("music")) and bool(dflt.get("sfx"))
           and tiers["default"]["total_usd"] > 0 and tiers["default"]["label"] == "quote", json.dumps(tiers.get("default")))
-    check("Essential / Pro / Max video, music & SFX models (Pro/Max use SOTA Lyria 3 Pro + ElevenLabs SFX v2 + SOTA pickers)",
-          got["pro"].get("i2v") == "seedance-2-5-flash-image-to-video-basic"
-          and got["max"].get("i2v") == "seedance-2-5-image-to-video-basic"
+    check("Essential / Pro / Max video, music & SFX come dynamically from frontier (Max requires >=1080p)",
+          got["essential"].get("i2v") == "seedance-2-5-image-to-video-basic"
+          and got["pro"].get("i2v") == "kling-v3-pro-image-to-video"
+          and got["max"].get("i2v") == "veo3.1-full-image-to-video"
           and tiers["tiers"]["pro"].get("video_resolution") == "720p"
           and tiers["tiers"]["max"].get("video_resolution") == "1080p"
           and len(tiers.get("max_sota_video") or []) >= 2
-          and any(o["id"] == "seedance-2-5-image-to-video-basic" and o.get("default") for o in tiers["max_sota_video"])
+          and any(o["id"] == got["max"]["i2v"] and o.get("default") for o in tiers["max_sota_video"])
+          and any(nr["id"] == "seedance-2-6-flash-image-to-video-basic" for nr in (tiers.get("new_releases") or []))
           and got["essential"].get("music") == "ace-step-15"
-          and got["pro"].get("music") == "lyria-3-pro"
+          and got["pro"].get("music") == "sonilo-v1-1-music"
           and got["max"].get("music") == "lyria-3-pro"
           and got["essential"].get("sfx") == "mmaudio-v2-text-to-audio"
-          and got["pro"].get("sfx") == "elevenlabs-sound-effects-v2"
+          and got["pro"].get("sfx") == "sonilo-v1-1-sound-effects"
           and got["max"].get("sfx") == "elevenlabs-sound-effects-v2"
           and any(o["id"] == "lyria-3-pro" and o.get("default") for o in (tiers.get("max_sota_music") or []))
           and any(o["id"] == "elevenlabs-music-v2-5" and o.get("force_instrumental") for o in (tiers.get("max_sota_music") or []))
           and any(o["id"] == "elevenlabs-sound-effects-v2" and o.get("supports_loop") for o in (tiers.get("max_sota_sfx") or [])),
-          json.dumps({"got": got, "sota_music": tiers.get("max_sota_music"), "sota_sfx": tiers.get("max_sota_sfx")}))
+          json.dumps({"got": got, "new_releases": tiers.get("new_releases"), "sota_max": tiers.get("max_sota_video")}))
     check("voice, music and SFX levels exclude lyrics-required/speech-only models and never default to ElevenLabs v4",
-          got["max"].get("tts") == "elevenlabs-tts-v4-turbo" and got["pro"].get("tts") == "elevenlabs-tts-v4-turbo"
+          got["max"].get("tts") == "elevenlabs-tts-v4-turbo" and got["pro"].get("tts") == "tts-xai-v1-studio"
           and got["essential"].get("tts") == "tts-kokoro"
           and "elevenlabs-tts-v4" not in json.dumps({lv: got[lv] for lv in M.LEVELS}).replace("elevenlabs-tts-v4-turbo", "")
           and "seed-audio-1-0" not in tiers["jobs"]["music"]["frontier"]
@@ -1162,14 +1202,14 @@ def main():
     check("every level has a total", all(tiers["tiers"][lv]["total_usd"] > 0 and tiers["tiers"][lv]["label"] == "quote"
                                          for lv in M.LEVELS))
     run("models choose --tier default", "models.py", "choose", "--project", root, "--tier", "default",
-        expect=("@i2v        -> seedance-2-5-flash-image-to-video-basic", "@tts        -> elevenlabs-tts-v4-turbo",
-                "@music      -> lyria-3-pro", "@sfx        -> elevenlabs-sound-effects-v2"))
-    run("models cost --tier default (incl. multi-cue auto-scaling for long Lyria video)", "models.py", "cost",
-        "--project", root, "--tier", "default", "--videos", "1", "--music-seconds", "330",
-        expect=("QUOTE:", "Seedance 2.5 Flash", "ElevenLabs TTS v4 Turbo", "Lyria 3 Pro", "×2/video", "| **Total** |"))
+        expect=(f"@i2v        -> {got['pro']['i2v']}", f"@tts        -> {got['pro']['tts']}",
+                f"@music      -> {got['pro']['music']}"))
+    run("models cost --tier max (incl. multi-cue auto-scaling for long Lyria video)", "models.py", "cost",
+        "--project", root, "--tier", "max", "--videos", "1", "--music-seconds", "330",
+        expect=("QUOTE:", "ElevenLabs TTS v4 Turbo", "Lyria 3 Pro", "×2/video", "| **Total** |"))
     run("models choose --tier pro", "models.py", "choose", "--project", root, "--tier", "pro",
-        expect=("@i2v        -> seedance-2-5-flash-image-to-video-basic", "@tts        -> elevenlabs-tts-v4-turbo",
-                "@music      -> lyria-3-pro", "@sfx        -> elevenlabs-sound-effects-v2"))
+        expect=(f"@i2v        -> {got['pro']['i2v']}", f"@tts        -> {got['pro']['tts']}",
+                f"@music      -> {got['pro']['music']}"))
     run("models match: the user's own models", "models.py", "match", "Kling 3 Pro", "Sora 2", "eleven labs v4",
         "--project", root, expect=('"Kling 3 Pro" — AVAILABLE', '"Sora 2" — NOT AVAILABLE', "elevenlabs-tts-v4",
                                    "i2v=kling-v3-pro-image-to-video", "tts=elevenlabs-tts-v4-turbo",
@@ -1183,16 +1223,17 @@ def main():
         expect=("QUOTE:", "| **Total** |", "Budget:"))
     run("tiers without the dataset: everything on the estimate, said plainly", "models.py", "tiers", "--project", root,
         "--ratings", "none", expect=("No leaderboard ratings this time", "estimated, without independent ratings"))
-    # Verify Tokentide Pareto API infusion across video, image, image_edit, TTS, and music (replacing AUDIO_PRIOR).
+    # Verify Tokentide Pareto API drives all tiers dynamically (Max >=1080p picks Kling 4.5 Preview, Pro picks Muse Video 2, 🆕 surfaces Seedance 2.6 Flash).
     STATE["serve_pareto"] = True
     try:
         pareto_root = root.parent / "pareto_proj"
         run("init pareto check project", "init_project.py", "Pareto Check", "--root", pareto_root)
-        run("models tiers with Tokentide Pareto API (incl. live TTS & music Elo)", "models.py", "tiers",
+        run("models tiers with Tokentide Pareto API (incl. live TTS, music Elo, >=1080p Max & new releases)", "models.py", "tiers",
             "--project", pareto_root, "--refresh-ratings",
-            expect=("Tokentide daily Pareto API", "Pareto #", "Rated by Tokentide Pareto frontier"))
+            expect=("Tokentide daily Pareto API", "Pareto #", "Rated by Tokentide Pareto frontier",
+                    "Newly released on Tokentide", "Seedance 2.6 Flash"))
         pt = common.load_json(pareto_root / "model_tiers.json")
-        check("Tokentide Pareto API powers video, image, edit, TTS & music (replacing AUDIO_PRIOR)",
+        check("Tokentide Pareto API drives video (Max >=1080p = Kling 4.5 Preview), image, edit, TTS & music dynamically",
               pt["jobs"]["i2v"].get("rating_source") == "pareto"
               and pt["jobs"]["keyframe"].get("rating_source") == "pareto"
               and pt["jobs"]["scene"].get("rating_source") == "pareto"
@@ -1201,18 +1242,25 @@ def main():
               and pt["jobs"]["music"].get("rating_source") == "pareto"
               and pt["jobs"]["music"].get("basis") == "leaderboard"
               and pt["jobs"]["sfx"].get("rating_source") == "estimated"
-              and pt["tiers"]["pro"]["models"].get("i2v") == "seedance-2-5-flash-image-to-video-basic"
+              and pt["tiers"]["essential"]["models"].get("i2v") == "muse-video-2-image-to-video"
+              and pt["tiers"]["max"]["models"].get("i2v") == "kling-v4-5-preview-image-to-video"
+              and pt["tiers"]["max"].get("video_resolution") == "1080p"
+              and pt["tiers"]["essential"]["models"].get("r2v") == "muse-video-2-reference-to-video"
               and pt["tiers"]["pro"]["models"].get("tts") == "elevenlabs-tts-v4-turbo"
-              and pt["tiers"]["pro"]["models"].get("music") == "lyria-3-pro",
-              json.dumps({k: v.get("rating_source") for k, v in pt["jobs"].items()}))
+              and pt["tiers"]["pro"]["models"].get("music") == "lyria-3-pro"
+              and pt["tiers"]["max"]["models"].get("music") == "elevenlabs-music-v2-5"
+              and any(nr["id"] == "seedance-2-6-flash-image-to-video-basic" for nr in (pt.get("new_releases") or [])),
+              json.dumps({"tiers": {k: v["models"] for k, v in pt["tiers"].items()}, "new": pt.get("new_releases")}))
         i2v_rated = {d["id"]: d for d in pt["jobs"]["i2v"]["rated"]}
         check("Pareto quality rank orders highest Elo #1 while preserving frontier_rank",
-              i2v_rated["kling-v3-pro-image-to-video"]["lb_rank"] == 1
-              and i2v_rated["kling-v3-pro-image-to-video"]["pareto_rank"] == 3
-              and i2v_rated["seedance-2-5-flash-image-to-video-basic"]["pareto_rank"] == 1
+              i2v_rated["kling-v4-5-preview-image-to-video"]["lb_rank"] == 1
+              and i2v_rated["kling-v4-5-preview-image-to-video"]["pareto_rank"] == 3
+              and i2v_rated["muse-video-2-image-to-video"]["pareto_rank"] == 2
+              and any(o["id"] == "kling-v4-5-preview-image-to-video" and o.get("default")
+                      for o in (pt.get("max_sota_video") or []))
               and any(o["id"] == "lyria-3-pro" and o.get("quality_elo") == 1195.0 and o.get("is_pareto")
                       for o in (pt.get("max_sota_music") or [])),
-              json.dumps({"i2v": i2v_rated, "sota_music": pt.get("max_sota_music")}))
+              json.dumps({"i2v": i2v_rated, "sota_vid": pt.get("max_sota_video"), "sota_music": pt.get("max_sota_music")}))
     finally:
         STATE["serve_pareto"] = False
     run("models choose", "models.py", "choose", "--project", root, "keyframe=nano-banana-pro-edit", "scene=seedream-v5-pro",
@@ -1258,9 +1306,25 @@ def main():
     run("voice cloning refused (not offered)", "audio.py", "clone", "--file", root / "assets/product/front.jpg",
         "--name", "x", "--i-have-consent", ok=(2,))
     run("voices (incl. queued voice models)", "audio.py", "voices", "--cache", root / "models.json",
-        expect=("elevenlabs-tts-v4-turbo: 3 voices", "tts-kokoro: 3 voices"), absent=("elevenlabs-music:",))
+        expect=("elevenlabs-tts-v4-turbo: 3 voices", "tts-kokoro: 4 voices", "language_code ok"), absent=("elevenlabs-music:",))
     run("tts via /audio/speech", "audio.py", "tts", "--text", "Stop scrolling.", "--model", "tts-kokoro", "--voice",
         "af_sky", "--out", root / "audio/kokoro_check.mp3")
+    # Verify dialect-aware voice selection & language_code forwarding
+    import audio as A
+    check("normalize_locale canonicalizes BCP-47 dialect tags (en_uk -> en-GB, es_es -> es-ES)",
+          A.normalize_locale("en_uk") == "en-GB" and A.normalize_locale("es_es") == "es-ES"
+          and A.normalize_locale("pt-br") == "pt-BR")
+    kokoro_m = next(x for x in MODELS if x["id"] == "tts-kokoro")
+    check("Kokoro picks dialect-matched voices for en-GB (bf_emma) and es-ES (ef_dora) instead of af_sky",
+          A._pick_voice(kokoro_m, None, locale="en-GB") == "bf_emma"
+          and A._pick_voice(kokoro_m, None, locale="es-ES") == "ef_dora")
+    audio_q_before = len(STATE["audio_bodies"])
+    run("tts forwards language_code when model supports_language_code=true", "audio.py", "tts",
+        "--text", "Hola desde Madrid.", "--model", "tts-xai-v1-studio", "--locale", "es-ES",
+        "--out", root / "audio/xai_es.mp3", "--interval", "0.3", expect=("locale=es-ES",))
+    xai_body = STATE["audio_bodies"][audio_q_before]
+    check("queued TTS request sent language_code='es-ES' for supports_language_code model",
+          xai_body.get("model") == "tts-xai-v1-studio" and xai_body.get("language_code") == "es-ES", str(xai_body))
     run("tts via a queued voice model (wrong voice -> its default, reports no speed control)", "audio.py", "tts",
         "--spec", spec, "--interval", "0.3", expect=("voice 'af_sky' is not offered", "words/s", "no native speed control"))
     run("tts via queued voice model accepts custom ElevenLabs voice ID", "audio.py", "tts",
@@ -1616,6 +1680,12 @@ def main():
     check("studio HTML includes hover help tooltips (incl. Low Tide trade-offs) & live duration summary",
           'id="help-popover"' in html_txt and "Low Tide Lane — Trade-offs" in html_txt
           and "blueprint-duration-panel" in html_txt and "btn-match-score" in html_txt)
+    check("studio HTML includes prominent bilingual plain-language handoff notice & voice dialect selector on Act 1",
+          'id="plain-lang-notice"' in html_txt and 'id="btn-brief-return-agent"' in html_txt
+          and 'id="f-voice-locale"' in html_txt and "es-ES" in html_txt and "en-GB" in html_txt
+          and "Prefer to describe what you need in plain English?" in html_txt
+          and "¿Prefieres describir lo que necesitas en tus propias palabras?" in html_txt
+          and 'onmouseover="this.play()"' not in html_txt)
     c_st, b_st, _ = _st_req("GET", f"/studio/state?t={st_tok}")
     snap = json.loads(b_st.decode("utf-8"))
     check("studio state includes live tiers, spend, folders & explained assets",
@@ -1627,6 +1697,11 @@ def main():
     check("studio serves video files with HTTP 206 Range support",
           c_rng == 206 and len(b_rng) == 64 and "bytes 0-63/" in h_rng.get("Content-Range", ""),
           f"status={c_rng} len={len(b_rng)}")
+    c_rng_oob, _, h_rng_oob = _st_req("GET", f"/studio/file?p=renders/v01_master.mp4&t={st_tok}",
+                                      headers={"Range": "bytes=99999999-"})
+    check("studio returns HTTP 416 on unsatisfiable Range requests",
+          c_rng_oob == 416 and "bytes */" in h_rng_oob.get("Content-Range", ""),
+          f"status={c_rng_oob} cr={h_rng_oob.get('Content-Range')}")
     c_rp, b_rp, _ = _st_req("POST", "/studio/reprice",
                             {"tier": "max", "resolution": "1080p", "lane": "lowtide", "plan": {"videos": 1, "shots": 2}},
                             headers={"X-Studio-Token": st_tok})
@@ -1638,14 +1713,25 @@ def main():
     c_up_bad, _, _ = _st_req("POST", "/studio/upload",
                              {"category": "../evil", "filename": "x.png", "data_base64": tiny_png_b64},
                              headers={"X-Studio-Token": st_tok})
+    c_up_sec, _, _ = _st_req("POST", "/studio/upload",
+                             {"category": "references", "filename": "auth_token.json", "data_base64": tiny_png_b64},
+                             headers={"X-Studio-Token": st_tok})
     c_up_ok, b_up_ok, _ = _st_req("POST", "/studio/upload",
                                   {"category": "references", "filename": "style_ref.jpg", "data_base64": tiny_png_b64},
                                   headers={"X-Studio-Token": st_tok})
-    check("studio /studio/upload validates category and stores reference safely",
-          c_up_bad == 400 and c_up_ok == 200 and (root / "assets/references/style_ref.jpg").is_file())
+    c_up_tt, _, _ = _st_req("POST", "/studio/upload",
+                            {"category": "brand", "filename": "tokentide_logo.jpg", "data_base64": tiny_png_b64},
+                            headers={"X-Studio-Token": st_tok})
+    c_get_tt, _, _ = _st_req("GET", f"/studio/file?p=assets/brand/tokentide_logo.jpg&t={st_tok}")
+    check("studio /studio/upload validates category/secrets and allows tokentide-named assets",
+          c_up_bad == 400 and c_up_sec == 400 and c_up_ok == 200 and c_up_tt == 200 and c_get_tt == 200
+          and (root / "assets/references/style_ref.jpg").is_file()
+          and (root / "assets/brand/tokentide_logo.jpg").is_file(),
+          f"bad={c_up_bad} sec={c_up_sec} ok={c_up_ok} tt={c_up_tt} get_tt={c_get_tt}")
     c_sel, b_sel, _ = _st_req("POST", "/studio/select",
                               {"tier": "pro", "canvas": "16:9", "resolution": "720p", "lane": "standard",
-                               "platforms": ["youtube"], "budget_usd": 60, "creative_notes": "Clean crisp pace",
+                               "platforms": ["youtube"], "voice_locale": "es-ES", "budget_usd": 60,
+                               "creative_notes": "Clean crisp pace",
                                "auto_capture": {"enabled": True, "target": "https://tokentide.app",
                                                 "instructions": "Landing hero and pricing tide chart"}},
                               headers={"X-Studio-Token": st_tok})
@@ -1707,6 +1793,26 @@ def main():
     run("studio wait returns fallback_to_agent immediately on UI error", "studio.py", "wait",
         "--project", root, "--for", "selection", "--timeout", "10",
         expect=('"event": "fallback_to_agent"', '"reason": "ui_error"', "Simulated render error"))
+
+    # Plain-language handoff from Act 1 closes cleanly and returns control to the coding agent.
+    time.sleep(0.5)
+    (root / "studio/state.json").unlink(missing_ok=True)
+    st_pl = json.loads(run("studio restart for plain-language handoff check", "studio.py", "start",
+                           "--project", root, "--step", "brief", "--no-open").stdout)
+    pl_u = _uparse.urlsplit(st_pl["url"])
+    pl_base = f"{pl_u.scheme}://{pl_u.netloc}"
+    pl_tok = _uparse.parse_qs(pl_u.query)["t"][0]
+    pl_req = _ureq.Request(pl_base + "/studio/close",
+                           data=json.dumps({"source": "plain_language_handoff"}).encode("utf-8"),
+                           headers={"Content-Type": "application/json", "X-Studio-Token": pl_tok}, method="POST")
+    with _ureq.urlopen(pl_req, timeout=5) as pl_resp:
+        pl_body = json.loads(pl_resp.read().decode("utf-8"))
+        check("studio /studio/close handles plain_language_handoff cleanly without premature premiere export",
+              pl_resp.status == 200 and pl_body.get("closed") is True and pl_body.get("premiere_html") is None,
+              str(pl_body))
+    run("studio wait returns fallback_to_agent immediately on plain_language_handoff", "studio.py", "wait",
+        "--project", root, "--for", "selection", "--timeout", "10",
+        expect=('"event": "fallback_to_agent"', '"reason": "plain_language_handoff"', "plain language"))
 
     # After a plugin update the old Studio server keeps serving the old code (Claude Code keeps each version in its
     # own folder), so `start` replaces a server another version left running, on the same port and token so an open

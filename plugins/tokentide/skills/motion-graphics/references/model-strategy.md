@@ -1,8 +1,13 @@
 # Model Strategy for Motion Graphics Studio (Tokentide)
 
-Verified against live Tokentide `/v1/models`, `/v1/video/quote`, and `/v1/audio/quote`.
+`init_motion_project.py` resolves models live from Tokentide's daily Pareto frontier (`/v1/models/pareto`
+across `image`, `image_edit`, `video_i2v`, `video_t2v`, `music`, and `tts`) filtered by motion-graphics
+capabilities (multi-ref editing `>= 2` inputs and `>= 1080p` video capability), saving them to `P/project.json`
+so `media_batch.py` always uses today's frontier leaders without hard-coding stale model IDs. The reference
+entries below document the offline fallback lineup and key capability rules verified against live Tokentide
+`/v1/models`, `/v1/video/quote`, and `/v1/audio/quote`.
 
-## 1. Default Image Lineup — Muse Image 2 (ALL Images)
+## 1. Image Lineup — Live Pareto (Fallback: Muse Image 2)
 
 | Model ID | Role | Constraints | List Price |
 |---|---|---|---|

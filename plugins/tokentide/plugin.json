@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tokentide",
-  "version": "1.8.3",
+  "version": "1.8.5",
   "description": "Use the Tokentide API from your AI agent: live model prices and the tide table, quotes and cost estimates, the model catalog, your balance and usage, and paid model calls within your connection's limits. Includes three video skills. Use professional-video for full productions and walkthroughs, reference-video for a prompt and supplied references across one or more shots, and motion-graphics for animated layouts and diagrams.",
   "author": {
     "name": "Tokentide",

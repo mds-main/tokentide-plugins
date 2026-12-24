@@ -25,11 +25,9 @@ Gemini and other providers is at https://tokentide.app/docs/fallback.
   delivery — with Tokentide's image, video, voice and music models and FFmpeg. It grounds every real
   visual anchor first (asking for multi-angle reference photos for real subjects, capturing live apps or
   sites via browser or computer-use tools — pausing at the login screen when gated — or locking style
-  sheets), and proposes the **Pro** tier by default (**Seedance 2.5 Flash** for video, **ElevenLabs TTS
-  v4 Turbo** for voice-over, **Lyria 3 Pro** for music, and **ElevenLabs Sound Effects v2** for FX, plus
-  live Pro image models) alongside all three levels (**Essential**, **Pro**, **Max** — built from the
-  newest models on Tokentide, Arena leaderboard ratings for video and images, and the skill's estimate for
-  voice, music and SFX) or your own custom model picks. You get the full itemized price before anything is made.
+  sheets), and proposes the **Pro** tier by default alongside **Essential** and **Max** (video in `1080p`
+  or more), or your own model picks. Every tier's models come from Tokentide's live Pareto ranking, which sets
+  Artificial Analysis and Arena quality ratings against live prices. You get the full itemized price before anything is made.
 - **[Reference video skill](https://tokentide.app/docs/reference-video)** ([`skills/reference-video`](skills/reference-video/SKILL.md)). Directs a single shot
   or a sequence from your prompt, original images, audio and details extracted from briefs or web pages. It assigns
   each reference a role, checks the plan against available models, quotes the takes, and uses FFmpeg to join
@@ -39,9 +37,9 @@ Gemini and other providers is at https://tokentide.app/docs/fallback.
 - **Motion graphics skill** (`skills/motion-graphics`). Turns flat UI mockups, slides and diagrams into 60 fps
   agency motion graphics (`16:9`, `9:16` or `1:1`) — 3D perspective scrolling social feeds, multi-device ecosystems,
   animated persona/network clusters and diagonal reveal plates — combining deterministic **Remotion** 3D/SVG compositing
-  with Tokentide's media API (**Muse Image 2** for all images, clean plates and portrait restoration; **Kling 4.5
-  Preview** for Living Screens inside UI cards/devices and seamless `start == end` looping backdrops; **Lyria 3 Pro**
-  and **ElevenLabs SFX v2** for frame-exact motion sound design). Exports clean text-free plates, previews with editable
+  with Tokentide's media API (image models for clean plates and portrait restoration; video models that reach `1080p`
+  for Living Screens inside UI cards/devices and seamless `start == end` looping backdrops; music and sound effects for
+  frame-exact motion sound design), picked from the same live ranking. Exports clean text-free plates, previews with editable
   `props.json`, optional transparent alpha overlays and separated audio stems, always quoting the full price first.
 
 One package serves every host: `.claude-plugin/plugin.json` and `.mcp.json` describe it to Claude;

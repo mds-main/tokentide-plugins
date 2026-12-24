@@ -88,18 +88,29 @@ def _img_list_price(catalog: dict, model_id: str, res: str = "2K") -> Decimal | 
     return Decimal(str(max(usd))) if usd else None
 
 
-def _video_params(item: dict) -> dict:
+def _project_models(root: Path | None) -> dict:
+    """Live Pareto models saved by init_motion_project.py in project.json (fallback to defaults if absent)."""
+    meta = common.project_meta(root) if root else {}
+    return meta.get("models") if isinstance(meta.get("models"), dict) else {}
+
+
+def _default_model(root: Path | None, key: str, fallback: str) -> str:
+    return _project_models(root).get(key) or fallback
+
+
+def _video_params(item: dict, root: Path | None = None) -> dict:
     """The price-bearing fields of a video item, as quoted and queued."""
     has_img = bool(item.get("image") or item.get("reference_images"))
-    body = {"model": item.get("model") or (DEFAULT_VIDEO_I2V if has_img else DEFAULT_VIDEO_T2V),
+    default_m = _default_model(root, "video", DEFAULT_VIDEO_I2V) if has_img else _default_model(root, "t2v", DEFAULT_VIDEO_T2V)
+    body = {"model": item.get("model") or default_m,
             "duration": str(item.get("duration", "5s")), "resolution": str(item.get("resolution", "1080p"))}
-    if item.get("aspect_ratio") and "kling-v4-5-preview-image-to-video" not in body["model"]:
+    if item.get("aspect_ratio") and "kling-v4-5-preview-image-to-video" not in body["model"] and not ("seedance" in body["model"] and has_img):
         body["aspect_ratio"] = item["aspect_ratio"]
     return body
 
 
 def _video_body(root: Path, item: dict) -> dict:
-    body = {**_video_params(item), "prompt": item["prompt"]}
+    body = {**_video_params(item, root), "prompt": item["prompt"]}
     refs = item.get("reference_images") or []
     n_imgs = (1 if item.get("image") else 0) + (1 if item.get("end_image") else 0) + len(refs)
     if n_imgs:
@@ -117,8 +128,12 @@ def _video_body(root: Path, item: dict) -> dict:
     return body
 
 
-def _audio_model(item: dict) -> str:
-    return item.get("model") or (DEFAULT_MUSIC_MODEL if item.get("kind", "sfx") == "music" else DEFAULT_SFX_MODEL)
+def _audio_model(item: dict, root: Path | None = None) -> str:
+    if item.get("model"):
+        return item["model"]
+    return (_default_model(root, "music", DEFAULT_MUSIC_MODEL)
+            if item.get("kind", "sfx") == "music"
+            else _default_model(root, "sfx", DEFAULT_SFX_MODEL))
 
 
 # ---------------------------------------------------------------- saved jobs
@@ -197,7 +212,10 @@ def quote_plan(root: Path, plan: dict, sections: set[str], lane: str | None) -> 
                 scale = int(item.get("scale", 2))
                 rows.append(("images", item, f"upscaler ({scale}x)", Decimal("0.08" if scale >= 4 else "0.02")))
             else:
-                model = item.get("model") or (DEFAULT_EDIT_MODEL if mode in ("edit", "multi-edit") else DEFAULT_IMAGE_MODEL)
+                model = item.get("model") or (
+                    _default_model(root, "edit", DEFAULT_EDIT_MODEL) if mode in ("edit", "multi-edit")
+                    else _default_model(root, "image", DEFAULT_IMAGE_MODEL)
+                )
                 res = str(item.get("resolution", "2K"))
                 rows.append(("images", item, f"{model} ({res})", _img_list_price(img_cat, model, res)))
 
@@ -207,12 +225,12 @@ def quote_plan(root: Path, plan: dict, sections: set[str], lane: str | None) -> 
 
     if "videos" in sections:
         for item in plan.get("videos", []):
-            body = _video_params(item)
+            body = _video_params(item, root)
             rows.append(("videos", item, f"{body['model']} ({body['duration']} {body['resolution']})", listed(body, "video")))
 
     if "audio" in sections:
         for item in plan.get("audio", []):
-            body: dict = {"model": _audio_model(item), "prompt": item.get("prompt")}
+            body: dict = {"model": _audio_model(item, root), "prompt": item.get("prompt")}
             if item.get("duration_seconds") is not None:
                 body["duration_seconds"] = item["duration_seconds"]
             rows.append(("audio", item, f"{body['model']} ({item.get('kind', 'sfx')})", listed(body, "audio")))
@@ -264,7 +282,7 @@ def run_images(root: Path, plan: dict, lane: str | None):
         elif mode == "upscale":
             cmd += ["upscale", "--image", str(_input(root, item["image"])), "--scale", str(item.get("scale", 2)), "--out", str(existing)]
         elif mode == "multi-edit":
-            model = item.get("model") or DEFAULT_EDIT_MODEL
+            model = item.get("model") or _default_model(root, "edit", DEFAULT_EDIT_MODEL)
             cmd += ["multi-edit", "--model", model, "--out", str(out_base), "--prompt", item["prompt"],
                     "--images", *(str(_input(root, im)) for im in item.get("images", []))]
             if item.get("aspect_ratio"):
@@ -273,14 +291,14 @@ def run_images(root: Path, plan: dict, lane: str | None):
                 cmd += ["--resolution", str(item["resolution"])]
             cmd += ["--format", item.get("format", "png")]
         elif mode == "edit":
-            model = item.get("model") or DEFAULT_EDIT_MODEL
+            model = item.get("model") or _default_model(root, "edit", DEFAULT_EDIT_MODEL)
             cmd += ["edit", "--model", model, "--image", str(_input(root, item["image"])),
                     "--out", str(out_base), "--prompt", item["prompt"],
                     "--aspect-ratio", item.get("aspect_ratio", "16:9"),
                     "--resolution", str(item.get("resolution", "2K")),
                     "--format", item.get("format", "png")]
         else:
-            model = item.get("model") or DEFAULT_IMAGE_MODEL
+            model = item.get("model") or _default_model(root, "image", DEFAULT_IMAGE_MODEL)
             cmd += ["generate", "--model", model, "--out", str(out_base), "--prompt", item["prompt"],
                     "--aspect-ratio", item.get("aspect_ratio", "16:9"),
                     "--resolution", str(item.get("resolution", "2K")),
@@ -307,9 +325,9 @@ def run_videos(root: Path, plan: dict, to_pay: dict, again: str, max_inflight: i
     for name, item in items.items():
         rec = _job(data["jobs"], name)
         if ("videos", name) in to_pay and (rec or {}).get("status") != "submitting":
-            new.append({"key": name, "kind": "video", "model": _video_params(item)["model"], "status": "planned",
+            new.append({"key": name, "kind": "video", "model": _video_params(item, root)["model"], "status": "planned",
                         "out": str(item["out"]), "idempotency_key": uuid.uuid4().hex})
-    quotes = [video.quote(_video_params(items[r["key"]])) for r in new]
+    quotes = [video.quote(_video_params(items[r["key"]], root)) for r in new]
     video.check_queue_open(quotes)
     for rec, q in zip(new, quotes):
         if q["usd"] is None:
@@ -342,12 +360,12 @@ def run_audio(root: Path, plan: dict, lane: str | None):
             lost += [item["name"]] if state == "lost" else []
             continue
         cmd = [sys.executable, aud_py, "music" if item.get("kind", "sfx") == "music" else "sfx",
-               "--model", _audio_model(item), "--out", str(out_file), "--prompt", item["prompt"]]
+               "--model", _audio_model(item, root), "--out", str(out_file), "--prompt", item["prompt"]]
         if item.get("duration_seconds") is not None:
             cmd += ["--duration", str(item["duration_seconds"])]
         if lane:
             cmd += ["--lane", lane]
-        print(f"[audio] {item['name']} ({_audio_model(item)})...", flush=True)
+        print(f"[audio] {item['name']} ({_audio_model(item, root)})...", flush=True)
         while True:
             r = subprocess.run(cmd, capture_output=True, text=True)
             # audio.py stops waiting after 4 minutes (exit 2): the same command collects the running job. A usage

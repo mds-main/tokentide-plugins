@@ -66,17 +66,14 @@ that stays continuously synced with the agent over Server-Sent Events:
 5. **Act 05 · Cinema Premiere & Asset Vault** — inline video screening room, plain-English explanation of every produced asset and project folder, one-click native **Open Project Folder** (Finder/Explorer), offline `studio_premiere.html` archive export, and **Close Studio & Return to Agent** handoff. Details: `references/studio-ui.md`.
 
 ## Choosing models & up-front quote
-By default, every new request proposes the **Pro** tier — **Seedance 2.5 Flash**
-(`seedance-2-5-flash-image-to-video-basic`, `720p` clips assembled into a `1080p` master) for video,
-**ElevenLabs TTS v4 Turbo** (`elevenlabs-tts-v4-turbo`) for voice-overs, **Lyria 3 Pro** (`lyria-3-pro`)
-for original music, and **ElevenLabs Sound Effects v2** (`elevenlabs-sound-effects-v2`) for SFX, paired
-with live Arena-rated Pro image models from Tokentide — alongside **Essential** and the flagship **Max**
-tier (higher-resolution **`1080p` / `4K`** using **Seedance 2.5** by default + **Lyria 3 Pro** &
-**ElevenLabs Sound Effects v2**, plus live dynamically fetched menus of SOTA `1080p`/`4K` video and SOTA
-music/SFX models such as **ElevenLabs Music v2.5** with concierge creative checkpoints), or custom model
-picks. Before any paid generation starts, `models.py cost` always presents the full itemized estimated
-quote for the whole video (video clips, images/keyframes, voice-over, music and SFX). Details:
-`references/models.md`.
+Every new request queries Tokentide's live Pareto frontier (`/v1/models/pareto`, combining Artificial
+Analysis + Arena quality ratings against live Tokentide prices) via `models.py tiers` — never hard-coded
+models — and proposes **Pro (Recommended)** (best Pareto price/quality sweet spot) alongside **Essential**
+(best-rated budget Pareto models), flagship **Max** (highest Pareto Elo overall, strictly requiring
+`>= 1080p` / `4K` capability for video, plus live SOTA video/music/SFX pickers and concierge checkpoints),
+and a **🆕 Newly released** spotlight for brand-new models awaiting benchmarks. Before any paid generation
+starts, `models.py cost` always presents the full itemized estimated quote for the whole video (video clips,
+images/keyframes, voice-over, music and SFX). Details: `references/models.md`.
 
 ## Tokentide-specific behaviour
 - Prices = Venice list × the tide multiplier (cheapest late in the UTC day); `--lane lowtide` for
